@@ -133,8 +133,96 @@
     pointer-events: none;
   }
 </style>
+<style id="boot-style">
+  /* Loading curtain shown from first paint until the kernel/LLM grace window ends. */
+  #boot {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483646;
+    display: flex;
+    justify-content: center;
+    align-content: center;
+    padding-top: 200px;
+    background: black;
+    box-sizing: border-box;
+    transition: opacity 0.35s ease;
+  }
+
+  #boot.done {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  #boot[hidden] {
+    display: none;
+  }
+
+  #typing {
+    width: 0ch;
+    max-width: 100vw;
+    color: white;
+    float: left;
+    font-family: sans-serif;
+    font-weight: bold;
+    font-size: 4.392386530014641vw;
+    overflow: hidden;
+    white-space: nowrap;
+    animation: typing 5s steps(22) 1s infinite alternate;
+  }
+
+  #typing span {
+    color: red;
+  }
+
+  #crow {
+    float: left;
+    color: white;
+    font-family: consolas;
+    font-weight: bold;
+    font-size: 4.392386530014641vw;
+    animation: crow 0.5s linear 0s infinite;
+  }
+
+  @keyframes typing {
+    from {
+      width: 0ch;
+    }
+    to {
+      width: 22.5ch;
+    }
+  }
+
+  @keyframes crow {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  .OP {
+    color: blue !important;
+    font-size: 6.222547584187408vw;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #typing {
+      width: 22.5ch;
+      animation: none;
+    }
+
+    #crow {
+      opacity: 1;
+      animation: none;
+    }
+  }
+</style>
 </head>
 <body>
+<div id="boot" role="status" aria-live="polite" aria-label="Loading rettfram">
+  <div id="typing">rettfram is <span>loading</span>...</div><span id="crow" aria-hidden="true">|</span>
+</div>
 <main>
   <h1>rettfram</h1>
   <p class="meta">Norwegian · straightforward · direct · frank · blunt</p>
@@ -194,6 +282,24 @@
   const AI_WORDS_URL = 'words-100k.txt';
   const AI_PICK = 10;
 
+  // Mathematics layer: every logical core receives one dedicated Web Worker
+  // per task. All of them search in parallel with the AI and the other stress
+  // layers. The Busy Beaver task is a bounded lower-bound hunt (Sigma(n) is
+  // uncomputable); the rest are exact search / local-search workloads.
+  const math = {
+    stage: 'idle', status: 'not started',
+    cores: 0, planned: 0, workers: 0, active: 0, failed: 0,
+    bb: { workers: 0, seen: {}, maxN: 0, best: 0, bestN: 0, exact: 0, machines: 0, steps: 0, round: 0 },
+    perm: { workers: 0, seen: {}, n: 0, value: 0, p: 1000003, ms: 0, round: 0, done: 0 },
+    ramsey: { workers: 0, seen: {}, solved: {}, pending: '', attempts: 0 },
+    subset: { workers: 0, seen: {}, n: 0, bits: 128, solved: 0, tried: 0, entries: 0, picks: 0, ms: 0, cert: '' },
+    knapsack: { workers: 0, seen: {}, n: 0, bits: 128, solved: 0, tried: 0, profit: '0', weight: '0', frontier: 0, ms: 0, cert: '' },
+    turan: { workers: 0, seen: {}, n: 0, best: 0, z: 0, gap: 0, hits: 0, bestByN: {}, verified: false, round: 0 },
+    collatz: { workers: 0, seen: {}, at: '', checked: 0, maxSteps: 0, argmax: '', peakBits: 0, unresolved: 0 },
+    golomb: { workers: 0, seen: {}, k: 0, bestLen: 0, marks: '', greedyLen: 0, optimal: false, nodes: 0, round: 0 }
+  };
+  const MATH_TASKS = ['bb', 'perm', 'ramsey', 'subset', 'knapsack', 'turan', 'collatz', 'golomb'];
+
   let diagChannel = null;
   try {
     if (typeof BroadcastChannel !== 'undefined') {
@@ -236,6 +342,9 @@
           linux.jitCompiled = ks.jit ? (ks.jit.compiled || 0) : 0;
         } catch (_) {}
       }
+      const rkeys = Object.keys(math.ramsey.solved);
+      const rshown = rkeys.slice(0, 12).map((k) => 'R(' + k + ')=' + math.ramsey.solved[k]).join(' ');
+      const ramseyText = rkeys.length > 12 ? rshown + ' +' + (rkeys.length - 12) + ' more' : (rshown || '-');
       diagEl.textContent = [
         'mobile=' + isMobile + ' cores=' + (navigator.hardwareConcurrency || '?') +
           ' mem=' + (navigator.deviceMemory || '?') + 'G dpr=' + (window.devicePixelRatio || 1) +
@@ -265,7 +374,32 @@
         'ai prompt: ' + (ai.prompt || '-') +
           ' | ' + (ai.wordsStatus || '-'),
         'ai out: ' + (ai.output ? ai.output.replace(/\s+/g, ' ').slice(-240) : '-') +
-          (ai.error ? ' err=' + ai.error : '')
+          (ai.error ? ' err=' + ai.error : ''),
+        'math [' + math.stage + '] ' + math.status + ' active=' + math.active +
+          '/' + math.workers + ' planned=' + math.planned + ' fail=' + math.failed,
+        'math bb n=' + math.bb.maxN + '/100000 lower bound max ones>=' + math.bb.best +
+          ' at n=' + (math.bb.bestN || '-') + ' exact<=' + math.bb.exact +
+          ' round=' + math.bb.round + ' sims=' + math.bb.machines + ' steps=' + math.bb.steps,
+        'math perm ' + math.perm.n + 'x' + math.perm.n + '=' + math.perm.value +
+          ' mod ' + math.perm.p + ' ' + Math.round(math.perm.ms) + 'ms round=' + math.perm.round +
+          ' done=' + math.perm.done,
+        'math ramsey solved: ' + ramseyText + ' | pending: ' + (math.ramsey.pending || '-'),
+        'math subset 128-bit n=' + math.subset.n + ' solved=' + math.subset.solved +
+          '/' + math.subset.tried + ' MITM=' + math.subset.entries + ' picks=' + math.subset.picks +
+          ' ' + Math.round(math.subset.ms) + 'ms cert=' + (math.subset.cert || '-'),
+        'math knapsack 128-bit n=' + math.knapsack.n + ' solved=' + math.knapsack.solved +
+          '/' + math.knapsack.tried + ' profit=' + math.knapsack.profit +
+          ' frontier=' + math.knapsack.frontier + ' ' + Math.round(math.knapsack.ms) +
+          'ms cert=' + (math.knapsack.cert || '-'),
+        'math Turan K_' + math.turan.n + ' 2-page crossings=' + math.turan.best +
+          ' Zarankiewicz=' + math.turan.z + ' gap=' + math.turan.gap +
+          ' hits=' + math.turan.hits + ' verified=' + math.turan.verified + ' round=' + math.turan.round,
+        'math collatz 64-bit at=' + (math.collatz.at || '-') + ' checked=' + math.collatz.checked +
+          ' maxSteps=' + math.collatz.maxSteps + ' argmax=' + (math.collatz.argmax || '-') +
+          ' peakBits=' + math.collatz.peakBits + ' unresolved=' + math.collatz.unresolved,
+        'math golomb k=' + math.golomb.k + ' bestLen=' + math.golomb.bestLen +
+          ' optimal=' + math.golomb.optimal + ' marks=' + (math.golomb.marks || '-') +
+          ' nodes=' + math.golomb.nodes
       ].join('\n');
     }, 500);
   }
@@ -614,10 +748,1116 @@
     if (event.key === 'Escape') shutdownAI('escape');
   }, { passive: true });
 
+  // ---------------------------------------------------------------------------
+  // Mathematics layer. Every logical core gets one dedicated Web Worker for
+  // each task below, so all of these searches run at once and compete with the
+  // Linux guest, the LLM, the generic worker swarm and the GPU layers:
+  //   bb       Busy Beaver lower-bound hunt, n = 1..100000 (uncomputable in
+  //            general, so exhaustive for n <= 3 and sampled TMs above that)
+  //   perm     matrix permanents mod 1000003 via Ryser's formula, n = 16..22
+  //   ramsey   Ramsey numbers R(r,s), r,s <= 7, by pruned backtracking
+  //   subset   exact 128-bit subset sum, n = 28..36, meet in the middle
+  //   knapsack exact 128-bit 0/1 knapsack, n = 26..34, meet in the middle
+  //   turan    Turan brick-factory / K_n crossing numbers: Zarankiewicz
+  //            benchmark and local search over two-page drawings, K_5..K_22
+  //   collatz  64-bit Collatz total-stopping-time sweep with BigInt
+  //   golomb   optimal Golomb-ruler branch-and-bound, orders 4..12
+  // All worker functions are nested here so mathRunner.toString() is a
+  // complete, self-contained Blob source for the workers.
+  // ---------------------------------------------------------------------------
+  function mathRunner(task, id, cores) {
+    cores = cores || 1;
+
+    function clock() {
+      return (typeof performance !== 'undefined' && performance.now)
+        ? performance.now() : Date.now();
+    }
+
+    function makeRng(seed) {
+      let s = seed >>> 0;
+      return function () {
+        s = (s + 0x6d2b79f5) >>> 0;
+        let t = s;
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0);
+      };
+    }
+
+    // ===== Busy Beaver: lower bounds on Sigma(n), n = 1..100000 ============
+    // A 2-symbol n-state machine has 2n transition entries. Each entry packs
+    // write bit | (direction bit << 1) | (next state << 2), where state n means
+    // halt and direction 1 means right. A halted run with k ones proves
+    // Sigma(n) >= k; halting is undecidable, so runs are step-capped.
+    const BB_MAX_N = 100000;
+
+    function bbDecodeTable(n, index, trans) {
+      const base = 4 * (n + 1);
+      for (let t = 0; t < 2 * n; t++) {
+        trans[t] = index % base;
+        index = Math.floor(index / base);
+      }
+    }
+
+    function bbSimulateTable(n, trans, stepCap, tape, off) {
+      tape.fill(0);
+      let pos = off;
+      let state = 0;
+      let ones = 0;
+      for (let step = 1; step <= stepCap; step++) {
+        const sym = tape[pos];
+        const tr = trans[state * 2 + sym];
+        const write = tr & 1;
+        if (write !== sym) {
+          tape[pos] = write;
+          ones += write ? 1 : -1;
+        }
+        if ((tr >> 1) & 1) pos++; else pos--;
+        state = tr >> 2;
+        if (state === n) return { halted: true, ones: ones, steps: step };
+      }
+      return { halted: false, ones: 0, steps: stepCap };
+    }
+
+    // Programmable transition-table hash for n far beyond exhaustive reach.
+    function bbSimulateHash(n, seed, stepCap, tape, off) {
+      tape.fill(0);
+      let pos = off;
+      let state = 0;
+      let ones = 0;
+      for (let step = 1; step <= stepCap; step++) {
+        const sym = tape[pos];
+        let h = seed ^ Math.imul(state + 1, 0x9e3779b1) ^ (sym ? 0x85ebca6b : 0);
+        h ^= h >>> 16;
+        h = Math.imul(h, 0x7feb352d);
+        h ^= h >>> 15;
+        h = Math.imul(h, 0x846ca68b);
+        h ^= h >>> 16;
+        const write = h & 1;
+        if (write !== sym) {
+          tape[pos] = write;
+          ones += write ? 1 : -1;
+        }
+        if ((h >>> 1) & 1) pos++; else pos--;
+        state = ((h >>> 2) >>> 0) % (n + 1);
+        if (state === n) return { halted: true, ones: ones, steps: step };
+      }
+      return { halted: false, ones: 0, steps: stepCap };
+    }
+
+    function busyBeaverMain(workerId) {
+      const STEP_CAP = 1024;
+      const CAP3 = 512;
+      const SAMPLES = 8;
+      const SLICE3 = 2048;
+      const tape = new Int8Array(STEP_CAP * 2 + 5);
+      const tapeOff = STEP_CAP + 2;
+      const tape3 = new Int8Array(CAP3 * 2 + 5);
+      const tape3Off = CAP3 + 2;
+      const trans3 = new Int32Array(6);
+      const best = new Int32Array(BB_MAX_N + 1);
+      let totalMachines = 0;
+      let totalSteps = 0;
+      let dMachines = 0;
+      let dSteps = 0;
+      let topScore = 0;
+      let topN = 0;
+      let exactN = 0;
+
+      // Exhaustive, step-complete for n = 1 and n = 2 (max halting steps are
+      // 1 and 6 respectively, well under the 64-step cap).
+      for (let n = 1; n <= 2; n++) {
+        const total = Math.pow(4 * (n + 1), 2 * n);
+        const trans = new Int32Array(2 * n);
+        const capTape = new Int8Array(64 * 2 + 5);
+        let localBest = 0;
+        for (let idx = 0; idx < total; idx++) {
+          bbDecodeTable(n, idx, trans);
+          const sim = bbSimulateTable(n, trans, 64, capTape, 66);
+          totalMachines++;
+          dMachines++;
+          totalSteps += sim.steps;
+          dSteps += sim.steps;
+          if (sim.halted && sim.ones > localBest) localBest = sim.ones;
+        }
+        best[n] = localBest;
+        exactN = n;
+        if (localBest > topScore) {
+          topScore = localBest;
+          topN = n;
+        }
+      }
+
+      const BB3_TOTAL = 16777216; // 16^6 transitions combinations
+      let cursor3 = 0;
+      let best3 = 0;
+      let exact3 = false;
+      let round = 0;
+      let lastPost = -1e9;
+
+      while (true) {
+        round++;
+        for (let n = 1; n <= BB_MAX_N; n++) {
+          if (n >= 3) {
+            if (n === 3 && cursor3 < BB3_TOTAL) {
+              const end = Math.min(BB3_TOTAL, cursor3 + SLICE3);
+              for (let idx = cursor3; idx < end; idx++) {
+                bbDecodeTable(3, idx, trans3);
+                const sim = bbSimulateTable(3, trans3, CAP3, tape3, tape3Off);
+                totalMachines++;
+                dMachines++;
+                totalSteps += sim.steps;
+                dSteps += sim.steps;
+                if (sim.halted && sim.ones > best3) best3 = sim.ones;
+              }
+              cursor3 = end;
+              if (cursor3 >= BB3_TOTAL) exact3 = true;
+              best[3] = best3;
+              if (best3 > topScore) {
+                topScore = best3;
+                topN = 3;
+              }
+            }
+            const baseSeed = (Math.imul(workerId + 1, 0x9e3779b1) ^
+              Math.imul(round, 0x85ebca6b) ^ Math.imul(n, 0xc2b2ae35)) | 0;
+            for (let k = 0; k < SAMPLES; k++) {
+              const seed = (baseSeed + Math.imul(k + 1, 0x27d4eb2f)) | 0;
+              const sim = bbSimulateHash(n, seed, STEP_CAP, tape, tapeOff);
+              totalMachines++;
+              dMachines++;
+              totalSteps += sim.steps;
+              dSteps += sim.steps;
+              if (sim.halted && sim.ones > best[n]) {
+                best[n] = sim.ones;
+                if (sim.ones > topScore) {
+                  topScore = sim.ones;
+                  topN = n;
+                }
+              }
+            }
+          }
+          const now = clock();
+          if (now - lastPost >= 200 || n === BB_MAX_N) {
+            postMessage({
+              t: 'bb', id: workerId, n: n, round: round, best: best[n],
+              topScore: topScore, topN: topN,
+              exact: exact3 ? 3 : exactN, exact3: exact3,
+              dMachines: dMachines, dSteps: dSteps,
+              totalMachines: totalMachines, totalSteps: totalSteps
+            });
+            lastPost = now;
+            dMachines = 0;
+            dSteps = 0;
+          }
+        }
+      }
+    }
+
+    // ===== Permanent modulo prime p via Ryser's formula ====================
+    const PERM_P = 1000003;
+    const PERM_MIN_N = 16;
+    const PERM_MAX_N = 22;
+
+    function permRyserMod(n, mat, p) {
+      const subsets = 1 << n;
+      const rowSum = new Int32Array(n);
+      let total = 0;
+      let prevGray = 0;
+      for (let k = 1; k < subsets; k++) {
+        const gray = k ^ (k >>> 1);
+        const diff = gray ^ prevGray;
+        const col = 31 - Math.clz32(diff);
+        const adding = (gray & diff) !== 0;
+        let prod = 1;
+        let pos = col;
+        for (let i = 0; i < n; i++, pos += n) {
+          let s = rowSum[i];
+          if (adding) {
+            s += mat[pos];
+            if (s >= p) s -= p;
+          } else {
+            s -= mat[pos];
+            if (s < 0) s += p;
+          }
+          rowSum[i] = s;
+          prod = (prod * s) % p;
+        }
+        if (((n + k) & 1) === 0) {
+          total += prod;
+          if (total >= p) total -= p;
+        } else {
+          total -= prod;
+          if (total < 0) total += p;
+        }
+        prevGray = gray;
+      }
+      return total;
+    }
+
+    function permanentMain(workerId) {
+      const rnd = makeRng((Math.imul(workerId + 1, 0x9e3779b1) ^ 0x51ed270b) >>> 0);
+      const mat = new Int32Array(PERM_MAX_N * PERM_MAX_N);
+      let round = 0;
+      while (true) {
+        round++;
+        for (let n = PERM_MIN_N; n <= PERM_MAX_N; n++) {
+          const cells = n * n;
+          for (let i = 0; i < cells; i++) mat[i] = rnd() % 10;
+          const t0 = clock();
+          const value = permRyserMod(n, mat, PERM_P);
+          const ms = clock() - t0;
+          postMessage({
+            t: 'perm', id: workerId, n: n, value: value, p: PERM_P,
+            ms: ms, round: round
+          });
+        }
+      }
+    }
+
+    // ===== Ramsey numbers R(r,s) ===========================================
+    const RAMSEY_BUDGET = 8000000;
+
+    function popcount32(x) {
+      x = x - ((x >>> 1) & 0x55555555);
+      x = (x & 0x33333333) + ((x >>> 2) & 0x33333333);
+      return ((((x + (x >>> 4)) & 0x0f0f0f0f) * 0x01010101) >>> 24);
+    }
+
+    function ramseyHasClique(mask, need, adj) {
+      if (need <= 0) return true;
+      if (need === 1) return mask !== 0;
+      let cands = mask;
+      while (popcount32(cands) >= need) {
+        const bit = cands & -cands;
+        const v = 31 - Math.clz32(bit);
+        cands ^= bit;
+        if (ramseyHasClique(cands & adj[v], need - 1, adj)) return true;
+      }
+      return false;
+    }
+
+    // Red graph adjacency bitmasks; blue is the complement. Vertices are
+    // inserted in order 0..n-1 and each newly placed vertex checks only the
+    // cliques that contain it. When r === s, color symmetry lets us force the
+    // first edge (0,1) red; when r < s that fix is not valid, so both colors
+    // are tried.
+    function ramseyColorable(n, r, s, nodeBudget) {
+      const red = new Int32Array(n);
+      const blue = new Int32Array(n);
+      let nodes = 0;
+      let aborted = false;
+
+      function place(v, prevMask, R) {
+        nodes++;
+        if (nodes > nodeBudget) {
+          aborted = true;
+          return -1;
+        }
+        const B = prevMask & ~R;
+        if (ramseyHasClique(R, r - 1, red)) return 0;
+        if (ramseyHasClique(B, s - 1, blue)) return 0;
+        red[v] = R;
+        blue[v] = B;
+        const bit = 1 << v;
+        for (let j = 0; j < v; j++) {
+          if ((R >>> j) & 1) red[j] |= bit; else blue[j] |= bit;
+        }
+        const st = (v === n - 1) ? 1 : search(v + 1, prevMask | bit);
+        if (st !== 0) return st;
+        const clear = ~bit;
+        for (let j = 0; j < v; j++) {
+          red[j] &= clear;
+          blue[j] &= clear;
+        }
+        red[v] = 0;
+        blue[v] = 0;
+        return 0;
+      }
+
+      function search(v, prevMask) {
+        if (v === 0) return place(0, 0, 0);
+        if (v === 1) {
+          if (r === s) return place(1, prevMask, 1);
+          const st0 = place(1, prevMask, 0);
+          if (st0 !== 0) return st0;
+          return place(1, prevMask, 1);
+        }
+        let R = 0;
+        do {
+          const st = place(v, prevMask, R);
+          if (st !== 0) return st;
+          R = (R - prevMask) & prevMask;
+        } while (R !== 0);
+        return 0;
+      }
+
+      const st = search(0, 0);
+      return { found: st === 1, aborted: aborted, nodes: nodes };
+    }
+
+    function ramseySolvePair(r, s, nodeBudget) {
+      const start = Math.max(r, s);
+      let lower = start - 1;
+      for (let n = start; n <= 30; n++) {
+        const res = ramseyColorable(n, r, s, nodeBudget);
+        if (res.aborted) {
+          return { status: 'pending', lower: lower, at: n, nodes: res.nodes };
+        }
+        if (!res.found) {
+          return {
+            status: 'exact', value: n, lower: n - 1, upper: n,
+            nodes: res.nodes
+          };
+        }
+        lower = n;
+      }
+      return { status: 'limit', lower: lower, at: 31, nodes: 0 };
+    }
+
+    function ramseyMain(workerId) {
+      const easyPairs = [
+        [2, 2], [2, 3], [2, 4], [2, 5], [2, 6], [2, 7], [3, 3], [3, 4]
+      ];
+      const hardPairs = [
+        [3, 5], [3, 6], [3, 7], [4, 4], [4, 5], [4, 6], [4, 7],
+        [5, 5], [5, 6], [5, 7], [6, 6], [6, 7], [7, 7]
+      ];
+      const solved = {};
+      let round = 0;
+      while (true) {
+        round++;
+        for (let i = 0; i < easyPairs.length; i++) {
+          const r = easyPairs[i][0];
+          const s = easyPairs[i][1];
+          const key = r + ',' + s;
+          if (solved[key]) continue;
+          const t0 = clock();
+          const res = ramseySolvePair(r, s, RAMSEY_BUDGET);
+          const ms = clock() - t0;
+          if (res.status === 'exact') solved[key] = res.value;
+          postMessage({
+            t: 'ramsey', id: workerId, r: r, s: s, status: res.status,
+            value: res.value, lower: res.lower, upper: res.upper, at: res.at,
+            nodes: res.nodes, ms: ms, round: round
+          });
+        }
+        for (let step = 0; step < hardPairs.length; step++) {
+          const p = hardPairs[(step + workerId) % hardPairs.length];
+          const r = p[0];
+          const s = p[1];
+          const key = r + ',' + s;
+          if (solved[key]) continue;
+          const t0 = clock();
+          const res = ramseySolvePair(r, s, RAMSEY_BUDGET);
+          const ms = clock() - t0;
+          if (res.status === 'exact') solved[key] = res.value;
+          postMessage({
+            t: 'ramsey', id: workerId, r: r, s: s, status: res.status,
+            value: res.value, lower: res.lower, upper: res.upper, at: res.at,
+            nodes: res.nodes, ms: ms, round: round
+          });
+        }
+      }
+    }
+
+    // ===== Exact subset sum, 128-bit items, meet in the middle =============
+    function rand128(rnd) {
+      return (BigInt(rnd()) << 96n) | (BigInt(rnd()) << 64n) |
+        (BigInt(rnd()) << 32n) | BigInt(rnd());
+    }
+
+    function subsetSolveMITM(weights, n, target) {
+      const half = n >> 1;
+      const rest = n - half;
+      const leftCount = 1 << half;
+      const rightCount = 1 << rest;
+      const sums = new Array(leftCount);
+      sums[0] = 0n;
+      for (let mask = 1; mask < leftCount; mask++) {
+        const bit = mask & -mask;
+        sums[mask] = sums[mask ^ bit] + weights[31 - Math.clz32(bit)];
+      }
+      const leftMap = new Map();
+      for (let mask = 0; mask < leftCount; mask++) {
+        const s = sums[mask];
+        if (!leftMap.has(s)) leftMap.set(s, mask);
+      }
+      let rightSum = 0n;
+      let prevGray = 0;
+      for (let k = 0; k < rightCount; k++) {
+        const gray = k ^ (k >>> 1);
+        if (k > 0) {
+          const diff = gray ^ prevGray;
+          const bit = 31 - Math.clz32(diff);
+          if ((gray & diff) !== 0) rightSum += weights[half + bit];
+          else rightSum -= weights[half + bit];
+        }
+        prevGray = gray;
+        const need = target - rightSum;
+        const lm = leftMap.get(need);
+        if (lm !== undefined) {
+          let sum = 0n;
+          let picks = 0;
+          for (let b = 0; b < half; b++) {
+            if ((lm >>> b) & 1) { sum += weights[b]; picks++; }
+          }
+          for (let b = 0; b < rest; b++) {
+            if ((gray >>> b) & 1) { sum += weights[half + b]; picks++; }
+          }
+          if (sum === target) {
+            const cert = (BigInt(gray) << BigInt(half)) | BigInt(lm);
+            return {
+              found: true, verified: true, cert: cert.toString(16),
+              picks: picks, entries: leftMap.size
+            };
+          }
+        }
+      }
+      return {
+        found: false, verified: false, cert: '', picks: 0,
+        entries: leftMap.size
+      };
+    }
+
+    function subsetMain(workerId) {
+      const rnd = makeRng((Math.imul(workerId + 1, 0x9e3779b1) ^ 0x2545f491) >>> 0);
+      const weights = new Array(36);
+      let round = 0;
+      while (true) {
+        round++;
+        for (let n = 28; n <= 36; n += 2) {
+          for (let i = 0; i < n; i++) weights[i] = rand128(rnd) | 1n;
+          let target = 0n;
+          let chosen = 0;
+          for (let i = 0; i < n; i++) {
+            if (rnd() & 1) {
+              target += weights[i];
+              chosen++;
+            }
+          }
+          if (chosen === 0) target += weights[0];
+          else if (chosen === n) target -= weights[0];
+          const t0 = clock();
+          const res = subsetSolveMITM(weights, n, target);
+          const ms = clock() - t0;
+          postMessage({
+            t: 'subset', id: workerId, n: n, bits: 128, found: res.found,
+            verified: res.verified, cert: res.cert, picks: res.picks,
+            entries: res.entries, ms: ms, round: round
+          });
+        }
+      }
+    }
+
+    // ===== Exact 0/1 knapsack, 128-bit, meet in the middle =================
+    // Right half: all (weight, profit, mask) subsets within capacity, sorted by
+    // weight and reduced to the Pareto frontier of strictly increasing profit.
+    // Left half: every subset queries the frontier by binary search for the
+    // best right complement. This is exact; the winner is re-summed from its
+    // certificate bits before being posted.
+    function knapsackSolveMITM(weights, profits, n, capacity) {
+      const half = n >> 1;
+      const rest = n - half;
+      const rightCount = 1 << rest;
+      const entries = [{ w: 0n, p: 0n, m: 0 }];
+      let rw = 0n;
+      let rp = 0n;
+      let prevGray = 0;
+      for (let k = 1; k < rightCount; k++) {
+        const gray = k ^ (k >>> 1);
+        const diff = gray ^ prevGray;
+        const bit = 31 - Math.clz32(diff);
+        if ((gray & diff) !== 0) {
+          rw += weights[half + bit];
+          rp += profits[half + bit];
+        } else {
+          rw -= weights[half + bit];
+          rp -= profits[half + bit];
+        }
+        prevGray = gray;
+        if (rw <= capacity) entries.push({ w: rw, p: rp, m: gray });
+      }
+      entries.sort(function (a, b) {
+        if (a.w < b.w) return -1;
+        if (a.w > b.w) return 1;
+        if (a.p > b.p) return -1;
+        if (a.p < b.p) return 1;
+        return 0;
+      });
+      const fw = [];
+      const fp = [];
+      const fm = [];
+      let bestP = -1n;
+      for (let i = 0; i < entries.length; i++) {
+        const e = entries[i];
+        if (e.p > bestP) {
+          fw.push(e.w);
+          fp.push(e.p);
+          fm.push(e.m);
+          bestP = e.p;
+        }
+      }
+      const kept = entries.length;
+      const leftCount = 1 << half;
+      let lw = 0n;
+      let lp = 0n;
+      prevGray = 0;
+      let bestProfit = 0n;
+      let bestWeight = 0n;
+      let bestLM = 0;
+      let bestRM = 0;
+      for (let k = 0; k < leftCount; k++) {
+        const gray = k ^ (k >>> 1);
+        if (k > 0) {
+          const diff = gray ^ prevGray;
+          const bit = 31 - Math.clz32(diff);
+          if ((gray & diff) !== 0) {
+            lw += weights[bit];
+            lp += profits[bit];
+          } else {
+            lw -= weights[bit];
+            lp -= profits[bit];
+          }
+        }
+        prevGray = gray;
+        if (lw > capacity) continue;
+        const rem = capacity - lw;
+        let lo = 0;
+        let hi = fw.length;
+        while (lo < hi) {
+          const mid = (lo + hi) >>> 1;
+          if (fw[mid] <= rem) lo = mid + 1; else hi = mid;
+        }
+        const idx = lo - 1;
+        if (idx >= 0) {
+          const total = lp + fp[idx];
+          if (total > bestProfit) {
+            bestProfit = total;
+            bestWeight = lw + fw[idx];
+            bestLM = gray;
+            bestRM = fm[idx];
+          }
+        }
+      }
+      let checkW = 0n;
+      let checkP = 0n;
+      for (let b = 0; b < half; b++) {
+        if ((bestLM >>> b) & 1) {
+          checkW += weights[b];
+          checkP += profits[b];
+        }
+      }
+      for (let b = 0; b < rest; b++) {
+        if ((bestRM >>> b) & 1) {
+          checkW += weights[half + b];
+          checkP += profits[half + b];
+        }
+      }
+      const verified = checkW <= capacity && checkP === bestProfit &&
+        checkW === bestWeight;
+      const cert = (BigInt(bestRM) << BigInt(half)) | BigInt(bestLM);
+      return {
+        found: verified, verified: verified, profit: bestProfit,
+        weight: bestWeight, cert: cert.toString(16), rightSize: rightCount,
+        kept: kept, frontier: fw.length
+      };
+    }
+
+    function knapsackMain(workerId) {
+      const rnd = makeRng((Math.imul(workerId + 1, 0x9e3779b1) ^ 0x68e31da4) >>> 0);
+      const weights = new Array(36);
+      const profits = new Array(36);
+      let round = 0;
+      while (true) {
+        round++;
+        for (let n = 26; n <= 34; n += 2) {
+          let totalW = 0n;
+          for (let i = 0; i < n; i++) {
+            weights[i] = (rand128(rnd) >> 1n) + 1n;
+            profits[i] = (rand128(rnd) >> 1n) + 1n;
+            totalW += weights[i];
+          }
+          const capacity = totalW >> 1n;
+          const t0 = clock();
+          const res = knapsackSolveMITM(weights, profits, n, capacity);
+          const ms = clock() - t0;
+          postMessage({
+            t: 'knapsack', id: workerId, n: n, bits: 128, found: res.found,
+            verified: res.verified, profit: res.profit.toString(),
+            weight: res.weight.toString(), capacity: capacity.toString(),
+            cert: res.cert, frontier: res.frontier, kept: res.kept,
+            entries: res.rightSize, ms: ms, round: round
+          });
+        }
+      }
+    }
+
+    // ===== Turan brick factory / crossing number of K_n ====================
+    // Zarankiewicz's bound Z(n) = floor(n/2)floor((n-1)/2)floor((n-2)/2)
+    // floor((n-3)/2)/4. A two-page drawing puts vertices 0..n-1 on a spine and
+    // each edge on one of two pages: edges (i,j), (k,l) cross exactly when
+    // their endpoints interleave and they share a page. We build that crossing
+    // graph, then run flip-based local search (simulated-annealing style) over
+    // page assignments to find drawings with as few crossings as possible.
+    function turanZ(n) {
+      return Math.floor(n / 2) * Math.floor((n - 1) / 2) *
+        Math.floor((n - 2) / 2) * Math.floor((n - 3) / 2) / 4;
+    }
+
+    function turanCountCrossings(edges, page) {
+      let count = 0;
+      const m = edges.length;
+      for (let a = 0; a < m; a++) {
+        const i = edges[a][0];
+        const j = edges[a][1];
+        for (let b = a + 1; b < m; b++) {
+          if (page[a] !== page[b]) continue;
+          const k = edges[b][0];
+          const l = edges[b][1];
+          if ((i < k && k < j && j < l) || (k < i && i < l && l < j)) count++;
+        }
+      }
+      return count;
+    }
+
+    function turanMinCrossings(n, seed, steps) {
+      const edges = [];
+      for (let i = 0; i < n; i++) {
+        for (let j = i + 1; j < n; j++) edges.push([i, j]);
+      }
+      const m = edges.length;
+      const adj = new Array(m);
+      for (let a = 0; a < m; a++) adj[a] = [];
+      for (let a = 0; a < m; a++) {
+        const i = edges[a][0];
+        const j = edges[a][1];
+        for (let b = a + 1; b < m; b++) {
+          const k = edges[b][0];
+          const l = edges[b][1];
+          if ((i < k && k < j && j < l) || (k < i && i < l && l < j)) {
+            adj[a].push(b);
+            adj[b].push(a);
+          }
+        }
+      }
+      const rnd = makeRng(seed);
+      let best = Infinity;
+      let bestPage = null;
+      let restarts = 0;
+      let accepted = 0;
+      let used = 0;
+      while (used < steps) {
+        restarts++;
+        const page = new Uint8Array(m);
+        for (let e = 0; e < m; e++) page[e] = rnd() & 1;
+        const same = new Int32Array(m);
+        for (let e = 0; e < m; e++) {
+          const ae = adj[e];
+          let c = 0;
+          for (let q = 0; q < ae.length; q++) {
+            if (page[ae[q]] === page[e]) c++;
+          }
+          same[e] = c;
+        }
+        let cost = 0;
+        for (let e = 0; e < m; e++) cost += same[e];
+        cost /= 2;
+        if (cost < best) {
+          best = cost;
+          bestPage = page.slice();
+        }
+        const limit = Math.min(steps - used, Math.max(64, m * 3));
+        for (let s = 0; s < limit; s++) {
+          used++;
+          const e = rnd() % m;
+          const deg = adj[e].length;
+          const delta = deg - 2 * same[e];
+          const uphill = (rnd() & 1023) === 0;
+          if (delta < 0 || (delta === 0 && (rnd() & 3) === 0) ||
+              (delta > 0 && uphill && cost + delta < best + 4)) {
+            page[e] ^= 1;
+            same[e] = deg - same[e];
+            const ae = adj[e];
+            for (let q = 0; q < ae.length; q++) {
+              const nb = ae[q];
+              if (page[nb] === page[e]) same[nb]++; else same[nb]--;
+            }
+            cost += delta;
+            accepted++;
+            if (cost < best) {
+              best = cost;
+              bestPage = page.slice();
+            }
+          }
+          if (cost === 0) break;
+        }
+      }
+      const verifiedCount = turanCountCrossings(edges, bestPage);
+      return {
+        best: verifiedCount, verified: verifiedCount === best,
+        restarts: restarts, accepted: accepted, steps: used
+      };
+    }
+
+    function turanMain(workerId) {
+      let round = 0;
+      while (true) {
+        round++;
+        for (let n = 5; n <= 22; n++) {
+          const z = turanZ(n);
+          const m = n * (n - 1) / 2;
+          const seed = (Math.imul(workerId + 1, 0x9e3779b1) ^
+            Math.imul(round, 0x85ebca6b) ^ Math.imul(n, 0xc2b2ae35)) >>> 0;
+          const t0 = clock();
+          const res = turanMinCrossings(n, seed, m * 200 + 128);
+          const ms = clock() - t0;
+          postMessage({
+            t: 'turan', id: workerId, n: n, best: res.best, z: z,
+            gap: res.best - z, verified: res.verified, restarts: res.restarts,
+            accepted: res.accepted, steps: res.steps, round: round, ms: ms
+          });
+        }
+      }
+    }
+
+    // ===== Collatz total stopping time, 64-bit BigInt sweep ================
+    function collatzMain(workerId) {
+      const base = (1n << 64n) - 1n;
+      const stride = 2n * BigInt(Math.max(1, cores));
+      let n = base - 2n * BigInt(workerId);
+      let sweep = 0;
+      let maxSteps = 0;
+      let argmax = '';
+      let maxPeak = 0n;
+      let peakBits = 0;
+      let dChecked = 0;
+      let dUnresolved = 0;
+      let lastPost = -1e9;
+      while (true) {
+        if (n < 3n) {
+          sweep++;
+          n = base - 2n * BigInt(workerId);
+        }
+        let x = n;
+        let peak = x;
+        let steps = 0;
+        let unresolved = false;
+        while (x !== 1n) {
+          if (steps >= 20000) {
+            unresolved = true;
+            break;
+          }
+          if ((x & 1n) === 0n) {
+            x >>= 1n;
+            steps++;
+          } else {
+            x = 3n * x + 1n;
+            if (x > peak) peak = x;
+            x >>= 1n;
+            steps += 2;
+          }
+          if (x > peak) peak = x;
+        }
+        dChecked++;
+        if (unresolved) dUnresolved++;
+        else if (steps > maxSteps) {
+          maxSteps = steps;
+          argmax = n.toString();
+        }
+        if (peak > maxPeak) {
+          maxPeak = peak;
+          peakBits = peak.toString(2).length;
+        }
+        n -= stride;
+        const now = clock();
+        if (now - lastPost >= 250 || dChecked >= 4096) {
+          postMessage({
+            t: 'collatz', id: workerId, at: n.toString(),
+            dChecked: dChecked, dUnresolved: dUnresolved,
+            maxSteps: maxSteps, argmax: argmax, peakBits: peakBits,
+            sweep: sweep
+          });
+          dChecked = 0;
+          dUnresolved = 0;
+          lastPost = now;
+        }
+      }
+    }
+
+    // ===== Optimal Golomb rulers ===========================================
+    // Distinct positive pairwise differences, minimum largest mark. Greedy
+    // Mian-Chowla sequence gives an initial valid ruler; DFS with a bit mask
+    // of used differences and the spacing lower bound tries to shorten it.
+    function golombSearch(k, nodeBudget) {
+      const greedy = [0];
+      const dset = { 0: true };
+      let cand = 1;
+      while (greedy.length < k) {
+        let ok = true;
+        for (let i = 0; i < greedy.length; i++) {
+          if (dset[cand - greedy[i]]) { ok = false; break; }
+        }
+        if (ok) {
+          for (let i = 0; i < greedy.length; i++) dset[cand - greedy[i]] = true;
+          greedy.push(cand);
+        }
+        cand++;
+      }
+      let bestLen = greedy[k - 1];
+      let bestMarks = greedy.slice();
+      const marks = new Int32Array(k);
+      const used = new Uint8Array(1024 + 1);
+      let nodes = 0;
+      let aborted = false;
+
+      function dfs(depth, last) {
+        nodes++;
+        if (nodes > nodeBudget) {
+          aborted = true;
+          return;
+        }
+        if (depth === k) {
+          if (last < bestLen) {
+            bestLen = last;
+            bestMarks = Array.prototype.slice.call(marks, 0, k);
+          }
+          return;
+        }
+        const remaining = k - depth;
+        if (last + remaining * (remaining + 1) / 2 >= bestLen) return;
+        const r = remaining - 1;
+        const maxMark = bestLen - 1 - r * (r + 1) / 2;
+        for (let m = last + 1; m <= maxMark; m++) {
+          let ok = true;
+          for (let j = depth - 1; j >= 0; j--) {
+            if (used[m - marks[j]]) { ok = false; break; }
+          }
+          if (!ok) continue;
+          for (let j = 0; j < depth; j++) used[m - marks[j]] = 1;
+          marks[depth] = m;
+          dfs(depth + 1, m);
+          for (let j = 0; j < depth; j++) used[m - marks[j]] = 0;
+          if (aborted) return;
+        }
+      }
+
+      marks[0] = 0;
+      dfs(1, 0);
+      return {
+        bestLen: bestLen, bestMarks: bestMarks, greedyLen: greedy[k - 1],
+        aborted: aborted, optimal: !aborted, nodes: nodes
+      };
+    }
+
+    function golombMain(workerId) {
+      let round = 0;
+      while (true) {
+        round++;
+        for (let k = 4; k <= 12; k++) {
+          const t0 = clock();
+          const res = golombSearch(k, 1500000);
+          const ms = clock() - t0;
+          postMessage({
+            t: 'golomb', id: workerId, k: k, bestLen: res.bestLen,
+            marks: res.bestMarks.join(','), greedyLen: res.greedyLen,
+            optimal: res.optimal, nodes: res.nodes, ms: ms, round: round
+          });
+        }
+      }
+    }
+
+    function postMessage(message) {
+      self.postMessage(message);
+    }
+
+    if (task === 'bb') busyBeaverMain(id);
+    else if (task === 'perm') permanentMain(id);
+    else if (task === 'ramsey') ramseyMain(id);
+    else if (task === 'subset') subsetMain(id);
+    else if (task === 'knapsack') knapsackMain(id);
+    else if (task === 'turan') turanMain(id);
+    else if (task === 'collatz') collatzMain(id);
+    else if (task === 'golomb') golombMain(id);
+    else postMessage({ t: 'error', task: task, id: id, cores: cores });
+  }
+
+  function noteMathWorker(group, id) {
+    if (!group.seen[id]) {
+      group.seen[id] = 1;
+      group.workers++;
+      math.active++;
+    }
+  }
+
+  // Fold one worker report into the aggregate math diagnostics state.
+  function updateMath(d) {
+    if (!d || !d.t) return;
+    if (d.t === 'bb') {
+      const g = math.bb;
+      noteMathWorker(g, d.id);
+      if (d.n > g.maxN) g.maxN = d.n;
+      if (d.round > g.round) g.round = d.round;
+      if (d.exact > g.exact) g.exact = d.exact;
+      if (d.topScore > g.best) {
+        g.best = d.topScore;
+        g.bestN = d.topN;
+      }
+      g.machines += d.dMachines || 0;
+      g.steps += d.dSteps || 0;
+    } else if (d.t === 'perm') {
+      const g = math.perm;
+      noteMathWorker(g, d.id);
+      g.n = d.n;
+      g.value = d.value;
+      g.p = d.p;
+      g.ms = d.ms || 0;
+      g.round = d.round;
+      g.done++;
+    } else if (d.t === 'ramsey') {
+      const g = math.ramsey;
+      noteMathWorker(g, d.id);
+      g.attempts++;
+      if (d.status === 'exact') {
+        g.solved[d.r + ',' + d.s] = d.value;
+        if (g.pending.indexOf('R(' + d.r + ',' + d.s + ') ') === 0) g.pending = '';
+      } else {
+        g.pending = 'R(' + d.r + ',' + d.s + ') n=' + d.at + ' lower>=' + d.lower +
+          (d.status === 'pending' ? ' nodes=' + d.nodes + ' budget-hit' : ' limit-hit');
+      }
+    } else if (d.t === 'subset') {
+      const g = math.subset;
+      noteMathWorker(g, d.id);
+      g.tried++;
+      if (d.found && d.verified) g.solved++;
+      g.n = d.n;
+      g.bits = d.bits;
+      g.entries = d.entries;
+      g.picks = d.picks;
+      g.ms = d.ms || 0;
+      g.cert = d.cert || '-';
+    } else if (d.t === 'knapsack') {
+      const g = math.knapsack;
+      noteMathWorker(g, d.id);
+      g.tried++;
+      if (d.found && d.verified) g.solved++;
+      g.n = d.n;
+      g.bits = d.bits;
+      g.profit = d.profit;
+      g.weight = d.weight;
+      g.frontier = d.frontier;
+      g.ms = d.ms || 0;
+      g.cert = d.cert || '-';
+    } else if (d.t === 'turan') {
+      const g = math.turan;
+      noteMathWorker(g, d.id);
+      const prev = g.bestByN[d.n];
+      if (prev === undefined || d.best < prev) {
+        const alreadyHit = prev !== undefined && prev === d.z;
+        g.bestByN[d.n] = d.best;
+        if (!alreadyHit && d.best === d.z) g.hits++;
+      }
+      g.n = d.n;
+      g.best = d.best;
+      g.z = d.z;
+      g.gap = d.gap;
+      g.verified = !!d.verified;
+      if (d.round > g.round) g.round = d.round;
+    } else if (d.t === 'collatz') {
+      const g = math.collatz;
+      noteMathWorker(g, d.id);
+      g.at = d.at;
+      g.checked += d.dChecked || 0;
+      g.unresolved += d.dUnresolved || 0;
+      if (d.maxSteps > g.maxSteps) {
+        g.maxSteps = d.maxSteps;
+        g.argmax = d.argmax;
+      }
+      if (d.peakBits > g.peakBits) g.peakBits = d.peakBits;
+    } else if (d.t === 'golomb') {
+      const g = math.golomb;
+      noteMathWorker(g, d.id);
+      g.k = d.k;
+      g.bestLen = d.bestLen;
+      g.marks = d.marks;
+      g.greedyLen = d.greedyLen;
+      g.optimal = !!d.optimal;
+      g.nodes = d.nodes;
+      if (d.round > g.round) g.round = d.round;
+    }
+  }
+
+  // Give every logical CPU core one worker per mathematical task: 8 workers
+  // per core, all started only after the kernel/LLM grace window.
+  function igniteMath() {
+    if (math.stage !== 'idle') return;
+    if (/[?&]math=0\b/.test(location.search)) {
+      math.stage = 'disabled';
+      math.status = 'query param';
+      return;
+    }
+    if (typeof Worker === 'undefined' || typeof Blob === 'undefined' ||
+        typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
+      math.stage = 'unavailable';
+      math.status = 'Worker or Blob URL missing';
+      return;
+    }
+
+    const cores = Math.max(1, Math.floor(navigator.hardwareConcurrency || 4));
+    math.cores = cores;
+    math.planned = cores * MATH_TASKS.length;
+    math.stage = 'starting';
+    math.status = 'spawning ' + MATH_TASKS.length + ' tasks x ' + cores + ' cores';
+
+    const runnerSource = mathRunner.toString();
+    let launched = 0;
+    for (let core = 0; core < cores; core++) {
+      for (let ti = 0; ti < MATH_TASKS.length; ti++) {
+        const task = MATH_TASKS[ti];
+        try {
+          const source = '(' + runnerSource + ')(' + JSON.stringify(task) + ',' +
+            core + ',' + cores + ');';
+          const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
+          const worker = new Worker(url);
+          worker.onerror = () => { math.failed++; };
+          worker.onmessage = (event) => { updateMath(event && event.data); };
+          keepAlive.push(worker);
+          launched++;
+        } catch (_) {
+          math.failed++;
+        }
+      }
+    }
+    math.workers = launched;
+    if (launched > 0) {
+      math.stage = launched === math.planned ? 'running' : 'partial';
+      math.status = launched + '/' + math.planned + ' workers (' + MATH_TASKS.length + ' tasks/core)';
+    } else {
+      math.stage = 'failed';
+      math.status = 'no math workers could be started';
+    }
+  }
+
+  // Dismiss the black typing curtain once the initial kernel/LLM grace window
+  // is over (or immediately for ?safe). The fallback timer guarantees it never
+  // traps the page if an ignition path throws.
+  let bootDismissed = false;
+  function dismissBootScreen() {
+    if (bootDismissed) return;
+    bootDismissed = true;
+    const boot = document.getElementById('boot');
+    if (!boot) return;
+    boot.classList.add('done');
+    setTimeout(() => { boot.hidden = true; }, 450);
+  }
+
   // Let the definition paint first, then begin stressing the device.
   function scheduleIgnition() {
+    setTimeout(dismissBootScreen, 20000);
     // Emergency escape hatch: load with ?safe to skip all stress layers.
-    if (/[?&](safe|calm)\b/.test(location.search)) return;
+    if (/[?&](safe|calm)\b/.test(location.search)) {
+      dismissBootScreen();
+      return;
+    }
 
     const start = async () => {
       const kernelDone = igniteLinux();
@@ -634,7 +1874,9 @@
         ]),
         new Promise((resolve) => setTimeout(resolve, graceMs))
       ]);
+      dismissBootScreen();
       igniteWorkers();
+      igniteMath();
       igniteMainThread();
       ignitePixelBurn();
       igniteWebGL();
