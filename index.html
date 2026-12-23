@@ -1252,7 +1252,7 @@
         <span class="desktop-icon-label">rettfram.exe</span>
       </div>
 
-      <div class="desktop-icon" onclick="selectIcon(this)" ondblclick="window.open('https://bitbucket.org/thatshortangel/rettfram/', '_blank')">
+      <div class="desktop-icon" onclick="selectIcon(this); showRepoHint()" ondblclick="window.open('https://bitbucket.org/thatshortangel/rettfram/', '_blank')">
         <svg width="32" height="32" viewBox="0 0 32 32">
           <path d="M3 8h10l3 3h13v15a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8z" fill="#f7ca44" stroke="#b58310" stroke-width="1.5"/>
           <path d="M3 12h26v14H3z" fill="#ffe07d"/>
@@ -1728,6 +1728,12 @@
 
     function hideBalloon() {
       document.getElementById("xpBalloon").classList.remove("show");
+    }
+
+    function showRepoHint() {
+      const hint = "Try and double click the My Computer icon, maybe?";
+      setStatus("Hint: " + hint);
+      showBalloon("Hint", hint);
     }
 
     function toggleMenu(el, e) {
