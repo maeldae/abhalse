@@ -780,6 +780,18 @@
   let aiWordList = null;
   let aiAbort = null;
   const AI_MODEL_URL = 'smollm-135m.gguf';
+  // Hosting guard: Cloudflare Pages rejects any single file over 25 MiB, so
+  // the GGUF is stored as six 20 MiB parts and stitched into one Blob in RAM.
+  const AI_MODEL_TOTAL_BYTES = 105455488;
+  const AI_MODEL_CHUNK_BYTES = 20 * 1024 * 1024;
+  const AI_MODEL_CHUNKS = [
+    AI_MODEL_URL + '.part00',
+    AI_MODEL_URL + '.part01',
+    AI_MODEL_URL + '.part02',
+    AI_MODEL_URL + '.part03',
+    AI_MODEL_URL + '.part04',
+    AI_MODEL_URL + '.part05'
+  ];
   const AI_WORDS_URL = 'words-100k.txt';
   const AI_PICK = 10;
   // Online self-training on the model's own completions: its output tokens
@@ -1139,6 +1151,32 @@
     return words;
   }
 
+  // Fetch the six GGUF parts in order and join them byte-for-byte into one
+  // Blob. Wllama then sees a normal single GGUF Blob, not URL-split shards.
+  async function loadModelChunks(signal) {
+    const parts = [];
+    let loaded = 0;
+    for (let i = 0; i < AI_MODEL_CHUNKS.length; i++) {
+      const url = AI_MODEL_CHUNKS[i];
+      const expect = Math.min(AI_MODEL_CHUNK_BYTES, AI_MODEL_TOTAL_BYTES - loaded);
+      ai.status = 'loading model chunk ' + (i + 1) + '/' + AI_MODEL_CHUNKS.length;
+      const res = await fetch(url, { signal });
+      if (!res.ok) throw new Error(url + ' HTTP ' + res.status);
+      const blob = await res.blob();
+      if (blob.size !== expect) {
+        throw new Error(url + ' size ' + blob.size + ' != ' + expect);
+      }
+      parts.push(blob);
+      loaded += blob.size;
+      ai.loadPct = Math.min(99, Math.round((loaded / AI_MODEL_TOTAL_BYTES) * 100));
+    }
+    if (loaded !== AI_MODEL_TOTAL_BYTES) {
+      throw new Error('model chunks total ' + loaded + ' != ' + AI_MODEL_TOTAL_BYTES);
+    }
+    ai.status = 'joining ' + AI_MODEL_CHUNKS.length + ' model chunks';
+    return new Blob(parts, { type: 'application/octet-stream' });
+  }
+
   // ---------------------------------------------------------------------------
   // Self-training on generated gibberish. Wllama has no backprop entrypoint,
   // so the adapter is a real online softmax layer over token IDs: every own
@@ -1385,10 +1423,11 @@
     });
   }
 
-  // Load Wllama + the GGUF + word list ahead of time, but stop at "model
-  // ready": no prompts are drawn or run until igniteAI() is called by the
-  // fifth-crack click. This keeps idle page load light while making the
-  // first prompt start almost immediately once the visitor opts in.
+  // Load Wllama + the chunked GGUF (joined into one Blob) + word list ahead
+  // of time, but stop at "model ready": no prompts are drawn or run until
+  // igniteAI() is called by the fifth-crack click. This keeps idle page load
+  // light while making the first prompt start almost immediately once the
+  // visitor opts in.
   function preloadAI() {
     if (aiPreloadPromise) return aiPreloadPromise;
     if (ai.stopped) return Promise.resolve(false);
@@ -1428,29 +1467,23 @@
 
         const cores = Math.max(1, navigator.hardwareConcurrency || 4);
         const loadParams = {
-          useCache: true,
-          signal,
           n_ctx: isMobile ? 1024 : 2048,
           n_parallel: 1,
           n_gpu_layers: 0,
           n_threads: isMobile ? Math.min(2, cores) : Math.min(4, cores),
-          seed: 0x52455454,
-          progressCallback: (p) => {
-            if (!p || ai.stage !== 'loading') return;
-            const loaded = p.loaded || 0;
-            const total = p.total || 0;
-            if (total > 0) {
-              ai.loadPct = Math.max(0, Math.min(100, Math.round((loaded / total) * 100)));
-              ai.status = 'loading model ' + ai.loadPct + '%';
-            } else if (loaded > 0) {
-              ai.status = 'loading model ' + (loaded / 1048576).toFixed(1) + ' MiB';
-            }
-          }
+          seed: 0x52455454
         };
+
+        const modelDone = (async () => {
+          const modelBlob = await loadModelChunks(signal);
+          if (ai.stopped || signal.aborted) return false;
+          ai.status = 'loading model from joined chunks';
+          return engine.loadModel([modelBlob], loadParams);
+        })();
 
         await Promise.all([
           loadWordsForAI(signal),
-          engine.loadModelFromUrl(AI_MODEL_URL, loadParams)
+          modelDone
         ]);
 
         if (ai.stopped || signal.aborted) return false;
