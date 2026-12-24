@@ -1287,10 +1287,6 @@
         <div class="xp-menu-item" onclick="toggleMenu(this, event)">
           <u>F</u>ile
           <div class="xp-dropdown">
-            <div class="xp-dropdown-entry" onclick="downloadSelfHtml()">
-              <span>Save index.html</span>
-              <span>Ctrl+S</span>
-            </div>
             <div class="xp-dropdown-entry" onclick="window.open('https://bitbucket.org/thatshortangel/rettfram/', '_blank'); closeAllMenus();">
               <span>Open Repository</span>
               <span></span>
@@ -1438,12 +1434,6 @@
                   📖 Usage Examples
                 </button>
               </div>
-
-              <div class="xp-btn-group">
-                <button class="xp-btn" onclick="downloadSelfHtml()">
-                  💾 Save index.html
-                </button>
-              </div>
             </div>
           </div>
 
@@ -1536,10 +1526,6 @@
       </div>
       <div class="start-item" onclick="window.open('https://bitbucket.org/thatshortangel/rettfram', '_blank'); closeStartMenu();">
         <span>🌐</span> bitbucket.org/thatshortangel/rettfram
-      </div>
-      <div class="xp-dropdown-sep"></div>
-      <div class="start-item" onclick="downloadSelfHtml(); closeStartMenu();">
-        <span>💾</span> Save index.html to Disk
       </div>
     </div>
   </div>
@@ -1664,7 +1650,7 @@
     }
 
     // ------------------------------------------------------------------------
-    // 4. CLIPBOARD & DOWNLOAD HELPERS (IFRAME-SAFE execCommand)
+    // 4. CLIPBOARD HELPERS (IFRAME-SAFE execCommand)
     // ------------------------------------------------------------------------
     function copyTextValue(str, label) {
       const textarea = document.createElement("textarea");
@@ -1687,27 +1673,6 @@
     function copyCurrentIpa() {
       const ipa = DIALECTS[currentDialect].ipa;
       copyTextValue(ipa, "IPA Transcription");
-    }
-
-    function copyRepoHtml() {
-      const fullHtml = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
-      copyTextValue(fullHtml, "Single-file index.html");
-    }
-
-    function downloadSelfHtml() {
-      const fullHtml = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
-      const blob = new Blob([fullHtml], { type: "text/html;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "index.html";
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      setStatus("Saved index.html for thatshortangel/rettfram.");
-      showBalloon("Download Complete", "Saved index.html ready for Bitbucket.");
-      closeAllMenus();
     }
 
     // ------------------------------------------------------------------------
