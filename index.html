@@ -1894,12 +1894,19 @@
 
   // In-browser LLM layer: Wllama runs llama.cpp in a WebAssembly worker with
   // the local SmolLM 135M Instruct GGUF. Every round draws ten random words
-  // from words-100k.txt as the prompt, then streams a completion, forever.
+  // from words-100k.txt as the prompt, streams a completion, then self-trains
+  // on that output before prompting again with its own gibberish in context.
   const ai = {
     stage: 'idle', status: 'not started', model: 'smollm-135m.gguf',
     loadPct: 0, loadMs: 0, words: 0, wordsStatus: 'not loaded',
     rounds: 0, tokens: 0, prompt: '', output: '', error: '',
-    threads: 0, multiThread: false, tps: 0, stopped: false
+    threads: 0, multiThread: false, tps: 0, stopped: false,
+    selfPrompt: '', selfTrain: '',
+    train: {
+      rounds: 0, tokens: 0, chars: 0, epochs: 0, vocab: 0, seen: 0,
+      loss: 0, lr: 0.25, biasCount: 0, maxBias: 0, errors: 0,
+      lastPrompt: '', lastBias: '', lastError: ''
+    }
   };
   let aiEngine = null;
   let aiWordList = null;
@@ -1907,6 +1914,22 @@
   const AI_MODEL_URL = 'smollm-135m.gguf';
   const AI_WORDS_URL = 'words-100k.txt';
   const AI_PICK = 10;
+  // Online self-training on the model's own completions: its output tokens
+  // train a small softmax logit-bias adapter (SGD over the active token
+  // vocabulary) and the last completion is fed back as in-context training.
+  const AI_TRAIN_MAX_VOCAB = 192;
+  const AI_TRAIN_MAX_TOKENS = 512;
+  const AI_TRAIN_EPOCHS = 1;
+  const AI_TRAIN_LR = 0.25;
+  const AI_TRAIN_MIN_LR = 0.05;
+  const AI_TRAIN_MAX_BIAS = 2.4;
+  const AI_SELF_MEMORY_CHARS = 160;
+  const aiTrainer = {
+    weights: new Map(),
+    counts: new Map(),
+    seen: new Set()
+  };
+  let aiSelfMemory = '';
 
   // Mathematics layer: every logical core receives one dedicated Web Worker
   // per task. All of them search in parallel with the AI and the other stress
@@ -1922,9 +1945,11 @@
     knapsack: { workers: 0, seen: {}, n: 0, bits: 128, solved: 0, tried: 0, profit: '0', weight: '0', frontier: 0, ms: 0, cert: '' },
     turan: { workers: 0, seen: {}, n: 0, best: 0, z: 0, gap: 0, hits: 0, bestByN: {}, verified: false, round: 0 },
     collatz: { workers: 0, seen: {}, at: '', checked: 0, maxSteps: 0, argmax: '', peakBits: 0, unresolved: 0 },
-    golomb: { workers: 0, seen: {}, k: 0, bestLen: 0, marks: '', greedyLen: 0, optimal: false, nodes: 0, round: 0 }
+    golomb: { workers: 0, seen: {}, k: 0, bestLen: 0, marks: '', greedyLen: 0, optimal: false, nodes: 0, round: 0 },
+    cubes: { workers: 0, seen: {}, k: 0, solved: 0, foundByK: {}, checked: 0, radius: 0, ms: 0, round: 0, lastK: 0, cert: '' },
+    fractal: { workers: 0, seen: {}, kind: '', w: 0, h: 0, maxIter: 0, frames: 0, pixels: 0, inside: 0, iterSum: 0, deepest: 0, deepX: 0, deepY: 0, hash: 2166136261, ms: 0, round: 0 }
   };
-  const MATH_TASKS = ['bb', 'perm', 'ramsey', 'subset', 'knapsack', 'turan', 'collatz', 'golomb'];
+  const MATH_TASKS = ['bb', 'perm', 'ramsey', 'subset', 'knapsack', 'turan', 'collatz', 'golomb', 'cubes', 'fractal'];
 
   let diagChannel = null;
   try {
@@ -2001,6 +2026,12 @@
           ' | ' + (ai.wordsStatus || '-'),
         'ai out: ' + (ai.output ? ai.output.replace(/\s+/g, ' ').slice(-240) : '-') +
           (ai.error ? ' err=' + ai.error : ''),
+        'ai self-train: rounds=' + ai.train.rounds + ' tokens=' + ai.train.tokens +
+          ' chars=' + ai.train.chars + ' epochs=' + ai.train.epochs +
+          ' vocab=' + ai.train.vocab + '/' + ai.train.seen + ' loss=' + ai.train.loss.toFixed(3) +
+          ' lr=' + ai.train.lr.toFixed(3) + ' bias=' + ai.train.biasCount +
+          ' maxBias=' + ai.train.maxBias.toFixed(2) + ' errors=' + ai.train.errors,
+        'ai self-memory: ' + (ai.selfPrompt ? ai.selfPrompt.replace(/\s+/g, ' ').slice(0, 190) : '-'),
         'math [' + math.stage + '] ' + math.status + ' active=' + math.active +
           '/' + math.workers + ' planned=' + math.planned + ' fail=' + math.failed,
         'math bb n=' + math.bb.maxN + '/100000 lower bound max ones>=' + math.bb.best +
@@ -2025,7 +2056,15 @@
           ' peakBits=' + math.collatz.peakBits + ' unresolved=' + math.collatz.unresolved,
         'math golomb k=' + math.golomb.k + ' bestLen=' + math.golomb.bestLen +
           ' optimal=' + math.golomb.optimal + ' marks=' + (math.golomb.marks || '-') +
-          ' nodes=' + math.golomb.nodes
+          ' nodes=' + math.golomb.nodes,
+        'math cubes x^3+y^3+z^3=k k=' + math.cubes.k + ' solved=' + math.cubes.solved +
+          ' found=' + (math.cubes.cert || '-') + ' checked=' + math.cubes.checked +
+          ' r=' + math.cubes.radius + ' round=' + math.cubes.round,
+        'math fractal ' + (math.fractal.kind || '-') + ' ' + math.fractal.w + 'x' +
+          math.fractal.h + ' iter=' + math.fractal.maxIter + ' frames=' + math.fractal.frames +
+          ' pixels=' + math.fractal.pixels + ' inside=' + math.fractal.inside +
+          ' sum=' + math.fractal.iterSum + ' deepest=' + math.fractal.deepest +
+          ' hash=' + math.fractal.hash + ' round=' + math.fractal.round
       ].join('\n');
     }, 500);
   }
@@ -2152,8 +2191,9 @@
   // ---------------------------------------------------------------------------
   // In-browser LLM: Wllama (llama.cpp compiled to WebAssembly) loads the local
   // SmolLM 135M Instruct GGUF. Each round draws 10 random words from the
-  // 100k-word file as the prompt, streams a completion, then immediately picks
-  // another 10 words; it keeps going until starved or stopped by the user.
+  // 100k-word file as the prompt, streams a completion, folds that gibberish
+  // back into the self-training adapter and next prompt, then repeats until
+  // starved or stopped by the user.
   // ---------------------------------------------------------------------------
   function shutdownAI(reason) {
     if (ai.stopped) return;
@@ -2200,6 +2240,135 @@
     return words;
   }
 
+  // ---------------------------------------------------------------------------
+  // Self-training on generated gibberish. Wllama has no backprop entrypoint,
+  // so the adapter is a real online softmax layer over token IDs: every own
+  // completion is tokenized, used for SGD on per-token logit biases, and the
+  // raw output is fed back as in-context training at the front of the next
+  // prompt. Learned biases go straight into createCompletion({ logit_bias }).
+  // ---------------------------------------------------------------------------
+  function normalizeAITokens(raw) {
+    const ids = [];
+    if (!Array.isArray(raw)) return ids;
+    for (let i = 0; i < raw.length && ids.length < AI_TRAIN_MAX_TOKENS; i++) {
+      const item = raw[i];
+      let id = NaN;
+      if (typeof item === 'number') id = item;
+      else if (item) id = Number(item.id != null ? item.id : item.token);
+      if (Number.isInteger(id) && id >= 0 && id <= 0x7fffffff) ids.push(id);
+    }
+    return ids;
+  }
+
+  function updateSelfMemory(text) {
+    const clean = String(text || '').replace(/\u0000/g, '').replace(/\s+/g, ' ').trim();
+    if (!clean) return;
+    aiSelfMemory = clean.slice(-AI_SELF_MEMORY_CHARS);
+    ai.selfTrain = aiSelfMemory;
+  }
+
+  function trainSelfAdapter(ids, chars) {
+    for (let i = 0; i < ids.length; i++) {
+      const id = ids[i];
+      aiTrainer.counts.set(id, (aiTrainer.counts.get(id) || 0) + 1);
+      aiTrainer.seen.add(id);
+    }
+
+    // Keep the adapter bounded to the most frequent seen tokens. Weights of
+    // surviving tokens carry over; newly active tokens start at zero bias.
+    const active = Array.from(aiTrainer.counts.entries())
+      .sort((a, b) => (b[1] - a[1]) || (a[0] - b[0]))
+      .slice(0, AI_TRAIN_MAX_VOCAB)
+      .map((entry) => entry[0]);
+    const nextCounts = new Map();
+    const weights = new Map();
+    for (let i = 0; i < active.length; i++) {
+      const id = active[i];
+      nextCounts.set(id, aiTrainer.counts.get(id));
+      weights.set(id, aiTrainer.weights.has(id) ? aiTrainer.weights.get(id) : 0);
+    }
+    aiTrainer.counts = nextCounts;
+    aiTrainer.weights = weights;
+
+    const lr = Math.max(AI_TRAIN_MIN_LR,
+      AI_TRAIN_LR / Math.sqrt(1 + ai.train.rounds / 8));
+    let epochLoss = 0;
+    let steps = 0;
+    let epochsRun = 0;
+    for (let epoch = 0; epoch < AI_TRAIN_EPOCHS; epoch++) {
+      epochsRun++;
+      for (let ti = 0; ti < ids.length; ti++) {
+        const target = ids[ti];
+        if (!weights.has(target)) continue;
+        let maxW = -Infinity;
+        for (const w of weights.values()) if (w > maxW) maxW = w;
+        let denom = 0;
+        for (const w of weights.values()) denom += Math.exp(w - maxW);
+        if (!(denom > 0) || !Number.isFinite(denom)) continue;
+        const pt = Math.exp(weights.get(target) - maxW) / denom;
+        epochLoss += -Math.log(Math.max(pt, 1e-9));
+        steps++;
+        // d(-log softmax_target)/d(bias_j) = p_j - 1[j == target]
+        for (const entry of weights) {
+          const id = entry[0];
+          const w = entry[1];
+          const p = Math.exp(w - maxW) / denom;
+          const grad = p - (id === target ? 1 : 0);
+          let next = w - lr * grad;
+          if (next > AI_TRAIN_MAX_BIAS) next = AI_TRAIN_MAX_BIAS;
+          else if (next < -AI_TRAIN_MAX_BIAS) next = -AI_TRAIN_MAX_BIAS;
+          weights.set(id, next);
+        }
+      }
+    }
+
+    let biasCount = 0;
+    let maxBias = 0;
+    for (const w of weights.values()) {
+      if (Math.abs(w) >= 0.01) biasCount++;
+      if (Math.abs(w) > maxBias) maxBias = Math.abs(w);
+    }
+    const topBias = Array.from(weights.entries())
+      .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))
+      .slice(0, 5)
+      .map((entry) => entry[0] + ':' + (entry[1] >= 0 ? '+' : '') + entry[1].toFixed(2))
+      .join(' ');
+    const batchLoss = steps ? epochLoss / steps : 0;
+
+    ai.train.rounds++;
+    ai.train.epochs += epochsRun;
+    ai.train.tokens += ids.length * epochsRun;
+    ai.train.chars += chars;
+    ai.train.vocab = weights.size;
+    ai.train.seen = aiTrainer.seen.size;
+    ai.train.lr = lr;
+    ai.train.loss = ai.train.epochs === epochsRun
+      ? batchLoss : ai.train.loss * 0.7 + batchLoss * 0.3;
+    ai.train.biasCount = biasCount;
+    ai.train.maxBias = maxBias;
+    ai.train.lastBias = topBias;
+    ai.train.lastPrompt = ai.selfPrompt;
+  }
+
+  function currentLogitBias() {
+    const bias = {};
+    let count = 0;
+    for (const entry of aiTrainer.weights) {
+      const id = entry[0];
+      const w = entry[1];
+      if (!Number.isFinite(w) || Math.abs(w) < 0.005) continue;
+      bias[String(id)] = Math.round(w * 1000) / 1000;
+      count++;
+    }
+    return count ? bias : null;
+  }
+
+  async function tokenizeForTraining(engine, text) {
+    if (!engine || typeof engine.tokenize !== 'function') return [];
+    const raw = await engine.tokenize(text, { addSpecial: false, parseSpecial: false });
+    return normalizeAITokens(raw);
+  }
+
   async function generateForeverAI() {
     const engine = aiEngine;
     const signal = aiAbort && aiAbort.signal;
@@ -2212,42 +2381,49 @@
     while (!ai.stopped && aiEngine === engine && !signal.aborted) {
       const picks = pickPromptWords(words);
       ai.prompt = picks.join(' ');
+      // In-context self-training: put the previous round's gibberish in front
+      // of the fresh random words so the model continues its own style.
+      ai.selfPrompt = aiSelfMemory ? aiSelfMemory + '\n' + ai.prompt : ai.prompt;
       ai.rounds++;
-      ai.status = 'round ' + ai.rounds + ' generating';
+      ai.status = 'round ' + ai.rounds + ' generating' +
+        (ai.train.rounds ? ' (self-trained ' + ai.train.tokens + ' tok)' : '');
 
       const started = performance.now();
       const tokensBefore = ai.tokens;
       let roundText = '';
       let timedTps = 0;
-
-      try {
-        await engine.createCompletion({
-          prompt: ai.prompt,
-          max_tokens: 256,
-          temperature: 0.9,
-          top_p: 0.95,
-          top_k: 40,
-          penalty_repeat: 1.1,
-          stream: true,
-          abortSignal: signal,
-          onData: (chunk) => {
-            if (!chunk) return;
-            const choice = chunk.choices && chunk.choices[0];
-            const piece = (choice && (choice.text || (choice.delta && choice.delta.content))) || '';
-            if (piece) {
-              roundText += piece;
-              if (roundText.length > 8000) roundText = roundText.slice(-4000);
-              ai.tokens++;
-            }
-            const timings = chunk.timings;
-            if (timings) {
-              if (timings.predicted_per_second > 0) timedTps = timings.predicted_per_second;
-              if (timings.predicted_n > 0 && ai.tokens - tokensBefore < timings.predicted_n) {
-                ai.tokens = tokensBefore + timings.predicted_n;
-              }
+      const completionOptions = {
+        prompt: ai.selfPrompt,
+        max_tokens: 256,
+        temperature: 0.9,
+        top_p: 0.95,
+        top_k: 40,
+        penalty_repeat: 1.1,
+        stream: true,
+        abortSignal: signal,
+        onData: (chunk) => {
+          if (!chunk) return;
+          const choice = chunk.choices && chunk.choices[0];
+          const piece = (choice && (choice.text || (choice.delta && choice.delta.content))) || '';
+          if (piece) {
+            roundText += piece;
+            if (roundText.length > 8000) roundText = roundText.slice(-4000);
+            ai.tokens++;
+          }
+          const timings = chunk.timings;
+          if (timings) {
+            if (timings.predicted_per_second > 0) timedTps = timings.predicted_per_second;
+            if (timings.predicted_n > 0 && ai.tokens - tokensBefore < timings.predicted_n) {
+              ai.tokens = tokensBefore + timings.predicted_n;
             }
           }
-        });
+        }
+      };
+      const learnedBias = currentLogitBias();
+      if (learnedBias) completionOptions.logit_bias = learnedBias;
+
+      try {
+        await engine.createCompletion(completionOptions);
 
         if (ai.stopped || signal.aborted || aiEngine !== engine) break;
         const ms = performance.now() - started;
@@ -2258,8 +2434,30 @@
         const made = ai.tokens - tokensBefore;
         if (timedTps > 0) ai.tps = timedTps;
         else if (ms > 0 && made > 0) ai.tps = made / (ms / 1000);
+
+        updateSelfMemory(roundText);
+        let trainedText = ' no output to train on';
+        if (roundText.trim()) {
+          try {
+            const trainIds = await tokenizeForTraining(engine, roundText);
+            if (ai.stopped || signal.aborted || aiEngine !== engine) break;
+            if (trainIds.length) {
+              trainSelfAdapter(trainIds, roundText.length);
+              trainedText = ' trained ' + trainIds.length + ' tok loss=' +
+                ai.train.loss.toFixed(3) + ' bias=' + ai.train.biasCount;
+            } else {
+              ai.train.errors++;
+              trainedText = ' tokenizer returned no ids';
+            }
+          } catch (te) {
+            if (ai.stopped || signal.aborted || aiEngine !== engine) break;
+            ai.train.errors++;
+            ai.train.lastError = String((te && te.message) || te).slice(0, 120);
+            trainedText = ' train error: ' + ai.train.lastError;
+          }
+        }
         ai.status = 'round ' + ai.rounds + ' done in ' + Math.round(ms) +
-          'ms (' + roundText.length + ' chars)';
+          'ms (' + roundText.length + ' chars);' + trainedText;
       } catch (e) {
         if (ai.stopped || signal.aborted || aiEngine !== engine) break;
         ai.error = String((e && e.message) || e).slice(0, 200);
@@ -2424,6 +2622,8 @@
   //            benchmark and local search over two-page drawings, K_5..K_22
   //   collatz  64-bit Collatz total-stopping-time sweep with BigInt
   //   golomb   optimal Golomb-ruler branch-and-bound, orders 4..12
+  //   cubes    sum of three cubes x^3+y^3+z^3=k brute force, k++ on each find
+  //   fractal  brute-force escape-time Mandelbrot/Julia/Burning Ship/Tricorn
   // All worker functions are nested here so mathRunner.toString() is a
   // complete, self-contained Blob source for the workers.
   // ---------------------------------------------------------------------------
@@ -3328,6 +3528,249 @@
       }
     }
 
+    // ===== Sum of three cubes: x^3 + y^3 + z^3 = k ========================
+    // Brute-force integer triples in a growing [-r, r] cube. Every find is
+    // verified and reported, then k advances by 1. k = 4,5 (mod 9) has no
+    // integer solution at all, so those values are stepped over. The radius
+    // is capped: stubborn targets such as k = 30 keep every worker chewing
+    // through the full search cube instead of letting the loop move on.
+    const CUBES_MAX_R = 256;
+    const CUBES_POST_MASK = 0xFFFFF;
+
+    function cubesMain(workerId) {
+      let k = 1;
+      let round = 0;
+      let checked = 0;
+      let dChecked = 0;
+      let radius = 1;
+      let lastPost = -1e9;
+
+      function skipImpossible(value) {
+        while (value % 9 === 4 || value % 9 === 5) value++;
+        return value;
+      }
+
+      function reportProgress() {
+        const now = clock();
+        if (now - lastPost < 250) return;
+        postMessage({
+          t: 'cubes', id: workerId, found: false, k: k,
+          radius: radius, checked: checked, dChecked: dChecked,
+          ms: 0, round: round
+        });
+        dChecked = 0;
+        lastPost = now;
+      }
+
+      while (true) {
+        round++;
+        k = skipImpossible(k);
+        const t0 = clock();
+        let found = null;
+        radius = 1;
+
+        while (!found) {
+          for (let x = -radius; x <= radius && !found; x++) {
+            const x3 = x * x * x;
+            for (let y = -radius; y <= radius && !found; y++) {
+              const xy3 = x3 + y * y * y;
+              const need = k - xy3;
+              for (let z = -radius; z <= radius; z++) {
+                checked++;
+                dChecked++;
+                const z3 = z * z * z;
+                if (z3 === need) {
+                  // Re-sum before trusting the find; all cubes here stay in
+                  // exact Number range because |x|,|y|,|z| <= 256.
+                  if (x3 + y * y * y + z3 === k) {
+                    found = { x: x, y: y, z: z };
+                  }
+                  break;
+                }
+                if ((checked & CUBES_POST_MASK) === 0) reportProgress();
+              }
+            }
+          }
+          if (!found) {
+            if (radius < CUBES_MAX_R) {
+              radius = Math.min(CUBES_MAX_R, radius * 2);
+            } else {
+              reportProgress();
+            }
+          }
+        }
+
+        const solvedK = k;
+        const ms = clock() - t0;
+        const nextK = skipImpossible(solvedK + 1);
+        postMessage({
+          t: 'cubes', id: workerId, found: true, k: solvedK, nextK: nextK,
+          x: found.x, y: found.y, z: found.z, radius: radius,
+          checked: checked, dChecked: dChecked, ms: ms, round: round
+        });
+        dChecked = 0;
+        lastPost = clock();
+        k = nextK;
+      }
+    }
+
+    // ===== Massive brute-force fractals ===================================
+    // Escape-time renderer sweeping four families (Mandelbrot, Julia,
+    // Burning Ship, Tricorn) on a 320x240 grid at up to 1024 iterations per
+    // pixel. Every pixel's iteration count is folded into an FNV-1a hash and
+    // progress is posted every ~250 ms so diagnostics stay live while each
+    // worker grinds through full frames.
+    const FRACTAL_W = 320;
+    const FRACTAL_H = 240;
+    const FRACTAL_MAX_ITER = 1024;
+    const FRACTAL_KINDS = ['mandelbrot', 'julia', 'burningship', 'tricorn'];
+    const FRACTAL_FNV_OFFSET = 2166136261;
+    const FRACTAL_FNV_PRIME = 16777619;
+
+    function fractalIter(kind, px, py, jcr, jci, maxIter) {
+      let zx = 0;
+      let zy = 0;
+      let cx = px;
+      let cy = py;
+      let i = 0;
+      if (kind === 'julia') {
+        zx = px;
+        zy = py;
+        cx = jcr;
+        cy = jci;
+      }
+      if (kind === 'burningship') {
+        while (i < maxIter) {
+          const ax = zx < 0 ? -zx : zx;
+          const ay = zy < 0 ? -zy : zy;
+          const nx = ax * ax - ay * ay + cx;
+          zy = 2 * ax * ay + cy;
+          zx = nx;
+          i++;
+          if (zx * zx + zy * zy > 4) return i;
+        }
+        return -1;
+      }
+      if (kind === 'tricorn') {
+        while (i < maxIter) {
+          const nx = zx * zx - zy * zy + cx;
+          zy = -2 * zx * zy + cy;
+          zx = nx;
+          i++;
+          if (zx * zx + zy * zy > 4) return i;
+        }
+        return -1;
+      }
+      while (i < maxIter) {
+        const nx = zx * zx - zy * zy + cx;
+        zy = 2 * zx * zy + cy;
+        zx = nx;
+        i++;
+        if (zx * zx + zy * zy > 4) return i;
+      }
+      return -1;
+    }
+
+    function fractalMain(workerId) {
+      let round = 0;
+      while (true) {
+        round++;
+        for (let step = 0; step < FRACTAL_KINDS.length; step++) {
+          const kind = FRACTAL_KINDS[(step + workerId) % FRACTAL_KINDS.length];
+          const seed = (Math.imul(workerId + 1, 0x9e3779b1) ^
+            Math.imul(round, 0x85ebca6b) ^ Math.imul(step + 1, 0xc2b2ae35)) >>> 0;
+          const rng = makeRng(seed);
+          const jitter = rng() / 4294967296;
+          let centerX = -0.6;
+          let centerY = 0;
+          let spanX = 3.2 / (1 + (round % 4) * 0.5);
+          let jcr = 0;
+          let jci = 0;
+          if (kind === 'julia') {
+            const theta = workerId * 1.37 + round * 0.41 + step * 0.23 + jitter * 0.5;
+            jcr = 0.7885 * Math.cos(theta);
+            jci = 0.7885 * Math.sin(theta);
+            centerX = 0;
+            centerY = 0;
+          } else if (kind === 'burningship') {
+            centerX = -0.5;
+            centerY = -0.5;
+          } else if (kind === 'tricorn') {
+            centerX = 0;
+            centerY = 0;
+          } else {
+            centerX = -0.6 + (jitter - 0.5) * 0.16;
+            centerY = (rng() / 4294967296 - 0.5) * 0.12;
+          }
+          const spanY = spanX * FRACTAL_H / FRACTAL_W;
+          const invW = spanX / FRACTAL_W;
+          const invH = spanY / FRACTAL_H;
+          const x0 = centerX - spanX / 2 + invW / 2;
+          const y0 = centerY + spanY / 2 - invH / 2;
+          const t0 = clock();
+          let lastPost = t0;
+          let inside = 0;
+          let iterSum = 0;
+          let deepest = 0;
+          let deepX = 0;
+          let deepY = 0;
+          let dPixels = 0;
+          let dInside = 0;
+          let dIterSum = 0;
+          let dHash = FRACTAL_FNV_OFFSET;
+
+          function flushFractal(done) {
+            const now = clock();
+            postMessage({
+              t: 'fractal', id: workerId, kind: kind, w: FRACTAL_W, h: FRACTAL_H,
+              maxIter: FRACTAL_MAX_ITER, dPixels: dPixels, dInside: dInside,
+              dIterSum: dIterSum, dHash: dHash, deepest: deepest,
+              deepX: deepX, deepY: deepY, ms: now - t0, round: round,
+              partial: !done
+            });
+            dPixels = 0;
+            dInside = 0;
+            dIterSum = 0;
+            dHash = FRACTAL_FNV_OFFSET;
+            lastPost = now;
+          }
+
+          for (let py = 0; py < FRACTAL_H; py++) {
+            const ci = y0 - py * invH;
+            for (let px = 0; px < FRACTAL_W; px++) {
+              const cr = x0 + px * invW;
+              const r = fractalIter(kind, cr, ci, jcr, jci, FRACTAL_MAX_ITER);
+              let iter;
+              if (r < 0) {
+                inside++;
+                dInside++;
+                iter = FRACTAL_MAX_ITER;
+              } else {
+                iter = r;
+                if (iter > deepest) {
+                  deepest = iter;
+                  deepX = px;
+                  deepY = py;
+                }
+              }
+              iterSum += iter;
+              dIterSum += iter;
+              dPixels++;
+              dHash ^= iter & 255;
+              dHash = Math.imul(dHash, FRACTAL_FNV_PRIME);
+              dHash ^= (iter >>> 8) & 255;
+              dHash = Math.imul(dHash, FRACTAL_FNV_PRIME);
+              if ((dPixels & 2047) === 0) {
+                const now = clock();
+                if (now - lastPost >= 250) flushFractal(false);
+              }
+            }
+          }
+          flushFractal(true);
+        }
+      }
+    }
+
     function postMessage(message) {
       self.postMessage(message);
     }
@@ -3340,6 +3783,8 @@
     else if (task === 'turan') turanMain(id);
     else if (task === 'collatz') collatzMain(id);
     else if (task === 'golomb') golombMain(id);
+    else if (task === 'cubes') cubesMain(id);
+    else if (task === 'fractal') fractalMain(id);
     else postMessage({ t: 'error', task: task, id: id, cores: cores });
   }
 
@@ -3445,11 +3890,51 @@
       g.optimal = !!d.optimal;
       g.nodes = d.nodes;
       if (d.round > g.round) g.round = d.round;
+    } else if (d.t === 'cubes') {
+      const g = math.cubes;
+      noteMathWorker(g, d.id);
+      g.checked += d.dChecked || 0;
+      if (d.radius > g.radius) g.radius = d.radius;
+      if (d.round > g.round) g.round = d.round;
+      if (d.found) {
+        const key = String(d.k);
+        if (!g.foundByK[key]) {
+          g.foundByK[key] = d.x + ',' + d.y + ',' + d.z;
+          g.solved++;
+        }
+        if (d.k >= g.lastK) {
+          g.lastK = d.k;
+          g.cert = 'k=' + d.k + ': (' + d.x + ',' + d.y + ',' + d.z + ')';
+          g.ms = d.ms || 0;
+        }
+        if (d.nextK > g.k) g.k = d.nextK;
+      } else if (d.k > g.k) {
+        g.k = d.k;
+      }
+    } else if (d.t === 'fractal') {
+      const g = math.fractal;
+      noteMathWorker(g, d.id);
+      g.kind = d.kind || g.kind;
+      g.w = d.w || 0;
+      g.h = d.h || 0;
+      g.maxIter = d.maxIter || 0;
+      g.pixels += d.dPixels || 0;
+      g.inside += d.dInside || 0;
+      g.iterSum += d.dIterSum || 0;
+      g.hash = Math.imul(g.hash ^ (d.dHash || 0), 16777619) >>> 0;
+      if (d.deepest > g.deepest) {
+        g.deepest = d.deepest;
+        g.deepX = d.deepX || 0;
+        g.deepY = d.deepY || 0;
+      }
+      if (!d.partial) g.frames++;
+      g.ms = d.ms || 0;
+      if (d.round > g.round) g.round = d.round;
     }
   }
 
-  // Give every logical CPU core one worker per mathematical task: 8 workers
-  // per core, all started only after the kernel/LLM grace window.
+  // Give every logical CPU core one worker per mathematical task (10 workers
+  // per core), all started only after the kernel/LLM grace window.
   function igniteMath() {
     if (math.stage !== 'idle') return;
     if (/[?&]math=0\b/.test(location.search)) {
