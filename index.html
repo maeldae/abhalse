@@ -1947,9 +1947,14 @@
     collatz: { workers: 0, seen: {}, at: '', checked: 0, maxSteps: 0, argmax: '', peakBits: 0, unresolved: 0 },
     golomb: { workers: 0, seen: {}, k: 0, bestLen: 0, marks: '', greedyLen: 0, optimal: false, nodes: 0, round: 0 },
     cubes: { workers: 0, seen: {}, k: 0, solved: 0, foundByK: {}, checked: 0, radius: 0, ms: 0, round: 0, lastK: 0, cert: '' },
-    fractal: { workers: 0, seen: {}, kind: '', w: 0, h: 0, maxIter: 0, frames: 0, pixels: 0, inside: 0, iterSum: 0, deepest: 0, deepX: 0, deepY: 0, hash: 2166136261, ms: 0, round: 0 }
+    fractal: { workers: 0, seen: {}, kind: '', w: 0, h: 0, maxIter: 0, frames: 0, pixels: 0, inside: 0, iterSum: 0, deepest: 0, deepX: 0, deepY: 0, hash: 2166136261, ms: 0, round: 0 },
+    gimps: { workers: 0, seen: {}, p: 0, tested: 0, tfCand: 0, ll: 0, prime: 0, primes: {}, largestPrime: 0, factored: 0, factors: {}, survivors: 0, cert: '', ms: 0, round: 0 },
+    magic: { workers: 0, seen: {}, at: 0, centers: 0, tested: 0, offsets: 0, pairs: 0, maxOffsets: 0, bestCenter: 0, found: 0, cert: '', hash: 2166136261, ms: 0, round: 0 },
+    primegap: { workers: 0, seen: {}, at: '', blocks: 0, checked: 0, primes: 0, maxGap: 0, argmax: '', merit: 0, round: 0, ms: 0 },
+    cunningham: { workers: 0, seen: {}, at: '', blocks: 0, checked: 0, primes: 0, firstLen: 0, firstStart: '', firstEnd: '', secondLen: 0, secondStart: '', secondEnd: '', chains1: 0, chains2: 0, round: 0, ms: 0 },
+    chess: { workers: 0, seen: {}, games: 0, plies: 0, trained: 0, whiteWins: 0, blackWins: 0, draws: 0, valueLoss: 0, policyLoss: 0, lastPly: 0, longest: 0, replay: 0, lr: 0, hidden: 0, lastResult: 0, partials: 0 }
   };
-  const MATH_TASKS = ['bb', 'perm', 'ramsey', 'subset', 'knapsack', 'turan', 'collatz', 'golomb', 'cubes', 'fractal'];
+  const MATH_TASKS = ['bb', 'perm', 'ramsey', 'subset', 'knapsack', 'turan', 'collatz', 'golomb', 'cubes', 'fractal', 'gimps', 'magic', 'primegap', 'cunningham', 'chess'];
 
   let diagChannel = null;
   try {
@@ -2064,7 +2069,33 @@
           math.fractal.h + ' iter=' + math.fractal.maxIter + ' frames=' + math.fractal.frames +
           ' pixels=' + math.fractal.pixels + ' inside=' + math.fractal.inside +
           ' sum=' + math.fractal.iterSum + ' deepest=' + math.fractal.deepest +
-          ' hash=' + math.fractal.hash + ' round=' + math.fractal.round
+          ' hash=' + math.fractal.hash + ' round=' + math.fractal.round,
+        'math gimps M_p p=' + math.gimps.p + ' tested=' + math.gimps.tested +
+          ' prime=' + math.gimps.prime + ' largest=' +
+          (math.gimps.largestPrime ? 'M' + math.gimps.largestPrime : '-') +
+          ' factored=' + math.gimps.factored + ' survivors=' + math.gimps.survivors +
+          ' ll=' + math.gimps.ll + ' tfCand=' + math.gimps.tfCand +
+          ' cert=' + (math.gimps.cert || '-') + ' round=' + math.gimps.round,
+        'math magic c=' + math.magic.at + ' centers=' + math.magic.centers +
+          ' tested=' + math.magic.tested + ' offsets=' + math.magic.offsets +
+          ' pairs=' + math.magic.pairs + ' maxOffsets=' + math.magic.maxOffsets +
+          ' best=' + (math.magic.bestCenter || '-') + ' found=' + math.magic.found +
+          ' cert=' + (math.magic.cert || '-') + ' round=' + math.magic.round,
+        'math primegap at=' + (math.primegap.at || '-') + ' blocks=' + math.primegap.blocks +
+          ' checked=' + math.primegap.checked + ' primes=' + math.primegap.primes +
+          ' maxGap=' + math.primegap.maxGap + ' after=' + (math.primegap.argmax || '-') +
+          ' merit=' + math.primegap.merit.toFixed(2) + ' round=' + math.primegap.round,
+        'math cunningham at=' + (math.cunningham.at || '-') + ' blocks=' + math.cunningham.blocks +
+          ' checked=' + math.cunningham.checked + ' primes=' + math.cunningham.primes +
+          ' first=' + math.cunningham.firstLen + '@' + (math.cunningham.firstStart || '-') +
+          ' second=' + math.cunningham.secondLen + '@' + (math.cunningham.secondStart || '-') +
+          ' chains=' + math.cunningham.chains1 + '/' + math.cunningham.chains2 +
+          ' round=' + math.cunningham.round,
+        'math chess games=' + math.chess.games + ' plies=' + math.chess.plies +
+          ' trained=' + math.chess.trained + ' W/B/D=' + math.chess.whiteWins + '/' +
+          math.chess.blackWins + '/' + math.chess.draws + ' vLoss=' + math.chess.valueLoss.toFixed(4) +
+          ' pLoss=' + math.chess.policyLoss.toFixed(3) + ' longest=' + math.chess.longest +
+          ' replay=' + math.chess.replay + ' lr=' + math.chess.lr + ' (in-memory, zero-start)'
       ].join('\n');
     }, 500);
   }
@@ -2624,6 +2655,13 @@
   //   golomb   optimal Golomb-ruler branch-and-bound, orders 4..12
   //   cubes    sum of three cubes x^3+y^3+z^3=k brute force, k++ on each find
   //   fractal  brute-force escape-time Mandelbrot/Julia/Burning Ship/Tricorn
+  //   gimps    GIMPS Mersenne prime hunt: trial-factor M_p = 2^p - 1 for
+  //            prime p, then Lucas-Lehmer test up to the LL bound
+  //   magic    magic square of squares: opposite-pair offsets around c^2
+  //   primegap prime-gap sweep with 64-bit Miller-Rabin on separate lanes
+  //   cunningham first/second-kind Cunningham prime chain search
+  //   chess    AlphaZero-like MCTS self-play learning chess from scratch
+  //            (in-memory network only, no caches, restarts from zero)
   // All worker functions are nested here so mathRunner.toString() is a
   // complete, self-contained Blob source for the workers.
   // ---------------------------------------------------------------------------
@@ -3771,6 +3809,1071 @@
       }
     }
 
+    // ===== GIMPS: Mersenne prime search (2^p - 1) ========================
+    // Mini GIMPS pipeline per prime exponent p:
+    //   1. trial-factor candidates q = 2*k*p + 1 with q === +/-1 (mod 8);
+    //      a hit on 2^p mod q === 1 proves q divides M_p;
+    //   2. if no factor and p <= GIMPS_LL_MAX_P, run the exact Lucas-Lehmer
+    //      test with BigInt to prove M_p prime or composite;
+    //   3. above the LL bound, report a no-small-factor survivor for deeper
+    //      trial factoring / LL runs in later rounds.
+    // Workers stride through prime exponents by cores so every core hunts a
+    // disjoint stream forever, reporting TF progress every ~250 ms.
+    const GIMPS_LL_MAX_P = 10000;
+    const GIMPS_TF_K_MAX = 4096;
+    const GIMPS_TF_POST_MS = 250;
+
+    function gimpsIsPrimeExponent(n) {
+      if (n < 2) return false;
+      if (n === 2) return true;
+      if ((n & 1) === 0) return false;
+      for (let d = 3; d * d <= n; d += 2) {
+        if (n % d === 0) return false;
+      }
+      return true;
+    }
+
+    function gimpsPowMod2(exp, mod) {
+      let result = 1n;
+      let b = 2n % mod;
+      let e = exp;
+      while (e > 0) {
+        if ((e & 1) === 1) result = (result * b) % mod;
+        b = (b * b) % mod;
+        e = Math.floor(e / 2);
+      }
+      return result;
+    }
+
+    function gimpsLucasLehmer(p) {
+      if (p === 2) return true;
+      const Mp = (1n << BigInt(p)) - 1n;
+      let s = 4n;
+      for (let i = 2; i < p; i++) {
+        s = (s * s - 2n) % Mp;
+        if (s < 0n) s += Mp;
+      }
+      return s === 0n;
+    }
+
+    function gimpsMain(workerId) {
+      let candidate = 2;
+      let primeIndex = 0;
+      let round = 0;
+
+      while (true) {
+        while (!gimpsIsPrimeExponent(candidate)) candidate++;
+        const p = candidate;
+        candidate++;
+        const mine = (primeIndex % cores) === workerId;
+        primeIndex++;
+        if (!mine) continue;
+
+        round++;
+        const t0 = clock();
+        let lastPost = t0;
+        let factor = 0;
+        let dTfCand = 0;
+
+        if (p !== 2) {
+          const Mp = p <= 31 ? (1n << BigInt(p)) - 1n : 0n;
+          for (let k = 1; k <= GIMPS_TF_K_MAX; k++) {
+            const q = 2 * k * p + 1;
+            const m8 = q % 8;
+            if (m8 !== 1 && m8 !== 7) continue;
+            const qBig = BigInt(q);
+            // q === M_p would only rediscover a prime M_p itself, not a
+            // proper factor; larger q cannot divide a smaller M_p either.
+            if (Mp && qBig >= Mp) break;
+            dTfCand++;
+            if (gimpsPowMod2(p, qBig) === 1n) {
+              factor = q;
+              break;
+            }
+            if ((dTfCand & 63) === 0) {
+              const now = clock();
+              if (now - lastPost >= GIMPS_TF_POST_MS) {
+                postMessage({
+                  t: 'gimps', id: workerId, p: p, status: 'tf',
+                  partial: true, round: round, tfCand: dTfCand,
+                  dTfCand: dTfCand, ms: now - t0
+                });
+                dTfCand = 0;
+                lastPost = now;
+              }
+            }
+          }
+        }
+
+        const ms = clock() - t0;
+        if (factor) {
+          postMessage({
+            t: 'gimps', id: workerId, p: p, status: 'composite-factor',
+            method: 'tf', factor: factor, partial: false, round: round,
+            dTested: 1, dTfCand: dTfCand, ll: false, ms: ms
+          });
+        } else if (p <= GIMPS_LL_MAX_P) {
+          const prime = gimpsLucasLehmer(p);
+          postMessage({
+            t: 'gimps', id: workerId, p: p,
+            status: prime ? 'prime' : 'composite-ll', method: 'll',
+            factor: 0, partial: false, round: round,
+            dTested: 1, dTfCand: dTfCand, ll: true, ms: ms
+          });
+        } else {
+          postMessage({
+            t: 'gimps', id: workerId, p: p, status: 'survivor',
+            method: 'tf', factor: 0, partial: false, round: round,
+            dTested: 1, dTfCand: dTfCand, ll: false, ms: ms
+          });
+        }
+      }
+    }
+
+    // ===== Magic square of squares ==========================================
+    // Any 3x3 magic square with center e and magic sum 3e can be written as
+    //   e+p   e-p-q   e+q
+    //   e-p+q  e      e+p-q
+    //   e-q   e+p+q   e-p
+    // For e = c^2, the four offsets {p, q, p+q, |p-q|} must each pair with c^2
+    // to make two squares: c^2 +/- offset = a^2,b^2 -> a^2 + b^2 = 2c^2.
+    // Workers stride centers c = 2+workerId, stride cores, collect every offset
+    // p = a^2-c^2 with a>c>b>0 and a^2+b^2=2c^2, then test offset pairs whose
+    // sum and difference are also offsets. This is the known open problem;
+    // progress is posted every ~250 ms and any candidate is fully re-verified
+    // (nine distinct positive square roots, all eight lines magic) before found.
+    const MAGIC_REPORT_MS = 250;
+    const MAGIC_FNV_OFFSET = 2166136261;
+    const MAGIC_FNV_PRIME = 16777619;
+
+    function magicSqrt(n) {
+      let r = Math.floor(Math.sqrt(n));
+      while ((r + 1) * (r + 1) <= n) r++;
+      while (r * r > n) r--;
+      return r;
+    }
+
+    function magicIsqrtBig(n) {
+      if (n < 2n) return n;
+      let x = BigInt(Math.max(1, Math.floor(Math.sqrt(Number(n)))));
+      let y = (x + n / x) >> 1n;
+      while (y < x) {
+        x = y;
+        y = (x + n / x) >> 1n;
+      }
+      return x;
+    }
+
+    // Re-verify any candidate in exact BigInt arithmetic so the worker can
+    // never announce a false solution from floating-point rounding at large c.
+    function magicVerifySquare(c, p, q) {
+      const bc = BigInt(c), bp = BigInt(p), bq = BigInt(q);
+      const e = bc * bc;
+      const vals = [
+        e + bp, e - bp - bq, e + bq,
+        e - bp + bq, e, e + bp - bq,
+        e - bq, e + bp + bq, e - bp
+      ];
+      const roots = [];
+      const rootBig = [];
+      const seen = {};
+      for (let i = 0; i < 9; i++) {
+        if (vals[i] <= 0n) return null;
+        const r = magicIsqrtBig(vals[i]);
+        if (r * r !== vals[i]) return null;
+        const key = r.toString();
+        if (seen[key]) return null;
+        seen[key] = 1;
+        roots.push(key);
+        rootBig.push(r);
+      }
+      const target = 3n * e;
+      const lines = [
+        [0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6],
+        [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]
+      ];
+      for (let li = 0; li < lines.length; li++) {
+        const L = lines[li];
+        if (rootBig[L[0]] * rootBig[L[0]] + rootBig[L[1]] * rootBig[L[1]] +
+            rootBig[L[2]] * rootBig[L[2]] !== target) return null;
+      }
+      return roots;
+    }
+
+    function magicMain(workerId) {
+      let c = 2 + workerId;
+      let round = 0;
+      let lastCenter = 0;
+      let dCenters = 0, dTested = 0, dOffsets = 0, dPairs = 0;
+      let maxOffsets = 0, bestCenter = 0;
+      let hash = MAGIC_FNV_OFFSET;
+      const started = clock();
+      let lastPost = started;
+
+      function flush(found, extra) {
+        const now = clock();
+        postMessage(Object.assign({
+          t: 'magic', id: workerId, partial: !found, found: !!found,
+          at: lastCenter, dCenters: dCenters, dTested: dTested,
+          dOffsets: dOffsets, dPairs: dPairs, round: round,
+          maxOffsets: maxOffsets, bestCenter: bestCenter,
+          hash: hash >>> 0, ms: now - started
+        }, extra || {}));
+        dCenters = 0;
+        dTested = 0;
+        dOffsets = 0;
+        dPairs = 0;
+        lastPost = now;
+      }
+
+      while (true) {
+        round++;
+        const center = c;
+        lastCenter = center;
+        const c2 = center * center;
+        const maxA = Math.floor(Math.sqrt(2 * c2 - 1));
+        const offsets = [];
+        for (let a = center + 1; a <= maxA; a++) {
+          dTested++;
+          const a2 = a * a;
+          const b2 = 2 * c2 - a2;
+          const b = magicSqrt(b2);
+          if (b > 0 && b * b === b2) {
+            offsets.push(a2 - c2);
+          }
+        }
+        dCenters++;
+        dOffsets += offsets.length;
+        hash = Math.imul(hash ^ center, MAGIC_FNV_PRIME) >>> 0;
+        hash = Math.imul(hash ^ offsets.length, MAGIC_FNV_PRIME) >>> 0;
+        if (offsets.length > maxOffsets) {
+          maxOffsets = offsets.length;
+          bestCenter = center;
+        }
+        if (offsets.length >= 4) {
+          const set = {};
+          for (let oi = 0; oi < offsets.length; oi++) set[offsets[oi]] = 1;
+          let found = null;
+          for (let i = 0; i < offsets.length && !found; i++) {
+            for (let j = i + 1; j < offsets.length && !found; j++) {
+              const p = offsets[i], q = offsets[j];
+              if (p === 2 * q || q === 2 * p) continue;
+              dPairs++;
+              const sum = p + q;
+              const diff = q - p;
+              if (set[sum] && set[diff]) {
+                const roots = magicVerifySquare(center, p, q);
+                if (roots) found = { p: p, q: q, roots: roots };
+              }
+            }
+          }
+          if (found) {
+            flush(true, {
+              center: center, p: found.p, q: found.q, roots: found.roots,
+              cert: 'c=' + center + ' p=' + found.p + ' q=' + found.q
+            });
+            c += cores;
+            continue;
+          }
+        }
+        c += cores;
+        if (clock() - lastPost >= MAGIC_REPORT_MS) {
+          flush(false, {});
+        }
+      }
+    }
+
+    // ===== Shared Miller-Rabin primality for gap/chain workers =============
+    // Deterministic for n < 2^64 with the standard 7 bases; beyond 64 bits the
+    // same fixed bases give a strong probable-prime screen.
+    const PRIME_SMALL = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37];
+    const PRIME_MR_BASES = [2n, 325n, 9375n, 28178n, 450775n, 9780504n, 1795265022n];
+
+    function primeModPow(base, exp, mod) {
+      let r = 1n % mod;
+      let b = base % mod;
+      let e = exp;
+      while (e > 0n) {
+        if ((e & 1n) !== 0n) r = (r * b) % mod;
+        b = (b * b) % mod;
+        e >>= 1n;
+      }
+      return r;
+    }
+
+    function primeIsPrimeBig(n) {
+      if (n < 2n) return false;
+      for (let i = 0; i < PRIME_SMALL.length; i++) {
+        const p = BigInt(PRIME_SMALL[i]);
+        if (n === p) return true;
+        if (n % p === 0n) return false;
+      }
+      let d = n - 1n;
+      let s = 0;
+      while ((d & 1n) === 0n) {
+        d >>= 1n;
+        s++;
+      }
+      for (let bi = 0; bi < PRIME_MR_BASES.length; bi++) {
+        const a = PRIME_MR_BASES[bi] % n;
+        if (a === 0n) continue;
+        let x = primeModPow(a, d, n);
+        if (x === 1n || x === n - 1n) continue;
+        let composite = true;
+        for (let r = 1; r < s; r++) {
+          x = (x * x) % n;
+          if (x === n - 1n) {
+            composite = false;
+            break;
+          }
+        }
+        if (composite) return false;
+      }
+      return true;
+    }
+
+    // ===== Prime gaps ======================================================
+    // Each worker scans its own continuous odd-number lane from 10^18 (lanes
+    // spaced 10^12 apart, so cores never duplicate work), testing every odd
+    // candidate with Miller-Rabin and measuring gaps between consecutive lane
+    // primes. Every 512 odds it posts checked/primes/best gap/merit.
+    const PRIMEGAP_START = 1000000000000000000n;
+    const PRIMEGAP_LANE_GAP = 1000000000000n;
+    const PRIMEGAP_BLOCK_ODDS = 512;
+
+    function primegapMain(workerId) {
+      let round = 0;
+      let cursor = PRIMEGAP_START + BigInt(workerId) * PRIMEGAP_LANE_GAP;
+      if ((cursor & 1n) === 0n) cursor += 1n;
+      let prevPrime = 0n;
+      while (true) {
+        round++;
+        const t0 = clock();
+        const start = cursor;
+        let checked = 0, primes = 0, maxGap = 0;
+        let maxGapAt = 0n;
+        let firstPrime = 0n, lastPrime = 0n;
+        let n = start;
+        for (let i = 0; i < PRIMEGAP_BLOCK_ODDS; i++, n += 2n) {
+          checked++;
+          if (!primeIsPrimeBig(n)) continue;
+          primes++;
+          if (prevPrime !== 0n) {
+            const gap = Number(n - prevPrime);
+            if (gap > maxGap) {
+              maxGap = gap;
+              maxGapAt = prevPrime;
+            }
+          }
+          if (firstPrime === 0n) firstPrime = n;
+          lastPrime = n;
+          prevPrime = n;
+        }
+        cursor = n;
+        const atNum = Number(start);
+        const merit = maxGap > 0 && atNum > 0 ? maxGap / Math.log(atNum) : 0;
+        postMessage({
+          t: 'primegap', id: workerId, partial: false, round: round,
+          at: start.toString(), end: (cursor - 2n).toString(),
+          dChecked: checked, dPrimes: primes, maxGap: maxGap,
+          maxGapAt: maxGapAt.toString(), merit: merit,
+          first: firstPrime.toString(), last: lastPrime.toString(),
+          ms: clock() - t0
+        });
+      }
+    }
+
+    // ===== Cunningham chains ===============================================
+    // Scan odd primes in each worker's lane and extend both Cunningham chains:
+    //   first kind:  p, 2p+1, 4p+3, ...  (q -> 2q+1)
+    //   second kind: p, 2p-1, 4p-3, ...  (q -> 2q-1)
+    // Each 128-odd block posts its longest chains, chain counts and primality
+    // work. Extension is capped at CUNNINGHAM_MAX_LEN.
+    const CUNNINGHAM_START = 1000000000000n;
+    const CUNNINGHAM_LANE_GAP = 10000000000n;
+    const CUNNINGHAM_BLOCK_ODDS = 128;
+    const CUNNINGHAM_MAX_LEN = 24;
+
+    function cunninghamMain(workerId) {
+      let round = 0;
+      let cursor = CUNNINGHAM_START + BigInt(workerId) * CUNNINGHAM_LANE_GAP;
+      if ((cursor & 1n) === 0n) cursor += 1n;
+      while (true) {
+        round++;
+        const t0 = clock();
+        const start = cursor;
+        let checked = 0, primes = 0, chains1 = 0, chains2 = 0;
+        let firstLen = 0, firstStart = 0n, firstEnd = 0n;
+        let secondLen = 0, secondStart = 0n, secondEnd = 0n;
+        let n = start;
+        for (let i = 0; i < CUNNINGHAM_BLOCK_ODDS; i++, n += 2n) {
+          checked++;
+          if (!primeIsPrimeBig(n)) continue;
+          primes++;
+          let q = n, len = 1;
+          while (len < CUNNINGHAM_MAX_LEN) {
+            const nxt = 2n * q + 1n;
+            if (!primeIsPrimeBig(nxt)) break;
+            q = nxt;
+            len++;
+          }
+          if (len > 1) chains1++;
+          if (len > firstLen) {
+            firstLen = len;
+            firstStart = n;
+            firstEnd = q;
+          }
+          q = n;
+          len = 1;
+          while (len < CUNNINGHAM_MAX_LEN) {
+            const nxt = 2n * q - 1n;
+            if (!primeIsPrimeBig(nxt)) break;
+            q = nxt;
+            len++;
+          }
+          if (len > 1) chains2++;
+          if (len > secondLen) {
+            secondLen = len;
+            secondStart = n;
+            secondEnd = q;
+          }
+        }
+        cursor = n;
+        postMessage({
+          t: 'cunningham', id: workerId, partial: false, round: round,
+          at: start.toString(), end: (cursor - 2n).toString(),
+          dChecked: checked, dPrimes: primes,
+          firstLen: firstLen, firstStart: firstStart.toString(),
+          firstEnd: firstEnd.toString(),
+          secondLen: secondLen, secondStart: secondStart.toString(),
+          secondEnd: secondEnd.toString(),
+          chains1: chains1, chains2: chains2, ms: clock() - t0
+        });
+      }
+    }
+
+    const CHESS_HIDDEN = 24;
+    const CHESS_IN_DIM = 770;
+    const CHESS_SIMS = 32;
+    const CHESS_MAX_PLIES = 80;
+    const CHESS_TRAIN_STEPS = 32;
+    const CHESS_REPLAY_MAX = 1024;
+    const CHESS_LR = 0.02;
+    const CHESS_CPUCT = 1.5;
+    const CHESS_TEMP_PLIES = 8;
+    const CHESS_REPORT_MS = 250;
+    const CHESS_FLAG_EP = 1;
+    const CHESS_FLAG_CASTLE = 2;
+    const CHESS_FLAG_DOUBLE = 4;
+
+    const CHESS_SQ64 = new Int16Array(120);
+    for (let chessI = 0; chessI < 120; chessI++) CHESS_SQ64[chessI] = -1;
+    for (let chessR = 0; chessR < 8; chessR++) {
+      for (let chessF = 0; chessF < 8; chessF++) {
+        CHESS_SQ64[21 + chessF + chessR * 10] = chessR * 8 + chessF;
+      }
+    }
+
+    function chessNewBoard() {
+      const b = new Int8Array(120);
+      b.fill(9);
+      const back = [4, 2, 3, 5, 6, 3, 2, 4];
+      for (let r = 0; r < 8; r++) {
+        for (let f = 0; f < 8; f++) {
+          const s = 21 + f + r * 10;
+          if (r === 0) b[s] = -back[f];
+          else if (r === 1) b[s] = -1;
+          else if (r === 6) b[s] = 1;
+          else if (r === 7) b[s] = back[f];
+          else b[s] = 0;
+        }
+      }
+      return b;
+    }
+
+    function chessInitialState() {
+      return { b: chessNewBoard(), side: 1, ep: -1, castle: 15, half: 0 };
+    }
+
+    function chessCloneState(st) {
+      return { b: new Int8Array(st.b), side: st.side, ep: st.ep, castle: st.castle, half: st.half };
+    }
+
+    function chessPack(from, to, promo, flags) {
+      return from | (to << 8) | (promo << 16) | (flags << 20);
+    }
+
+    function chessAttacked(b, sq, by) {
+      if (by === 1) {
+        if (b[sq + 9] === 1 || b[sq + 11] === 1) return true;
+      } else {
+        if (b[sq - 9] === -1 || b[sq - 11] === -1) return true;
+      }
+      const kn = [8, 12, 19, 21, -8, -12, -19, -21];
+      for (let i = 0; i < 8; i++) if (b[sq + kn[i]] === by * 2) return true;
+      const kg = [1, -1, 10, -10, 9, 11, -9, -11];
+      for (let i = 0; i < 8; i++) if (b[sq + kg[i]] === by * 6) return true;
+      const bd = [9, 11, -9, -11];
+      for (let i = 0; i < 4; i++) {
+        let t = sq + bd[i];
+        while (Math.abs(b[t]) <= 6) {
+          const p = b[t];
+          if (p !== 0) {
+            if (p === by * 3 || p === by * 5) return true;
+            break;
+          }
+          t += bd[i];
+        }
+      }
+      const rd = [1, -1, 10, -10];
+      for (let i = 0; i < 4; i++) {
+        let t = sq + rd[i];
+        while (Math.abs(b[t]) <= 6) {
+          const p = b[t];
+          if (p !== 0) {
+            if (p === by * 4 || p === by * 5) return true;
+            break;
+          }
+          t += rd[i];
+        }
+      }
+      return false;
+    }
+
+    function chessPseudo(st) {
+      const b = st.b, us = st.side;
+      const moves = [];
+      for (let r = 0; r < 8; r++) {
+        for (let f = 0; f < 8; f++) {
+          const s = 21 + f + r * 10;
+          const p = b[s];
+          if (p === 0 || p * us <= 0) continue;
+          const ap = p > 0 ? p : -p;
+          if (ap === 1) {
+            const fwd = us === 1 ? -10 : 10;
+            const startRank = us === 1 ? 6 : 1;
+            const toRank = r + (us === 1 ? -1 : 1);
+            const promoRank = us === 1 ? 0 : 7;
+            const t = s + fwd;
+            if (b[t] === 0) {
+              if (toRank === promoRank) {
+                for (let pr = 5; pr >= 2; pr--) moves.push(chessPack(s, t, pr, 0));
+              } else {
+                moves.push(chessPack(s, t, 0, 0));
+                if (r === startRank && b[s + 2 * fwd] === 0) {
+                  moves.push(chessPack(s, s + 2 * fwd, 0, CHESS_FLAG_DOUBLE));
+                }
+              }
+            }
+            for (let dc = -1; dc <= 1; dc += 2) {
+              const tc = s + fwd + dc;
+              const q = b[tc];
+              if (Math.abs(q) <= 6 && q !== 0 && q * us < 0) {
+                if (toRank === promoRank) {
+                  for (let pr = 5; pr >= 2; pr--) moves.push(chessPack(s, tc, pr, 0));
+                } else {
+                  moves.push(chessPack(s, tc, 0, 0));
+                }
+              } else if (tc === st.ep) {
+                moves.push(chessPack(s, tc, 0, CHESS_FLAG_EP));
+              }
+            }
+          } else if (ap === 2) {
+            const off = [8, 12, 19, 21, -8, -12, -19, -21];
+            for (let i = 0; i < 8; i++) {
+              const t = s + off[i], q = b[t];
+              if (Math.abs(q) <= 6 && q * us <= 0) moves.push(chessPack(s, t, 0, 0));
+            }
+          } else if (ap === 3 || ap === 4 || ap === 5) {
+            const dirs = ap === 3 ? [9, 11, -9, -11] :
+              ap === 4 ? [1, -1, 10, -10] : [1, -1, 10, -10, 9, 11, -9, -11];
+            for (let i = 0; i < dirs.length; i++) {
+              let t = s + dirs[i];
+              while (Math.abs(b[t]) <= 6) {
+                const q = b[t];
+                if (q === 0) {
+                  moves.push(chessPack(s, t, 0, 0));
+                } else {
+                  if (q * us < 0) moves.push(chessPack(s, t, 0, 0));
+                  break;
+                }
+                t += dirs[i];
+              }
+            }
+          } else if (ap === 6) {
+            const off = [1, -1, 10, -10, 9, 11, -9, -11];
+            for (let i = 0; i < 8; i++) {
+              const t = s + off[i], q = b[t];
+              if (Math.abs(q) <= 6 && q * us <= 0) moves.push(chessPack(s, t, 0, 0));
+            }
+          }
+        }
+      }
+      const kingSq = us === 1 ? 95 : 25;
+      if (b[kingSq] === us * 6) {
+        const opp = -us;
+        if (us === 1) {
+          if ((st.castle & 1) && b[96] === 0 && b[97] === 0 && b[98] === 4 &&
+              !chessAttacked(b, 95, opp) && !chessAttacked(b, 96, opp) &&
+              !chessAttacked(b, 97, opp)) {
+            moves.push(chessPack(95, 97, 0, CHESS_FLAG_CASTLE));
+          }
+          if ((st.castle & 2) && b[94] === 0 && b[93] === 0 && b[92] === 0 && b[91] === 4 &&
+              !chessAttacked(b, 95, opp) && !chessAttacked(b, 94, opp) &&
+              !chessAttacked(b, 93, opp)) {
+            moves.push(chessPack(95, 93, 0, CHESS_FLAG_CASTLE));
+          }
+        } else {
+          if ((st.castle & 4) && b[26] === 0 && b[27] === 0 && b[28] === -4 &&
+              !chessAttacked(b, 25, opp) && !chessAttacked(b, 26, opp) &&
+              !chessAttacked(b, 27, opp)) {
+            moves.push(chessPack(25, 27, 0, CHESS_FLAG_CASTLE));
+          }
+          if ((st.castle & 8) && b[24] === 0 && b[23] === 0 && b[22] === 0 && b[21] === -4 &&
+              !chessAttacked(b, 25, opp) && !chessAttacked(b, 24, opp) &&
+              !chessAttacked(b, 23, opp)) {
+            moves.push(chessPack(25, 23, 0, CHESS_FLAG_CASTLE));
+          }
+        }
+      }
+      return moves;
+    }
+
+    function chessMake(st, move) {
+      const b = st.b;
+      const from = move & 255;
+      const to = (move >> 8) & 255;
+      const promo = (move >> 16) & 7;
+      const flags = (move >> 20) & 15;
+      const us = st.side;
+      const piece = b[from];
+      const undo = {
+        move: move, captured: 0, capSq: -1, piece: piece,
+        ep: st.ep, castle: st.castle, half: st.half
+      };
+      if (flags & CHESS_FLAG_EP) {
+        const capSq = us === 1 ? to + 10 : to - 10;
+        undo.captured = b[capSq];
+        undo.capSq = capSq;
+        b[capSq] = 0;
+      } else {
+        undo.captured = b[to];
+        undo.capSq = to;
+      }
+      b[from] = 0;
+      b[to] = promo ? us * promo : piece;
+      if (flags & CHESS_FLAG_CASTLE) {
+        if (us === 1) {
+          if (to === 97) { b[98] = 0; b[96] = 4; }
+          else { b[91] = 0; b[94] = 4; }
+        } else {
+          if (to === 27) { b[28] = 0; b[26] = -4; }
+          else { b[21] = 0; b[24] = -4; }
+        }
+      }
+      const ap = piece > 0 ? piece : -piece;
+      let rights = st.castle;
+      if (ap === 6) {
+        rights &= us === 1 ? ~3 : ~12;
+      } else if (ap === 4) {
+        if (from === 91) rights &= ~2;
+        else if (from === 98) rights &= ~1;
+        else if (from === 21) rights &= ~8;
+        else if (from === 28) rights &= ~4;
+      }
+      if (undo.captured === 4 || undo.captured === -4) {
+        const cs = undo.capSq;
+        if (cs === 91) rights &= ~2;
+        else if (cs === 98) rights &= ~1;
+        else if (cs === 21) rights &= ~8;
+        else if (cs === 28) rights &= ~4;
+      }
+      st.castle = rights;
+      if (flags & CHESS_FLAG_DOUBLE) st.ep = us === 1 ? from - 10 : from + 10;
+      else st.ep = -1;
+      if (ap === 1 || undo.captured !== 0) st.half = 0;
+      else st.half++;
+      st.side = -us;
+      return undo;
+    }
+
+    function chessUnmake(st, undo) {
+      const b = st.b;
+      const move = undo.move;
+      const from = move & 255;
+      const to = (move >> 8) & 255;
+      const flags = (move >> 20) & 15;
+      const side = -st.side;
+      st.side = side;
+      b[from] = undo.piece;
+      b[to] = 0;
+      if (flags & CHESS_FLAG_EP) {
+        b[undo.capSq] = undo.captured;
+      } else if (flags & CHESS_FLAG_CASTLE) {
+        if (side === 1) {
+          if (to === 97) { b[98] = 4; b[96] = 0; }
+          else { b[91] = 4; b[94] = 0; }
+        } else {
+          if (to === 27) { b[28] = -4; b[26] = 0; }
+          else { b[21] = -4; b[24] = 0; }
+        }
+      } else if (undo.captured !== 0) {
+        b[to] = undo.captured;
+      }
+      st.ep = undo.ep;
+      st.castle = undo.castle;
+      st.half = undo.half;
+    }
+
+    function chessFindKing(b, side) {
+      const k = side * 6;
+      for (let r = 0; r < 8; r++) {
+        for (let f = 0; f < 8; f++) {
+          const s = 21 + f + r * 10;
+          if (b[s] === k) return s;
+        }
+      }
+      return -1;
+    }
+
+    function chessInCheck(st) {
+      const k = chessFindKing(st.b, st.side);
+      return k >= 0 && chessAttacked(st.b, k, -st.side);
+    }
+
+    function chessLegalMoves(st) {
+      const pseudo = chessPseudo(st);
+      const out = [];
+      const us = st.side;
+      for (let i = 0; i < pseudo.length; i++) {
+        const move = pseudo[i];
+        const undo = chessMake(st, move);
+        const k = chessFindKing(st.b, us);
+        if (k >= 0 && !chessAttacked(st.b, k, -us)) out.push(move);
+        chessUnmake(st, undo);
+      }
+      return out;
+    }
+
+    function chessPerft(st, depth) {
+      if (depth === 0) return 1;
+      const moves = chessLegalMoves(st);
+      if (depth === 1) return moves.length;
+      let nodes = 0;
+      for (let i = 0; i < moves.length; i++) {
+        const undo = chessMake(st, moves[i]);
+        nodes += chessPerft(st, depth - 1);
+        chessUnmake(st, undo);
+      }
+      return nodes;
+    }
+
+    function chessMoveIndex(move) {
+      return CHESS_SQ64[move & 255] * 64 + CHESS_SQ64[(move >> 8) & 255];
+    }
+
+    function chessFeatures(board, side) {
+      const feats = [];
+      for (let r = 0; r < 8; r++) {
+        for (let f = 0; f < 8; f++) {
+          const p = board[21 + f + r * 10];
+          if (p === 0 || Math.abs(p) > 6) continue;
+          const plane = (p > 0 ? 0 : 6) + Math.abs(p) - 1;
+          feats.push(plane * 64 + r * 8 + f);
+        }
+      }
+      feats.push(768 + (side === 1 ? 0 : 1));
+      return feats;
+    }
+
+    function chessNetInit(rng) {
+      const H = CHESS_HIDDEN;
+      const rand = () => (rng() / 4294967296) * 2 - 1;
+      const W_in = new Float32Array(CHESS_IN_DIM * H);
+      const b_h = new Float32Array(H);
+      const W_v = new Float32Array(H);
+      const W_p = new Float32Array(4096 * H);
+      const b_p = new Float32Array(4096);
+      for (let i = 0; i < W_in.length; i++) W_in[i] = rand() * 0.12;
+      for (let i = 0; i < W_v.length; i++) W_v[i] = rand() * 0.2;
+      for (let i = 0; i < W_p.length; i++) W_p[i] = rand() * 0.05;
+      return {
+        hidden: H, W_in: W_in, b_h: b_h, W_v: W_v, b_v: 0,
+        W_p: W_p, b_p: b_p
+      };
+    }
+
+    function chessNetForward(net, board, side, moves) {
+      const H = net.hidden;
+      const feats = chessFeatures(board, side);
+      const hPre = new Float32Array(H);
+      const h = new Float32Array(H);
+      for (let j = 0; j < H; j++) hPre[j] = net.b_h[j];
+      for (let fi = 0; fi < feats.length; fi++) {
+        const row = feats[fi] * H;
+        for (let j = 0; j < H; j++) hPre[j] += net.W_in[row + j];
+      }
+      for (let j = 0; j < H; j++) h[j] = hPre[j] > 0 ? hPre[j] : 0;
+      let vPre = net.b_v;
+      for (let j = 0; j < H; j++) vPre += net.W_v[j] * h[j];
+      const value = Math.tanh(vPre);
+      const n = moves.length;
+      const logits = new Float32Array(n);
+      let maxLogit = -Infinity;
+      for (let i = 0; i < n; i++) {
+        const idx = chessMoveIndex(moves[i]);
+        const row = idx * H;
+        let sum = net.b_p[idx];
+        for (let j = 0; j < H; j++) sum += net.W_p[row + j] * h[j];
+        logits[i] = sum;
+        if (sum > maxLogit) maxLogit = sum;
+      }
+      const policy = new Float32Array(n);
+      let sumExp = 0;
+      for (let i = 0; i < n; i++) {
+        const e = Math.exp(logits[i] - maxLogit);
+        policy[i] = e;
+        sumExp += e;
+      }
+      if (sumExp > 0) for (let i = 0; i < n; i++) policy[i] /= sumExp;
+      else for (let i = 0; i < n; i++) policy[i] = 1 / n;
+      return {
+        value: value, vPre: vPre, policy: policy, hidden: h,
+        hPre: hPre, active: feats, moves: moves
+      };
+    }
+
+    function chessNetTrain(net, sample, lr) {
+      const moves = sample.moves;
+      const n = moves.length;
+      if (!n) return { vLoss: 0, pLoss: 0 };
+      const H = net.hidden;
+      const out = chessNetForward(net, sample.board, sample.side, moves);
+      const target = sample.target;
+      const dv = out.value - sample.z;
+      const dVPre = dv * (1 - out.value * out.value);
+      const vLoss = 0.5 * dv * dv;
+      const dLog = new Float32Array(n);
+      let pLoss = 0;
+      for (let i = 0; i < n; i++) {
+        const t = target[i];
+        if (t > 0) pLoss -= t * Math.log(Math.max(out.policy[i], 1e-9));
+        dLog[i] = out.policy[i] - t;
+      }
+      const dh = new Float32Array(H);
+      for (let j = 0; j < H; j++) dh[j] = net.W_v[j] * dVPre;
+      for (let i = 0; i < n; i++) {
+        const idx = chessMoveIndex(moves[i]);
+        const row = idx * H;
+        const dl = dLog[i];
+        if (Math.abs(dl) < 1e-9) continue;
+        for (let j = 0; j < H; j++) dh[j] += net.W_p[row + j] * dl;
+      }
+      const dHPre = new Float32Array(H);
+      for (let j = 0; j < H; j++) dHPre[j] = out.hPre[j] > 0 ? dh[j] : 0;
+      for (let i = 0; i < n; i++) {
+        const idx = chessMoveIndex(moves[i]);
+        const row = idx * H;
+        const dl = dLog[i];
+        net.b_p[idx] -= lr * dl;
+        if (Math.abs(dl) >= 1e-9) {
+          for (let j = 0; j < H; j++) net.W_p[row + j] -= lr * dl * out.hidden[j];
+        }
+      }
+      for (let j = 0; j < H; j++) net.W_v[j] -= lr * dVPre * out.hidden[j];
+      net.b_v -= lr * dVPre;
+      for (let j = 0; j < H; j++) net.b_h[j] -= lr * dHPre[j];
+      for (let fi = 0; fi < out.active.length; fi++) {
+        const row = out.active[fi] * H;
+        for (let j = 0; j < H; j++) net.W_in[row + j] -= lr * dHPre[j];
+      }
+      return { vLoss: vLoss, pLoss: pLoss };
+    }
+
+    function chessMCTS(rootState, net, sims, rng, explore, ply) {
+      const state = chessCloneState(rootState);
+      const root = {
+        move: 0, parent: null, children: null, visits: 0,
+        valueSum: 0, prior: 1, terminal: undefined
+      };
+      const legalRoot = chessLegalMoves(state);
+      if (!legalRoot.length) return null;
+      for (let sim = 0; sim < sims; sim++) {
+        let node = root;
+        const undos = [];
+        let depth = 0;
+        while (node.children) {
+          let best = null;
+          let bestScore = -Infinity;
+          const sqrtN = Math.sqrt(Math.max(1, node.visits));
+          for (let i = 0; i < node.children.length; i++) {
+            const ch = node.children[i];
+            const q = ch.visits ? ch.valueSum / ch.visits : 0;
+            const u = CHESS_CPUCT * ch.prior * sqrtN / (1 + ch.visits);
+            const sc = q + u;
+            if (sc > bestScore) { bestScore = sc; best = ch; }
+          }
+          if (!best) break;
+          undos.push(chessMake(state, best.move));
+          node = best;
+          depth++;
+        }
+        let v = 0;
+        if (node.terminal !== undefined) {
+          v = node.terminal;
+        } else if (depth + ply >= CHESS_MAX_PLIES) {
+          node.terminal = 0;
+          v = 0;
+        } else {
+          const moves = chessLegalMoves(state);
+          if (moves.length === 0) {
+            v = chessInCheck(state) ? -1 : 0;
+            node.terminal = v;
+          } else {
+            const out = chessNetForward(net, state.b, state.side, moves);
+            v = out.value;
+            if (!node.children) {
+              const pri = new Float32Array(out.policy);
+              if (explore && node === root) {
+                let noiseSum = 0;
+                const noise = new Float32Array(pri.length);
+                for (let i = 0; i < noise.length; i++) {
+                  const r = Math.max(1e-9, rng() / 4294967296);
+                  noise[i] = -Math.log(r);
+                  noiseSum += noise[i];
+                }
+                for (let i = 0; i < pri.length; i++) {
+                  pri[i] = 0.75 * pri[i] + 0.25 * (noise[i] / noiseSum);
+                }
+              }
+              node.children = new Array(moves.length);
+              for (let i = 0; i < moves.length; i++) {
+                node.children[i] = {
+                  move: moves[i], parent: node, children: null,
+                  visits: 0, valueSum: 0, prior: pri[i], terminal: undefined
+                };
+              }
+            }
+          }
+        }
+        let val = v;
+        let cur = node;
+        while (cur) {
+          cur.visits++;
+          if (cur !== root) cur.valueSum += -val;
+          val = -val;
+          cur = cur.parent;
+        }
+        for (let i = undos.length - 1; i >= 0; i--) chessUnmake(state, undos[i]);
+      }
+      const kids = root.children;
+      const n = kids ? kids.length : 0;
+      if (!n) return null;
+      const policy = new Float32Array(n);
+      let total = 0;
+      for (let i = 0; i < n; i++) total += kids[i].visits;
+      for (let i = 0; i < n; i++) policy[i] = total > 0 ? kids[i].visits / total : 1 / n;
+      let chosen = 0;
+      if (ply < CHESS_TEMP_PLIES && total > 0) {
+        let pick = (rng() / 4294967296) * total;
+        for (let i = 0; i < n; i++) {
+          pick -= kids[i].visits;
+          if (pick <= 0) { chosen = i; break; }
+        }
+      } else {
+        let bestVisits = -1;
+        for (let i = 0; i < n; i++) {
+          if (kids[i].visits > bestVisits) {
+            bestVisits = kids[i].visits;
+            chosen = i;
+          }
+        }
+      }
+      return { move: kids[chosen].move, moves: legalRoot, policy: policy };
+    }
+
+    function chessPlayGame(net, rng, onProgress) {
+      const state = chessInitialState();
+      const samples = [];
+      let result = 0;
+      let ply = 0;
+      while (ply < CHESS_MAX_PLIES) {
+        const legal = chessLegalMoves(state);
+        if (legal.length === 0) {
+          result = chessInCheck(state) ? (state.side === 1 ? -1 : 1) : 0;
+          break;
+        }
+        if (state.half >= 100) { result = 0; break; }
+        const out = chessMCTS(state, net, CHESS_SIMS, rng, true, ply);
+        if (!out) { result = 0; break; }
+        samples.push({
+          board: new Int8Array(state.b), side: state.side,
+          moves: out.moves, target: out.policy
+        });
+        chessMake(state, out.move);
+        ply++;
+        if (onProgress) onProgress(ply);
+      }
+      for (let i = 0; i < samples.length; i++) samples[i].z = result * samples[i].side;
+      return { result: result, ply: ply, samples: samples };
+    }
+
+    function chessMain(workerId) {
+      const seed = (Math.imul(workerId + 1, 0x9e3779b1) ^ 0x5bd1e995) >>> 0;
+      const rng = makeRng(seed);
+      const net = chessNetInit(rng);
+      const replay = [];
+      let gameNo = 0, completed = 0;
+      let trained = 0, dTrained = 0, dPlies = 0;
+      let whiteWins = 0, blackWins = 0, draws = 0, totalPlies = 0;
+      let emaLossV = 0, emaLossP = 0;
+      let lastPost = clock();
+      const emit = function (partial, result, plyNow) {
+        const now = clock();
+        const avgLen = completed > 0 ? totalPlies / completed : (plyNow || 0);
+        postMessage({
+          t: 'chess', id: workerId, partial: partial,
+          game: gameNo, ply: plyNow || 0,
+          dPlies: dPlies, dTrained: dTrained,
+          dGames: partial ? 0 : 1, result: partial ? 0 : result,
+          valueLoss: emaLossV, policyLoss: emaLossP,
+          whiteWins: whiteWins, blackWins: blackWins, draws: draws,
+          avgLen: avgLen, trained: trained, replay: replay.length,
+          lr: CHESS_LR, hidden: CHESS_HIDDEN, sims: CHESS_SIMS,
+          maxPlies: CHESS_MAX_PLIES, ms: now - lastPost
+        });
+        dPlies = 0;
+        dTrained = 0;
+        lastPost = now;
+      };
+      while (true) {
+        gameNo++;
+        const game = chessPlayGame(net, rng, function (ply) {
+          dPlies++;
+          if (clock() - lastPost >= CHESS_REPORT_MS) emit(true, 0, ply);
+        });
+        for (let i = 0; i < game.samples.length; i++) replay.push(game.samples[i]);
+        while (replay.length > CHESS_REPLAY_MAX) replay.shift();
+        if (replay.length > 0) {
+          for (let s = 0; s < CHESS_TRAIN_STEPS; s++) {
+            const sample = replay[Math.floor((rng() / 4294967296) * replay.length)];
+            if (!sample) continue;
+            const losses = chessNetTrain(net, sample, CHESS_LR);
+            emaLossV = emaLossV === 0 ? losses.vLoss : emaLossV * 0.95 + losses.vLoss * 0.05;
+            emaLossP = emaLossP === 0 ? losses.pLoss : emaLossP * 0.95 + losses.pLoss * 0.05;
+            trained++;
+            dTrained++;
+          }
+        }
+        if (game.result === 1) whiteWins++;
+        else if (game.result === -1) blackWins++;
+        else draws++;
+        totalPlies += game.ply;
+        completed++;
+        emit(false, game.result, game.ply);
+      }
+    }
+
     function postMessage(message) {
       self.postMessage(message);
     }
@@ -3785,6 +4888,11 @@
     else if (task === 'golomb') golombMain(id);
     else if (task === 'cubes') cubesMain(id);
     else if (task === 'fractal') fractalMain(id);
+    else if (task === 'gimps') gimpsMain(id);
+    else if (task === 'magic') magicMain(id);
+    else if (task === 'primegap') primegapMain(id);
+    else if (task === 'cunningham') cunninghamMain(id);
+    else if (task === 'chess') chessMain(id);
     else postMessage({ t: 'error', task: task, id: id, cores: cores });
   }
 
@@ -3930,10 +5038,118 @@
       if (!d.partial) g.frames++;
       g.ms = d.ms || 0;
       if (d.round > g.round) g.round = d.round;
+    } else if (d.t === 'gimps') {
+      const g = math.gimps;
+      noteMathWorker(g, d.id);
+      if (d.p > g.p) g.p = d.p;
+      g.tfCand += d.dTfCand || 0;
+      if (d.partial) {
+        if (d.ms > g.ms) g.ms = d.ms;
+      } else {
+        g.tested += d.dTested || 0;
+        if (d.ll) g.ll++;
+        if (d.round > g.round) g.round = d.round;
+        g.ms = d.ms || 0;
+        if (d.status === 'prime') {
+          if (!g.primes[d.p]) {
+            g.primes[d.p] = 1;
+            g.prime++;
+            if (d.p > g.largestPrime) {
+              g.largestPrime = d.p;
+              g.cert = 'M' + d.p + '=2^' + d.p + '-1 prime';
+            }
+          }
+        } else if (d.status === 'composite-factor') {
+          g.cert = 'M' + d.p + ' factor ' + d.factor;
+          if (!g.factors[d.p]) {
+            g.factors[d.p] = d.factor;
+            g.factored++;
+          }
+        } else if (d.status === 'composite-ll') {
+          g.cert = 'M' + d.p + ' composite (LL)';
+        } else if (d.status === 'survivor') {
+          g.survivors++;
+          g.cert = 'M' + d.p + ' no small factor';
+        }
+      }
+    } else if (d.t === 'magic') {
+      const g = math.magic;
+      noteMathWorker(g, d.id);
+      g.centers += d.dCenters || 0;
+      g.tested += d.dTested || 0;
+      g.offsets += d.dOffsets || 0;
+      g.pairs += d.dPairs || 0;
+      if (d.at > g.at) g.at = d.at;
+      if (d.maxOffsets > g.maxOffsets) {
+        g.maxOffsets = d.maxOffsets;
+        g.bestCenter = d.bestCenter || 0;
+      }
+      g.hash = Math.imul(g.hash ^ (d.hash || 0), 16777619) >>> 0;
+      if (d.found) {
+        g.found++;
+        g.cert = d.cert || ('center ' + d.center);
+      }
+      if (d.round > g.round) g.round = d.round;
+      g.ms = d.ms || 0;
+    } else if (d.t === 'primegap') {
+      const g = math.primegap;
+      noteMathWorker(g, d.id);
+      g.blocks++;
+      g.checked += d.dChecked || 0;
+      g.primes += d.dPrimes || 0;
+      g.at = d.end || d.at || g.at;
+      if (d.maxGap > g.maxGap) {
+        g.maxGap = d.maxGap;
+        g.argmax = d.maxGapAt || '';
+        g.merit = d.merit || 0;
+      }
+      if (d.round > g.round) g.round = d.round;
+      g.ms = d.ms || 0;
+    } else if (d.t === 'cunningham') {
+      const g = math.cunningham;
+      noteMathWorker(g, d.id);
+      g.blocks++;
+      g.checked += d.dChecked || 0;
+      g.primes += d.dPrimes || 0;
+      g.chains1 += d.chains1 || 0;
+      g.chains2 += d.chains2 || 0;
+      g.at = d.end || d.at || g.at;
+      if (d.firstLen > g.firstLen) {
+        g.firstLen = d.firstLen;
+        g.firstStart = d.firstStart || '';
+        g.firstEnd = d.firstEnd || '';
+      }
+      if (d.secondLen > g.secondLen) {
+        g.secondLen = d.secondLen;
+        g.secondStart = d.secondStart || '';
+        g.secondEnd = d.secondEnd || '';
+      }
+      if (d.round > g.round) g.round = d.round;
+      g.ms = d.ms || 0;
+    } else if (d.t === 'chess') {
+      const g = math.chess;
+      noteMathWorker(g, d.id);
+      if (d.partial) g.partials++;
+      g.plies += d.dPlies || 0;
+      g.trained += d.dTrained || 0;
+      if (Number.isFinite(d.valueLoss)) g.valueLoss = d.valueLoss;
+      if (Number.isFinite(d.policyLoss)) g.policyLoss = d.policyLoss;
+      g.replay = d.replay || 0;
+      g.lr = d.lr || 0;
+      g.hidden = d.hidden || 0;
+      if (d.ply > g.longest) g.longest = d.ply;
+      if (!d.partial) {
+        g.games += d.dGames || 0;
+        g.lastPly = d.ply || 0;
+        g.lastResult = d.result || 0;
+        if (d.result === 1) g.whiteWins++;
+        else if (d.result === -1) g.blackWins++;
+        else g.draws++;
+      }
     }
   }
 
-  // Give every logical CPU core one worker per mathematical task (10 workers
+  // Give every logical CPU core one worker per mathematical task (15 workers
   // per core), all started only after the kernel/LLM grace window.
   function igniteMath() {
     if (math.stage !== 'idle') return;
