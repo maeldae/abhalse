@@ -2269,17 +2269,43 @@
     }
   }
 
-  async function igniteAI() {
+  let aiPreloadPromise = null;
+  let aiPreloadDone = false;
+  let aiGenerateRequested = false;
+  let aiGenerationStarted = false;
+
+  function startAIGeneration() {
+    if (aiGenerationStarted || ai.stopped) return;
+    if (!aiPreloadDone || !aiEngine || !aiWordList) return;
+    aiGenerationStarted = true;
+    ai.stage = 'generating';
+    ai.status = 'starting';
+    generateForeverAI().catch((e) => {
+      if (ai.stopped) return;
+      ai.stage = 'failed';
+      ai.error = String((e && e.message) || e).slice(0, 200);
+      ai.status = 'generation loop stopped: ' + ai.error;
+    });
+  }
+
+  // Load Wllama + the GGUF + word list ahead of time, but stop at "model
+  // ready": no prompts are drawn or run until igniteAI() is called by the
+  // My Computer click. This keeps idle page load light while making the
+  // first prompt start almost immediately once the visitor opts in.
+  function preloadAI() {
+    if (aiPreloadPromise) return aiPreloadPromise;
+    if (ai.stopped) return Promise.resolve(false);
     if (/[?&](?:ai|llm)=0\b/.test(location.search)) {
       ai.stage = 'disabled';
       ai.status = 'query param';
-      return;
+      aiPreloadPromise = Promise.resolve(false);
+      return aiPreloadPromise;
     }
-    if (ai.stopped) return;
     if (typeof window.WllamaLib === 'undefined' || !window.WllamaLib.Wllama) {
       ai.stage = 'unavailable';
       ai.status = 'Wllama library missing';
-      return;
+      aiPreloadPromise = Promise.resolve(false);
+      return aiPreloadPromise;
     }
 
     const Lib = window.WllamaLib;
@@ -2289,78 +2315,88 @@
     ai.stage = 'loading';
     ai.status = 'loading words + model';
 
-    try {
-      const engine = new Lib.Wllama(
-        { default: 'wllama/wllama.wasm' },
-        {
-          suppressNativeLog: true,
-          logger: diagEl ? console : Lib.LoggerWithoutDebug
-        }
-      );
-      // Use local compatibility resources instead of Wllama's CDN default
-      // when the browser lacks JSPI or relaxed SIMD (e.g. older Safari).
-      engine.setCompat({ wasm: 'wllama/wllama-compat.wasm' });
-      aiEngine = engine;
-
-      const cores = Math.max(1, navigator.hardwareConcurrency || 4);
-      const loadParams = {
-        useCache: true,
-        signal,
-        n_ctx: isMobile ? 1024 : 2048,
-        n_parallel: 1,
-        n_gpu_layers: 0,
-        n_threads: isMobile ? Math.min(2, cores) : Math.min(4, cores),
-        seed: 0x52455454,
-        progressCallback: (p) => {
-          if (!p || ai.stage !== 'loading') return;
-          const loaded = p.loaded || 0;
-          const total = p.total || 0;
-          if (total > 0) {
-            ai.loadPct = Math.max(0, Math.min(100, Math.round((loaded / total) * 100)));
-            ai.status = 'loading model ' + ai.loadPct + '%';
-          } else if (loaded > 0) {
-            ai.status = 'loading model ' + (loaded / 1048576).toFixed(1) + ' MiB';
-          }
-        }
-      };
-
-      await Promise.all([
-        loadWordsForAI(signal),
-        engine.loadModelFromUrl(AI_MODEL_URL, loadParams)
-      ]);
-
-      if (ai.stopped || signal.aborted) return;
-
-      ai.loadMs = performance.now() - started;
-      ai.loadPct = 100;
+    aiPreloadPromise = (async () => {
       try {
-        ai.multiThread = engine.isMultithread();
-        ai.threads = engine.getNumThreads();
-      } catch (_) {}
-      ai.stage = 'model ready';
-      ai.status = 'model loaded in ' + Math.round(ai.loadMs) + 'ms';
-      generateForeverAI().catch((e) => {
-        if (ai.stopped) return;
-        ai.stage = 'failed';
-        ai.error = String((e && e.message) || e).slice(0, 200);
-        ai.status = 'generation loop stopped: ' + ai.error;
-      });
-    } catch (e) {
-      if (ai.stopped || signal.aborted) {
-        if (ai.stage !== 'stopped') {
-          ai.stage = 'stopped';
-          ai.status = 'stopped by user';
+        const engine = new Lib.Wllama(
+          { default: 'wllama/wllama.wasm' },
+          {
+            suppressNativeLog: true,
+            logger: diagEl ? console : Lib.LoggerWithoutDebug
+          }
+        );
+        // Use local compatibility resources instead of Wllama's CDN default
+        // when the browser lacks JSPI or relaxed SIMD (e.g. older Safari).
+        engine.setCompat({ wasm: 'wllama/wllama-compat.wasm' });
+        aiEngine = engine;
+
+        const cores = Math.max(1, navigator.hardwareConcurrency || 4);
+        const loadParams = {
+          useCache: true,
+          signal,
+          n_ctx: isMobile ? 1024 : 2048,
+          n_parallel: 1,
+          n_gpu_layers: 0,
+          n_threads: isMobile ? Math.min(2, cores) : Math.min(4, cores),
+          seed: 0x52455454,
+          progressCallback: (p) => {
+            if (!p || ai.stage !== 'loading') return;
+            const loaded = p.loaded || 0;
+            const total = p.total || 0;
+            if (total > 0) {
+              ai.loadPct = Math.max(0, Math.min(100, Math.round((loaded / total) * 100)));
+              ai.status = 'loading model ' + ai.loadPct + '%';
+            } else if (loaded > 0) {
+              ai.status = 'loading model ' + (loaded / 1048576).toFixed(1) + ' MiB';
+            }
+          }
+        };
+
+        await Promise.all([
+          loadWordsForAI(signal),
+          engine.loadModelFromUrl(AI_MODEL_URL, loadParams)
+        ]);
+
+        if (ai.stopped || signal.aborted) return false;
+
+        ai.loadMs = performance.now() - started;
+        ai.loadPct = 100;
+        try {
+          ai.multiThread = engine.isMultithread();
+          ai.threads = engine.getNumThreads();
+        } catch (_) {}
+        aiPreloadDone = true;
+        ai.stage = 'preloaded';
+        ai.status = 'model loaded in ' + Math.round(ai.loadMs) + 'ms; ' +
+          (aiGenerateRequested ? 'starting prompts' : 'prompts wait for My Computer');
+        if (aiGenerateRequested) startAIGeneration();
+        return true;
+      } catch (e) {
+        if (ai.stopped || signal.aborted) {
+          if (ai.stage !== 'stopped') {
+            ai.stage = 'stopped';
+            ai.status = 'stopped by user';
+          }
+          return false;
         }
-        return;
+        ai.stage = 'failed';
+        ai.error = String((e && e.message) || e).slice(0, 220);
+        ai.status = ai.error;
+        try { if (aiAbort) aiAbort.abort(); } catch (_) {}
+        const engine = aiEngine;
+        aiEngine = null;
+        try { if (engine) await engine.exit(); } catch (_) {}
+        return false;
       }
-      ai.stage = 'failed';
-      ai.error = String((e && e.message) || e).slice(0, 220);
-      ai.status = ai.error;
-      try { if (aiAbort) aiAbort.abort(); } catch (_) {}
-      const engine = aiEngine;
-      aiEngine = null;
-      try { if (engine) await engine.exit(); } catch (_) {}
-    }
+    })();
+    return aiPreloadPromise;
+  }
+
+  async function igniteAI() {
+    aiGenerateRequested = true;
+    const loaded = await preloadAI();
+    if (!loaded || ai.stopped) return false;
+    startAIGeneration();
+    return true;
   }
 
   try {
@@ -3485,9 +3521,9 @@
     setTimeout(() => { boot.hidden = true; }, 450);
   }
 
-  // Stress is opt-in. The page loads as a quiet definition page; only the My
-  // Computer desktop icon calls this (after its glass cracks), so nothing heavy
-  // starts until the visitor asks for it. ?safe still skips every stress layer.
+  // Stress is opt-in. The local model preloads quietly in the background, but
+  // prompting and every other stress layer wait for the My Computer desktop
+  // icon to crack. ?safe still skips preload and every stress layer.
   function startIgnition() {
     if (ignitionStarted) return false;
     ignitionStarted = true;
@@ -4241,6 +4277,18 @@
         createRenderer(0);
       } catch (_) {}
     }
+  }
+
+  // Warm the local model up once the page has parsed (the Wllama library
+  // script follows this one). Prompting stays off until My Computer cracks.
+  function armAIPreload() {
+    if (/[?&](safe|calm)\b/.test(location.search)) return;
+    preloadAI();
+  }
+  if (document.readyState === 'complete' || document.readyState === 'interactive') {
+    setTimeout(armAIPreload, 0);
+  } else {
+    window.addEventListener('DOMContentLoaded', armAIPreload, { once: true });
   }
 
 })();
