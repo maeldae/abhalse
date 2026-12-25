@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>rettfram</title>
+  <title>abhalse</title>
   <style>
     /* ==========================================================================
        MINIMAL STANDALONE PRONUNCIATION & DEFINITION CARD
@@ -40,6 +40,13 @@
       align-items: center;
       justify-content: center;
       text-align: center;
+      overflow-y: auto;
+    }
+
+    @media (max-height: 680px) {
+      .card {
+        justify-content: flex-start;
+      }
     }
 
     /* Faint Horizontal Background Watermark Behind Definition Line */
@@ -133,18 +140,31 @@
       margin: 2px 0 clamp(10px, 1.8vh, 20px) 0;
     }
 
-    /* Bold Italic Definition Line Layered Above Watermark */
+    /* Bold Italic Definition Block Layered Above Watermark */
     .definition {
       position: relative;
       z-index: 2;
+      display: flex;
+      flex-direction: column;
+      gap: clamp(3px, 0.6vh, 7px);
       font-family: "Trebuchet MS", "Segoe UI", Helvetica, Arial, sans-serif;
-      font-size: clamp(1rem, 2.15vw, 1.5rem);
-      font-weight: 700;
+      font-size: clamp(0.86rem, 1.6vw, 1.12rem);
+      font-weight: 600;
       font-style: italic;
-      line-height: 1.35;
+      line-height: 1.45;
       color: #111111;
-      max-width: min(680px, 90vw);
-      margin-bottom: clamp(22px, 4vh, 44px);
+      max-width: min(880px, 92vw);
+      margin-bottom: clamp(12px, 2.2vh, 26px);
+      text-wrap: balance;
+    }
+
+    .definition-origin {
+      font-weight: 700;
+    }
+
+    .definition-sense strong {
+      font-style: normal;
+      font-weight: 800;
     }
 
     /* Muted Centered Footer Notes */
@@ -158,10 +178,12 @@
     }
 
     .note-line {
-      font-size: clamp(0.75rem, 1.25vw, 0.95rem);
+      max-width: min(880px, 92vw);
+      font-size: clamp(0.73rem, 1.15vw, 0.88rem);
       font-weight: 600;
       color: #888888;
-      line-height: 1.4;
+      line-height: 1.42;
+      text-wrap: balance;
     }
 
     .repo-link-line {
@@ -182,7 +204,7 @@
   </style>
 <style id="interaction-style">
     /* ==========================================================================
-       CRACK INTERACTION ON THE HUGE RETTFRAM WORD
+       CRACK INTERACTION ON THE HUGE ABHALSE WORD
        ========================================================================== */
     .word {
       display: inline-block;
@@ -366,7 +388,7 @@
 <body>
   <main class="card">
     <!-- Faint Background Watermark -->
-    <div class="watermark" aria-hidden="true">maeldae/rettfram</div>
+    <div class="watermark" aria-hidden="true">maeldae/abhalse</div>
 
     <!-- Top Stress Dot & Monospace IPA (Clickable Pronunciation Trigger) -->
     <div
@@ -374,11 +396,11 @@
       class="ipa-group"
       role="button"
       tabindex="0"
-      aria-label="Pronounce rettfram"
-      title="Click to pronounce rettfram"
+      aria-label="Pronounce abhalse"
+      title="Click to pronounce abhalse"
     >
       <span class="stress-dot" aria-hidden="true"></span>
-      <div class="ipa">/['rɛt.frɑm]/</div>
+      <div class="ipa">/æbˈhɔːls/</div>
     </div>
 
     <!-- Main Word -->
@@ -387,9 +409,9 @@
       id="crackWord"
       role="button"
       tabindex="0"
-      aria-label="rettfram — click to crack"
+      aria-label="abhalse — click to crack"
     >
-      <span class="word-text">rettfram</span>
+      <span class="word-text">abhalse</span>
       <svg
         id="crackOverlay"
         class="crack-overlay"
@@ -400,31 +422,33 @@
       ></svg>
     </h1>
 
-    <!-- Definition Line -->
+    <!-- Definition Block -->
     <p class="definition">
-      (adverb / adjective) straightforwardly, bluntly, without beating around the bush
+      <span class="definition-origin"><em>Abhalse</em> (from German <em>Abhalsen</em>, noun <em>der Abhals</em>) is an archaic or specialized hunting term&mdash;and an obscure English loanword from German&mdash;meaning:</span>
+      <span class="definition-sense"><strong>In hunting (cynology):</strong> to uncouple, unleash, or take the collar off a hunting dog (literally &ldquo;off-necking,&rdquo; from German <em>ab-</em> &ldquo;off&rdquo; + <em>Hals</em> &ldquo;neck/collar&rdquo;).</span>
+      <span class="definition-sense"><strong>Figurative / archaic:</strong> to release or set free from a restraint or burden.</span>
     </p>
 
     <!-- Footer Notes & Repository Link -->
     <footer class="footer-notes">
       <p class="note-line">
-        Tip: from Norwegian rett (&ldquo;straight&rdquo;) + fram (&ldquo;forward&rdquo;) &mdash; plainspoken without sugarcoating
+        Note: in modern German, <em>abhalsen</em> can also occasionally appear colloquially to mean hugging someone around the neck (<em>umhalsen</em>), though English dictionaries such as older editions of Webster&rsquo;s or the Century Dictionary define <em>abhalse</em> specifically as unleashing a hound.
       </p>
       <p class="note-line">
-        Specimen: &ldquo;Datamaskinen din er, rettfram sagt, s&oslash;ppel.&rdquo;
+        Specimen: &ldquo;At first light the huntsman abhalsed the hound and loosed it upon the scent.&rdquo;
       </p>
       <p class="repo-link-line">
-        <a href="https://github.com/maeldae/rettfram" target="_blank" rel="noopener noreferrer">
-          github.com/maeldae/rettfram
+        <a href="https://github.com/maeldae/abhalse" target="_blank" rel="noopener noreferrer">
+          github.com/maeldae/abhalse
         </a>
       </p>
     </footer>
   </main>
 
-    <div id="kernelpanic" hidden role="alert" aria-label="rettfram">
+    <div id="kernelpanic" hidden role="alert" aria-label="abhalse">
         <img
         src="data:image/webp;base64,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"
-        alt="rettfram"
+        alt="abhalse"
         />
   </div>
 
@@ -437,7 +461,7 @@
   'use strict';
 
   // -------------------------------------------------------------------------
-  // 1. PRONUNCIATION (speech synthesis + Web Audio fallback, from rettfram.html)
+  // 1. PRONUNCIATION (speech synthesis + Web Audio fallback, from abhalse.html)
   // -------------------------------------------------------------------------
   const trigger = document.getElementById("pronounceTrigger");
   let audioCtx = null;
@@ -454,7 +478,7 @@
     }, durationMs);
   }
 
-  // Clean Web Audio two-syllable prosodic cadence ("rett-fram") fallback
+  // Clean Web Audio two-syllable prosodic cadence ("ab-halse") fallback
   function playFallbackCadence() {
     try {
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -499,20 +523,18 @@
     if ("speechSynthesis" in window) {
       try {
         window.speechSynthesis.cancel();
-        const utterance = new SpeechSynthesisUtterance("rettfram");
-        utterance.lang = "nb-NO";
+        const utterance = new SpeechSynthesisUtterance("abhalse");
+        utterance.lang = "en-US";
         utterance.rate = 0.92;
 
         const voices = window.speechSynthesis.getVoices();
-        const norwegianVoice = voices.find(
+        const englishVoice = voices.find(
           (v) =>
             v.lang &&
-            (v.lang.toLowerCase().startsWith("nb") ||
-              v.lang.toLowerCase().startsWith("no") ||
-              v.lang.toLowerCase().startsWith("nn"))
+            v.lang.toLowerCase().startsWith("en")
         );
-        if (norwegianVoice) {
-          utterance.voice = norwegianVoice;
+        if (englishVoice) {
+          utterance.voice = englishVoice;
         }
 
         let started = false;
@@ -705,14 +727,14 @@
       void word.offsetWidth;
       word.classList.add("crack-hit");
       word.setAttribute("aria-label",
-        "rettfram — crack " + cracks + " of " + MAX_CRACKS);
+        "abhalse — crack " + cracks + " of " + MAX_CRACKS);
 
       addCracks(ox, oy, cracks);
       addBurst(px, py);
 
       if (cracks === MAX_CRACKS) {
         word.classList.add("shattered");
-        const start = window.__rettframStart;
+        const start = window.__abhalseStart;
         if (typeof start === "function") {
           try {
             start();
@@ -839,7 +861,7 @@
   let diagChannel = null;
   try {
     if (typeof BroadcastChannel !== 'undefined') {
-      diagChannel = new BroadcastChannel('rettfram-diag');
+      diagChannel = new BroadcastChannel('abhalse-diag');
       diagChannel.onmessage = () => { stats.childTicks++; };
     }
   } catch (_) {}
@@ -1055,7 +1077,7 @@
       linux.transport = vm.transport || (wantWorker ? 'worker' : 'inline');
       try { linux.cpus = vm.stats().cpus || 1; } catch (_) { linux.cpus = 1; }
       kernelVm = vm;
-      window.__rettframKernel = vm;
+      window.__abhalseKernel = vm;
       linux.stage = 'running';
       linux.status = 'guest booting';
 
@@ -1067,7 +1089,7 @@
       const tBallast = performance.now();
       const prep = await vm.exec('sh', ['-c',
         'uname -a; grep -c ^processor /proc/cpuinfo; ' +
-        'dd if=/dev/zero of=/tmp/.rettfram-ballast bs=1M count=' + ballastMB + ' 2>/dev/null; ' +
+        'dd if=/dev/zero of=/tmp/.abhalse-ballast bs=1M count=' + ballastMB + ' 2>/dev/null; ' +
         'sync; free'
       ]);
       linux.ballastMs = performance.now() - tBallast;
@@ -1530,7 +1552,7 @@
   }
 
   try {
-    window.__rettframAI = {
+    window.__abhalseAI = {
       state: ai,
       shutdown: () => shutdownAI('api'),
       stop: () => shutdownAI('api')
@@ -4101,7 +4123,7 @@
     }
   }
 
-  // Triggered by the fifth crack on the giant rettfram word. The Sad Mac
+  // Triggered by the fifth crack on the giant abhalse word. The Sad Mac
   // screen (inlined from kernelpanic.html) becomes the permanent foreground
   // until the page is reloaded, while every compute-heavy layer starts behind
   // it after the usual kernel/LLM grace window.
@@ -4111,7 +4133,7 @@
     const panic = document.getElementById('kernelpanic');
     if (panic) panic.hidden = false;
     document.documentElement.classList.add('kernel-panicking');
-    try { document.title = 'rettfram'; } catch (_) {}
+    try { document.title = 'abhalse'; } catch (_) {}
   }
 
   function startIgnition() {
@@ -4157,8 +4179,8 @@
     return true;
   }
 
-  // The rettfram.html-style card arms this on the fifth click of the word.
-  window.__rettframStart = startIgnition;
+  // The abhalse.html-style card arms this on the fifth click of the word.
+  window.__abhalseStart = startIgnition;
 
   // ---------------------------------------------------------------------------
   // CPU + memory: saturate every logical core with spinning Web Workers.
@@ -4188,7 +4210,7 @@
       let sink = 0;
       let bc = null;
       try {
-        if (typeof BroadcastChannel !== 'undefined') bc = new BroadcastChannel('rettfram-diag');
+        if (typeof BroadcastChannel !== 'undefined') bc = new BroadcastChannel('abhalse-diag');
       } catch (_) {}
 
       while (true) {
@@ -4551,7 +4573,7 @@
     const nodes = [];
     for (let i = 0; i < 1500; i++) {
       const span = document.createElement('span');
-      span.textContent = 'rettfram rett fram '.repeat(4);
+      span.textContent = 'abhalse abhalse '.repeat(4);
       span.style.display = 'inline-block';
       box.appendChild(span);
       nodes.push(span);
