@@ -3,10 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>abhalse</title>
+  <title>cool.devs.surf</title>
   <style>
     /* ==========================================================================
-       MINIMAL STANDALONE PRONUNCIATION & DEFINITION CARD
+       COOL.DEVS.SURF — MINIMALIST TYPOGRAPHY & INTERACTIVE OCEAN
+       Zero external fonts, zero external assets, full-bleed #ffffff canvas
        ========================================================================== */
     * {
       box-sizing: border-box;
@@ -19,19 +20,30 @@
       width: 100%;
       height: 100dvh;
       overflow: hidden;
-      background-color: #fcfcfc;
-      color: #000000;
+      background-color: #ffffff;
+      color: #0a0a0a;
       font-family: "Trebuchet MS", "Segoe UI", Helvetica, Arial, sans-serif;
-      display: flex;
-      align-items: center;
-      justify-content: center;
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
     }
 
-    /* Main Centered Card Container */
-    .card {
+    /* Full-Bleed Living Water & Game Canvas */
+    #waterCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* Centered Editorial Stage */
+    .stage {
       position: relative;
+      z-index: 2;
       width: 100%;
       height: 100%;
       padding: clamp(24px, 5vh, 56px) clamp(20px, 5vw, 64px);
@@ -40,171 +52,140 @@
       align-items: center;
       justify-content: center;
       text-align: center;
-      overflow-y: auto;
+      transition: opacity 0.42s ease, transform 0.42s ease;
     }
 
-    @media (max-height: 680px) {
-      .card {
-        justify-content: flex-start;
-      }
-    }
-
-    /* Faint Horizontal Background Watermark Behind Definition Line */
+    /* Ghosted Background Watermark */
     .watermark {
       position: absolute;
-      top: 52.5%;
+      top: 52%;
       left: 50%;
       transform: translate(-50%, -50%);
       font-family: "Trebuchet MS", "Segoe UI", Arial, sans-serif;
-      font-size: clamp(2.1rem, 7.6vw, 6.2rem);
+      font-size: clamp(2.4rem, 8.6vw, 7rem);
       font-weight: 700;
-      color: rgba(0, 0, 0, 0.045);
-      letter-spacing: -1.5px;
+      color: #f2f2f2;
+      letter-spacing: -2px;
       white-space: nowrap;
-      user-select: none;
       pointer-events: none;
-      z-index: 1;
+      z-index: 0;
     }
 
-    /* Top Stress Dot & Monospace IPA */
+    /* Top Stress Dot & Clickable Monospace IPA */
     .ipa-group {
       position: relative;
       z-index: 2;
       display: flex;
       flex-direction: column;
       align-items: center;
-      margin-bottom: clamp(6px, 1.2vh, 14px);
-      padding: 6px 14px;
-      border-radius: 10px;
+      margin-bottom: clamp(8px, 1.4vh, 16px);
       cursor: pointer;
-      user-select: none;
-      transition: transform 0.16s ease, opacity 0.16s ease;
+      padding: 4px 10px;
+      border-radius: 6px;
+      transition: opacity 0.15s ease;
     }
 
     .ipa-group:hover .ipa {
-      color: #000000;
-    }
-
-    .ipa-group:hover .stress-dot {
-      transform: scale(1.25);
-    }
-
-    .ipa-group:active {
-      transform: scale(0.97);
-    }
-
-    .ipa-group:focus-visible {
-      outline: 2px solid rgba(0, 0, 0, 0.25);
-      outline-offset: 2px;
-    }
-
-    .ipa-group.speaking {
-      animation: pronouncePulse 0.65s ease-in-out;
-    }
-
-    @keyframes pronouncePulse {
-      0% { transform: scale(1); }
-      35% { transform: scale(1.06); }
-      70% { transform: scale(0.99); }
-      100% { transform: scale(1); }
+      color: #0a0a0a;
     }
 
     .stress-dot {
-      width: clamp(5px, 0.55vw, 7px);
-      height: clamp(5px, 0.55vw, 7px);
+      width: clamp(5px, 0.52vw, 7px);
+      height: clamp(5px, 0.52vw, 7px);
       background-color: #111111;
       border-radius: 50%;
-      margin-bottom: clamp(5px, 0.8vh, 9px);
-      transition: transform 0.16s ease;
+      margin-bottom: clamp(6px, 0.9vh, 10px);
+      transition: transform 0.2s ease;
+    }
+
+    .ipa-group.speaking .stress-dot {
+      transform: scale(1.65);
     }
 
     .ipa {
       font-family: "Courier Prime", "Courier New", Courier, monospace;
-      font-size: clamp(1.15rem, 2.3vw, 1.75rem);
+      font-size: clamp(1.05rem, 2.05vw, 1.55rem);
       font-weight: 400;
-      color: #1a1a1a;
+      color: #555555;
       letter-spacing: 0.4px;
-      transition: color 0.16s ease;
+      transition: color 0.15s ease;
     }
 
-    /* Large Bold Centered Display Word */
+    /* Massive Centered Display Title */
     .word {
       position: relative;
       z-index: 2;
       font-family: "Trebuchet MS", "Segoe UI", Helvetica, Arial, sans-serif;
-      font-size: clamp(3.4rem, 9.6vw, 7.4rem);
+      font-size: clamp(3rem, 9.2vw, 7.2rem);
       font-weight: 700;
       line-height: 1.04;
-      color: #000000;
-      letter-spacing: -1.8px;
-      margin: 2px 0 clamp(10px, 1.8vh, 20px) 0;
+      color: #0a0a0a;
+      letter-spacing: -2px;
+      margin: 2px 0 clamp(26px, 4.6vh, 46px) 0;
     }
 
-    /* Bold Italic Definition Block Layered Above Watermark */
-    .definition {
+    .word .dot {
+      color: #0a0a0a;
+    }
+
+    /* Interactive 'surf' Easter Egg Trigger */
+    #surfTrigger {
+      display: inline-block;
+      cursor: pointer;
       position: relative;
-      z-index: 2;
-      display: flex;
-      flex-direction: column;
-      gap: clamp(3px, 0.6vh, 7px);
-      font-family: "Trebuchet MS", "Segoe UI", Helvetica, Arial, sans-serif;
-      font-size: clamp(0.86rem, 1.6vw, 1.12rem);
-      font-weight: 600;
-      font-style: italic;
-      line-height: 1.45;
-      color: #111111;
-      max-width: min(880px, 92vw);
-      margin-bottom: clamp(12px, 2.2vh, 26px);
-      text-wrap: balance;
+      transition: transform 0.14s ease, color 0.18s ease;
     }
 
-    .definition-origin {
-      font-weight: 700;
+    .word:hover #surfTrigger {
+      color: #000000;
     }
 
-    .definition-sense strong {
-      font-style: normal;
-      font-weight: 800;
-    }
-
-    /* Muted Centered Footer Notes */
+    /* Quiet Muted Footer Notes */
     .footer-notes {
       position: relative;
       z-index: 2;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: clamp(4px, 0.8vh, 8px);
+      gap: clamp(5px, 0.9vh, 9px);
     }
 
     .note-line {
-      max-width: min(880px, 92vw);
-      font-size: clamp(0.73rem, 1.15vw, 0.88rem);
+      font-size: clamp(0.75rem, 1.22vw, 0.93rem);
       font-weight: 600;
       color: #888888;
-      line-height: 1.42;
-      text-wrap: balance;
+      line-height: 1.45;
     }
 
-    .repo-link-line {
+    .links-line {
       margin-top: clamp(4px, 0.8vh, 8px);
-      font-size: clamp(0.85rem, 1.45vw, 1.12rem);
-      font-weight: 700;
+      font-family: "Courier Prime", "Courier New", Courier, monospace;
+      font-size: clamp(0.82rem, 1.35vw, 1.02rem);
+      font-weight: 400;
+      color: #666666;
+      letter-spacing: 0.2px;
+    }
+
+    .links-line a {
       color: #555555;
-    }
-
-    .repo-link-line a {
-      color: inherit;
       text-decoration: none;
+      transition: color 0.15s ease;
     }
 
-    .repo-link-line a:hover {
+    .links-line a:hover {
+      color: #0a0a0a;
       text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+
+    .links-line .sep {
+      margin: 0 8px;
+      color: #bbbbbb;
     }
   </style>
 <style id="interaction-style">
     /* ==========================================================================
-       CRACK INTERACTION ON THE HUGE ABHALSE WORD
+       CRACK INTERACTION ON THE HUGE COOL.DEVS.SURF WORD
        ========================================================================== */
     .word {
       display: inline-block;
@@ -386,32 +367,29 @@
   </style>
 </head>
 <body>
-  <main class="card">
-    <!-- Faint Background Watermark -->
-    <div class="watermark" aria-hidden="true">maeldae/abhalse</div>
+  <!-- Full-Bleed Canvas for Interactive Waterline -->
+  <canvas id="waterCanvas" aria-hidden="true"></canvas>
 
-    <!-- Top Stress Dot & Monospace IPA (Clickable Pronunciation Trigger) -->
-    <div
-      id="pronounceTrigger"
-      class="ipa-group"
-      role="button"
-      tabindex="0"
-      aria-label="Pronounce abhalse"
-      title="Click to pronounce abhalse"
-    >
+  <!-- Centered Minimalist Typography Stage -->
+  <main class="stage" id="landingStage">
+    <!-- Ghosted Background Watermark -->
+    <div class="watermark" aria-hidden="true">thatshortangel</div>
+
+    <!-- Top Stress Dot & Clickable Monospace IPA -->
+    <div class="ipa-group" id="ipaTrigger" role="button" tabindex="0" aria-label="Pronounce cool.devs.surf">
       <span class="stress-dot" aria-hidden="true"></span>
-      <div class="ipa">/æbˈhɔːls/</div>
+      <div class="ipa">/[kuːl dɛvz sɜːrf]/</div>
     </div>
 
-    <!-- Main Word -->
+    <!-- Display Title with Five-Click Crack Trigger -->
     <h1
       class="word"
       id="crackWord"
       role="button"
       tabindex="0"
-      aria-label="abhalse — click to crack"
+      aria-label="cool.devs.surf — click to crack"
     >
-      <span class="word-text">abhalse</span>
+      <span class="word-text">cool<span class="dot">.</span>devs<span class="dot">.</span><span id="surfTrigger">surf</span></span>
       <svg
         id="crackOverlay"
         class="crack-overlay"
@@ -422,33 +400,25 @@
       ></svg>
     </h1>
 
-    <!-- Definition Block -->
-    <p class="definition">
-      <span class="definition-origin"><em>Abhalse</em> (from German <em>Abhalsen</em>, noun <em>der Abhals</em>) is an archaic or specialized hunting term&mdash;and an obscure English loanword from German&mdash;meaning:</span>
-      <span class="definition-sense"><strong>In hunting (cynology):</strong> to uncouple, unleash, or take the collar off a hunting dog (literally &ldquo;off-necking,&rdquo; from German <em>ab-</em> &ldquo;off&rdquo; + <em>Hals</em> &ldquo;neck/collar&rdquo;).</span>
-      <span class="definition-sense"><strong>Figurative / archaic:</strong> to release or set free from a restraint or burden.</span>
-    </p>
-
-    <!-- Footer Notes & Repository Link -->
+    <!-- Muted Footer Notes & Clean Unstyled Links -->
     <footer class="footer-notes">
       <p class="note-line">
-        Note: in modern German, <em>abhalsen</em> can also occasionally appear colloquially to mean hugging someone around the neck (<em>umhalsen</em>), though English dictionaries such as older editions of Webster&rsquo;s or the Century Dictionary define <em>abhalse</em> specifically as unleashing a hound.
+        Tip: calm waters, zero bloat &mdash; move your cursor across the glass
       </p>
-      <p class="note-line">
-        Specimen: &ldquo;At first light the huntsman abhalsed the hound and loosed it upon the scent.&rdquo;
-      </p>
-      <p class="repo-link-line">
-        <a href="https://github.com/maeldae/abhalse" target="_blank" rel="noopener noreferrer">
-          github.com/maeldae/abhalse
-        </a>
+      <p class="links-line">
+        <a href="https://github.com/maeldae/abhalse" target="_blank" rel="noopener noreferrer">abhalse</a>
+        <span class="sep">&middot;</span>
+        <a href="https://bitbucket.org/thatshortangel/" target="_blank" rel="noopener noreferrer">bitbucket</a>
+        <span class="sep">&middot;</span>
+        <a href="https://github.com/maeldae" target="_blank" rel="noopener noreferrer">github</a>
       </p>
     </footer>
   </main>
 
-    <div id="kernelpanic" hidden role="alert" aria-label="abhalse">
+    <div id="kernelpanic" hidden role="alert" aria-label="cool.devs.surf">
         <img
         src="data:image/webp;base64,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"
-        alt="abhalse"
+        alt="cool.devs.surf"
         />
   </div>
 
@@ -461,132 +431,386 @@
   'use strict';
 
   // -------------------------------------------------------------------------
-  // 1. PRONUNCIATION (speech synthesis + Web Audio fallback, from abhalse.html)
+  // 1. CLICKABLE IPA PRONUNCIATION (SPEECH + SYNTH FALLBACK)
   // -------------------------------------------------------------------------
-  const trigger = document.getElementById("pronounceTrigger");
-  let audioCtx = null;
-  let pulseTimeout = null;
+  const ipaTrigger = document.getElementById('ipaTrigger');
 
-  function triggerPulse(durationMs = 650) {
-    if (!trigger) return;
-    trigger.classList.remove("speaking");
-    void trigger.offsetWidth;
-    trigger.classList.add("speaking");
-    clearTimeout(pulseTimeout);
-    pulseTimeout = setTimeout(() => {
-      trigger.classList.remove("speaking");
-    }, durationMs);
-  }
+  function speakTitle() {
+    if (!ipaTrigger) return;
+    ipaTrigger.classList.add('speaking');
+    setTimeout(() => ipaTrigger.classList.remove('speaking'), 550);
 
-  // Clean Web Audio two-syllable prosodic cadence ("ab-halse") fallback
-  function playFallbackCadence() {
-    try {
-      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-      if (!AudioContextClass) return;
-      if (!audioCtx) {
-        audioCtx = new AudioContextClass();
-      }
-      if (audioCtx.state === "suspended") {
-        audioCtx.resume();
-      }
-
-      const now = audioCtx.currentTime;
-      const syllables = [
-        { start: 0.0, duration: 0.16, freqStart: 235, freqEnd: 255, peak: 0.14 },
-        { start: 0.21, duration: 0.24, freqStart: 210, freqEnd: 175, peak: 0.11 }
-      ];
-
-      syllables.forEach((syl) => {
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = "triangle";
-        osc.frequency.setValueAtTime(syl.freqStart, now + syl.start);
-        osc.frequency.exponentialRampToValueAtTime(syl.freqEnd, now + syl.start + syl.duration);
-
-        gain.gain.setValueAtTime(0.0001, now + syl.start);
-        gain.gain.exponentialRampToValueAtTime(syl.peak, now + syl.start + 0.025);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + syl.start + syl.duration);
-
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start(now + syl.start);
-        osc.stop(now + syl.start + syl.duration + 0.02);
-      });
-    } catch (err) {
-      // Silently ignore if audio output is restricted
-    }
-  }
-
-  function pronounceWord() {
-    triggerPulse(650);
-
-    if ("speechSynthesis" in window) {
+    if ('speechSynthesis' in window) {
       try {
         window.speechSynthesis.cancel();
-        const utterance = new SpeechSynthesisUtterance("abhalse");
-        utterance.lang = "en-US";
-        utterance.rate = 0.92;
-
-        const voices = window.speechSynthesis.getVoices();
-        const englishVoice = voices.find(
-          (v) =>
-            v.lang &&
-            v.lang.toLowerCase().startsWith("en")
-        );
-        if (englishVoice) {
-          utterance.voice = englishVoice;
-        }
-
-        let started = false;
-        const fallbackTimer = setTimeout(() => {
-          if (!started) {
-            playFallbackCadence();
-          }
-        }, 350);
-
-        utterance.onstart = () => {
-          started = true;
-          clearTimeout(fallbackTimer);
-        };
-
-        utterance.onerror = () => {
-          clearTimeout(fallbackTimer);
-          playFallbackCadence();
-        };
-
-        window.speechSynthesis.speak(utterance);
+        const utter = new SpeechSynthesisUtterance('cool devs surf');
+        utter.lang = 'en-US';
+        utter.rate = 0.96;
+        window.speechSynthesis.speak(utter);
         return;
       } catch (err) {
-        playFallbackCadence();
-        return;
+        // Fall through to subtle Web Audio chime
       }
     }
 
-    playFallbackCadence();
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const actx = new AudioCtx();
+      const now = actx.currentTime;
+      [261.63, 329.63, 392.0].forEach((freq, i) => {
+        const osc = actx.createOscillator();
+        const gain = actx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + i * 0.11);
+        gain.gain.setValueAtTime(0.0001, now + i * 0.11);
+        gain.gain.exponentialRampToValueAtTime(0.04, now + i * 0.11 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.11 + 0.18);
+        osc.connect(gain);
+        gain.connect(actx.destination);
+        osc.start(now + i * 0.11);
+        osc.stop(now + i * 0.11 + 0.2);
+      });
+    } catch (err) {
+      // Ignore if audio context is blocked
+    }
   }
 
-  if (trigger) {
-    if ("speechSynthesis" in window && typeof window.speechSynthesis.onvoiceschanged !== "undefined") {
-      window.speechSynthesis.onvoiceschanged = () => {
-        window.speechSynthesis.getVoices();
-      };
-    }
-
-    trigger.addEventListener("click", pronounceWord);
-    trigger.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") {
+  if (ipaTrigger) {
+    ipaTrigger.addEventListener('click', speakTitle);
+    ipaTrigger.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
-        pronounceWord();
+        speakTitle();
       }
     });
   }
 
   // -------------------------------------------------------------------------
-  // 2. FIVE-CRACK WORD: each click adds cracks + a hit effect; the fifth
-  //    click triggers the kernel panic screen and every heavy layer.
+  // 2. UNIFIED ROLLING OCEAN WATER ENGINE
   // -------------------------------------------------------------------------
-  const word = document.getElementById("crackWord");
-  const overlay = document.getElementById("crackOverlay");
+  const canvas = document.getElementById('waterCanvas');
+  const ctx = canvas ? canvas.getContext('2d') : null;
+
+  let width = 0;
+  let height = 0;
+  let dpr = 1;
+
+  const waterState = {
+    phaseTime: 0,
+    scrollSpeed: 0.48,
+    amplitudeScale: 0.68,
+    baseYRatio: 0.565,
+    pointerX: null,
+    pointerY: null,
+    prevPointerX: null,
+    prevPointerY: null,
+    pointerVx: 0,
+    pointerEnergy: 0,
+    clickBoost: 0,
+    wakes: [],
+    droplets: []
+  };
+
+  const rings = [];
+
+  function addClickRing(x, y, maxRadius) {
+    rings.push({
+      x,
+      y,
+      r: 4,
+      maxR: maxRadius || 120,
+      alpha: 0.34
+    });
+  }
+
+  function addSurfaceWake(x, vx, strength) {
+    waterState.wakes.push({
+      x,
+      vx: vx * 0.32,
+      amp: Math.max(-22, Math.min(22, strength)),
+      sigma: 34 + Math.min(36, Math.abs(vx) * 0.03),
+      age: 0,
+      maxAge: 1.35
+    });
+    if (waterState.wakes.length > 26) {
+      waterState.wakes.shift();
+    }
+  }
+
+  function triggerWaterSplash(x, y, intensity, vx) {
+    const count = Math.min(18, Math.max(5, Math.round(intensity * 10)));
+    addClickRing(x, y, 28 + intensity * 38);
+    addSurfaceWake(x, vx || 0, intensity * 12);
+
+    for (let i = 0; i < count; i++) {
+      const spread = (Math.random() - 0.5) * 2.1;
+      const speed = (65 + Math.random() * 145) * Math.min(1.5, 0.65 + intensity * 0.55);
+      waterState.droplets.push({
+        x: x + (Math.random() - 0.5) * 14,
+        y: y - 2,
+        vx: Math.sin(spread) * speed + (vx || 0) * 0.14,
+        vy: -Math.cos(spread * 0.65) * speed - 35,
+        r: 1.1 + Math.random() * 1.45,
+        life: 0.42 + Math.random() * 0.32
+      });
+    }
+    if (waterState.droplets.length > 90) {
+      waterState.droplets.splice(0, waterState.droplets.length - 90);
+    }
+  }
+
+  function getWaveY(x, t, ampScale, baseRatio) {
+    const base = height * baseRatio;
+    const primary = Math.sin(x * 0.011 - t * 4.4) * 8.2 * ampScale;
+    const secondary = Math.sin(x * 0.025 - t * 7.2 + 1.3) * 3.5 * ampScale;
+    const chop = Math.cos(x * 0.052 - t * 10.4) * 1.45 * ampScale;
+
+    let interactiveOffset = 0;
+    if (waterState.pointerX !== null && waterState.pointerEnergy > 0.004) {
+      const dx = x - waterState.pointerX;
+      const sigma = 82;
+      const gauss = Math.exp(-(dx * dx) / (2 * sigma * sigma));
+      const dir = Math.sign(waterState.pointerVx || 1);
+      const dragWave =
+        Math.sin(dx * 0.065 - dir * 1.1) *
+        (6.2 + Math.min(8, Math.abs(waterState.pointerVx) * 0.008));
+      const dip = 4.5 * Math.exp(-(dx * dx) / (2 * 38 * 38));
+      interactiveOffset += (dragWave + dip) * waterState.pointerEnergy * gauss;
+    }
+
+    for (let i = 0; i < waterState.wakes.length; i++) {
+      const w = waterState.wakes[i];
+      const dx = x - w.x;
+      if (Math.abs(dx) > w.sigma * 3.2) continue;
+      const env = Math.exp(-(dx * dx) / (2 * w.sigma * w.sigma));
+      const fade = Math.max(0, 1 - w.age / w.maxAge);
+      const ripple = Math.cos(dx * 0.085 - w.age * 11 * Math.sign(w.vx || 1));
+      interactiveOffset += w.amp * fade * fade * env * ripple;
+    }
+
+    return base + primary + secondary + chop + interactiveOffset;
+  }
+
+  function getWaveSlope(x, t, ampScale, baseRatio) {
+    const dx = 4;
+    return (
+      (getWaveY(x + dx, t, ampScale, baseRatio) -
+        getWaveY(x - dx, t, ampScale, baseRatio)) /
+      (dx * 2)
+    );
+  }
+
+  function renderUnifiedOcean(t, ampScale, baseRatio) {
+    if (!ctx) return;
+
+    // 1. Distant background swell line
+    ctx.beginPath();
+    for (let x = 0; x <= width; x += 8) {
+      const y =
+        height * (baseRatio - 0.028) +
+        Math.sin(x * 0.007 - t * 2.2 + 1.1) * (6 * ampScale);
+      if (x === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.lineWidth = 1.1;
+    ctx.strokeStyle = `rgba(10, 10, 10, ${(0.13 + ampScale * 0.07).toFixed(3)})`;
+    ctx.stroke();
+
+    // 2. Primary surfable wave line
+    ctx.beginPath();
+    for (let x = 0; x <= width; x += 4) {
+      const y = getWaveY(x, t, ampScale, baseRatio);
+      if (x === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = '#0a0a0a';
+    ctx.stroke();
+
+    // 3. Subtle subsurface ocean depth fill
+    ctx.lineTo(width, height);
+    ctx.lineTo(0, height);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(10, 10, 10, 0.035)';
+    ctx.fill();
+
+    // 4. Parallel rolling internal wave lines below the surface
+    for (let layer = 1; layer <= 2; layer++) {
+      ctx.beginPath();
+      for (let x = 0; x <= width; x += 10) {
+        const y =
+          getWaveY(
+            x + layer * 45,
+            t * (1 + layer * 0.15),
+            ampScale * 0.85,
+            baseRatio
+          ) +
+          layer * 26;
+        if (x === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = `rgba(10, 10, 10, ${(0.18 - layer * 0.05).toFixed(3)})`;
+      ctx.stroke();
+    }
+
+    // 5. Drifting crest foam dashes
+    const foamSpacing = 185;
+    const driftOffset = (t * 96) % foamSpacing;
+    ctx.lineWidth = 1.25;
+    ctx.strokeStyle = `rgba(10, 10, 10, ${(0.18 + ampScale * 0.14).toFixed(3)})`;
+    for (let fx = -foamSpacing; fx < width + foamSpacing; fx += foamSpacing) {
+      const xStart = fx + (foamSpacing - driftOffset);
+      const xEnd = xStart + 20;
+      const yStart = getWaveY(xStart, t, ampScale, baseRatio) + 6;
+      const yEnd = getWaveY(xEnd, t, ampScale, baseRatio) + 6;
+      ctx.beginPath();
+      ctx.moveTo(xStart, yStart);
+      ctx.lineTo(xEnd, yEnd);
+      ctx.stroke();
+    }
+
+    // 6. Hover buoyancy sparkles & tactile wake trail
+    if (waterState.pointerX !== null && waterState.pointerEnergy > 0.05) {
+      const px = waterState.pointerX;
+      const e = waterState.pointerEnergy;
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = `rgba(10, 10, 10, ${(0.45 * e).toFixed(3)})`;
+      ctx.beginPath();
+      for (let ox = -44; ox <= 44; ox += 4) {
+        const sx = px + ox;
+        const sy = getWaveY(sx, t, ampScale, baseRatio) - 3.5;
+        if (ox === -44) ctx.moveTo(sx, sy);
+        else ctx.lineTo(sx, sy);
+      }
+      ctx.stroke();
+
+      ctx.fillStyle = `rgba(10, 10, 10, ${(0.55 * e).toFixed(3)})`;
+      for (let k = -2; k <= 2; k++) {
+        const gx = px + k * 19 + Math.sin(t * 9 + k) * 4;
+        const gy = getWaveY(gx, t, ampScale, baseRatio) - 6 - Math.abs(k) * 0.8;
+        ctx.beginPath();
+        ctx.arc(gx, gy, 1.15, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // 7. Monochrome splash droplets
+    for (let i = 0; i < waterState.droplets.length; i++) {
+      const d = waterState.droplets[i];
+      ctx.beginPath();
+      ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(10, 10, 10, ${Math.min(1, d.life * 2.1).toFixed(3)})`;
+      ctx.fill();
+    }
+  }
+
+  function resizeCanvas() {
+    if (!canvas) return;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = window.innerWidth;
+    height = window.innerHeight;
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  let lastPointerTime = performance.now();
+  let lastWakeSpawnTime = 0;
+
+  window.addEventListener('pointermove', (e) => {
+    const now = performance.now();
+    const dt = Math.max(0.008, (now - lastPointerTime) / 1000);
+    lastPointerTime = now;
+
+    const prevX = waterState.pointerX !== null ? waterState.pointerX : e.clientX;
+    const prevY = waterState.pointerY !== null ? waterState.pointerY : e.clientY;
+    const vx = (e.clientX - prevX) / dt;
+
+    waterState.prevPointerX = prevX;
+    waterState.prevPointerY = prevY;
+    waterState.pointerX = e.clientX;
+    waterState.pointerY = e.clientY;
+    waterState.pointerVx = waterState.pointerVx * 0.45 + vx * 0.55;
+
+    const surfaceY = getWaveY(
+      e.clientX,
+      waterState.phaseTime,
+      waterState.amplitudeScale,
+      waterState.baseYRatio
+    );
+    const prevSurfaceY = getWaveY(
+      prevX,
+      waterState.phaseTime,
+      waterState.amplitudeScale,
+      waterState.baseYRatio
+    );
+
+    const crossedSurface =
+      (prevY < prevSurfaceY && e.clientY >= surfaceY) ||
+      (prevY > prevSurfaceY && e.clientY <= surfaceY);
+
+    if (crossedSurface) {
+      const speedMag = Math.min(1.6, 0.55 + Math.hypot(vx, (e.clientY - prevY) / dt) / 900);
+      triggerWaterSplash(e.clientX, surfaceY, speedMag, vx);
+      waterState.pointerEnergy = 1.0;
+    }
+
+    const dist = Math.abs(e.clientY - surfaceY);
+    if (dist < 155) {
+      const proximity = 1 - dist / 155;
+      waterState.pointerEnergy = Math.max(
+        waterState.pointerEnergy,
+        proximity * 1.15
+      );
+
+      if (Math.abs(vx) > 90 && now - lastWakeSpawnTime > 42) {
+        lastWakeSpawnTime = now;
+        addSurfaceWake(
+          e.clientX,
+          vx,
+          Math.sign(vx) * Math.min(11, Math.abs(vx) * 0.0085) * proximity
+        );
+      }
+    }
+  });
+
+  window.addEventListener('pointerdown', (e) => {
+    if (
+      e.target &&
+      e.target.closest &&
+      e.target.closest('a, button, #crackWord, #ipaTrigger')
+    ) {
+      return;
+    }
+
+    const surfaceY = getWaveY(
+      e.clientX,
+      waterState.phaseTime,
+      waterState.amplitudeScale,
+      waterState.baseYRatio
+    );
+    if (e.clientY >= surfaceY - 45) {
+      waterState.pointerX = e.clientX;
+      waterState.pointerY = e.clientY;
+      waterState.pointerEnergy = 1.15;
+      triggerWaterSplash(e.clientX, surfaceY, 1.15, 0);
+    }
+  });
+
+  // -------------------------------------------------------------------------
+  // 3. FIVE-CLICK CRACKING TITLE -> KERNEL PANIC + HEAVY LAYERS
+  // -------------------------------------------------------------------------
+  const word = document.getElementById('crackWord');
+  const overlay = document.getElementById('crackOverlay');
+
   if (word) {
     const MAX_CRACKS = 5;
     const VIEW_W = 700;
@@ -595,35 +819,35 @@
 
     function makeSvgNode(name) {
       if (document.createElementNS) {
-        return document.createElementNS("http://www.w3.org/2000/svg", name);
+        return document.createElementNS('http://www.w3.org/2000/svg', name);
       }
       return document.createElement(name);
     }
 
     function pathData(points) {
-      let d = "";
+      let d = '';
       for (let i = 0; i < points.length; i++) {
-        d += (i === 0 ? "M" : " L") +
-          points[i][0].toFixed(1) + " " + points[i][1].toFixed(1);
+        d += (i === 0 ? 'M' : ' L') +
+          points[i][0].toFixed(1) + ' ' + points[i][1].toFixed(1);
       }
       return d;
     }
 
     function appendBranch(points, level) {
       if (!overlay) return;
-      const group = makeSvgNode("g");
-      group.setAttribute("class", "crack-branch crack-level-" + level);
+      const group = makeSvgNode('g');
+      group.setAttribute('class', 'crack-branch crack-level-' + level);
 
-      const base = makeSvgNode("path");
-      base.setAttribute("class", "crack-base");
-      base.setAttribute("d", pathData(points));
-      base.setAttribute("stroke-width", String(1.6 + level * 0.28));
+      const base = makeSvgNode('path');
+      base.setAttribute('class', 'crack-base');
+      base.setAttribute('d', pathData(points));
+      base.setAttribute('stroke-width', String(1.6 + level * 0.28));
 
-      const shine = makeSvgNode("path");
-      shine.setAttribute("class", "crack-shine");
+      const shine = makeSvgNode('path');
+      shine.setAttribute('class', 'crack-shine');
       const shifted = points.map((pt) => [pt[0] - 1.4, pt[1] - 1.1]);
-      shine.setAttribute("d", pathData(shifted));
-      shine.setAttribute("stroke-width", String(0.8 + level * 0.12));
+      shine.setAttribute('d', pathData(shifted));
+      shine.setAttribute('stroke-width', String(0.8 + level * 0.12));
 
       group.appendChild(base);
       group.appendChild(shine);
@@ -632,7 +856,7 @@
 
     function addCracks(originX, originY, level) {
       if (!overlay) return;
-      const branches = 3 + level; // 4..8 main branches over five clicks
+      const branches = 3 + level;
       const seed = level * 13.7 + originX * 0.011 + originY * 0.017;
 
       for (let b = 0; b < branches; b++) {
@@ -663,7 +887,6 @@
         appendBranch(pts, level);
       }
 
-      // Dense central shard star sprouts from the third hit onward.
       if (level >= 3) {
         const rays = 6 + level;
         for (let r = 0; r < rays; r++) {
@@ -679,11 +902,11 @@
     }
 
     function addBurst(px, py) {
-      const burst = document.createElement("span");
-      burst.className = "crack-burst";
-      burst.style.left = px + "px";
-      burst.style.top = py + "px";
-      burst.setAttribute("aria-hidden", "true");
+      const burst = document.createElement('span');
+      burst.className = 'crack-burst';
+      burst.style.left = px + 'px';
+      burst.style.top = py + 'px';
+      burst.setAttribute('aria-hidden', 'true');
       word.appendChild(burst);
       setTimeout(() => {
         if (burst.parentNode) burst.parentNode.removeChild(burst);
@@ -701,8 +924,8 @@
         ? overlay.getBoundingClientRect()
         : wordRect;
 
-      const isKeyboard = !e || e.type === "keydown" ||
-        typeof e.clientX !== "number" || typeof e.clientY !== "number" ||
+      const isKeyboard = !e || e.type === 'keydown' ||
+        typeof e.clientX !== 'number' || typeof e.clientY !== 'number' ||
         (e.clientX === 0 && e.clientY === 0);
       const cx = isKeyboard
         ? wordRect.left + wordRect.width / 2
@@ -723,19 +946,26 @@
       const oy = Math.max(24, Math.min(VIEW_H - 24, uy));
 
       word.dataset.cracks = String(cracks);
-      word.classList.remove("crack-hit");
+      word.classList.remove('crack-hit');
       void word.offsetWidth;
-      word.classList.add("crack-hit");
-      word.setAttribute("aria-label",
-        "abhalse — crack " + cracks + " of " + MAX_CRACKS);
+      word.classList.add('crack-hit');
+      word.setAttribute('aria-label',
+        'cool.devs.surf — crack ' + cracks + ' of ' + MAX_CRACKS);
 
       addCracks(ox, oy, cracks);
       addBurst(px, py);
 
+      // The original cool.devs.surf click response: ripples + livelier swell.
+      const ringX = isKeyboard ? wordRect.left + wordRect.width * 0.5 : cx;
+      const ringY = isKeyboard ? wordRect.top + wordRect.height * 0.58 : cy;
+      waterState.clickBoost = Math.min(0.65, waterState.clickBoost + 0.16 * cracks);
+      addClickRing(ringX, ringY, 42 + cracks * 24);
+
       if (cracks === MAX_CRACKS) {
-        word.classList.add("shattered");
-        const start = window.__abhalseStart;
-        if (typeof start === "function") {
+        word.classList.add('shattered');
+        addClickRing(ringX, ringY, Math.max(width, height) * 0.55);
+        const start = window.__coolSurfStart;
+        if (typeof start === 'function') {
           try {
             start();
           } catch (err) {
@@ -745,14 +975,93 @@
       }
     }
 
-    word.addEventListener("click", handleCrack);
-    word.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") {
+    word.addEventListener('click', handleCrack);
+    word.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
         handleCrack(e);
       }
     });
   }
+
+  // -------------------------------------------------------------------------
+  // 4. LANDING OCEAN RENDER & SIMULATION LOOP
+  // -------------------------------------------------------------------------
+  let lastFrameTime = performance.now();
+
+  function updateAndRender(now) {
+    const dt = Math.min((now - lastFrameTime) / 1000, 0.05);
+    lastFrameTime = now;
+
+    if (!ctx) return;
+    ctx.clearRect(0, 0, width, height);
+
+    const targetSpeed = 0.48 + waterState.clickBoost * 0.75;
+    const targetAmp = 0.68 + waterState.clickBoost * 0.55;
+    const targetRatio = 0.565;
+
+    waterState.scrollSpeed += (targetSpeed - waterState.scrollSpeed) * Math.min(1, dt * 6);
+    waterState.amplitudeScale += (targetAmp - waterState.amplitudeScale) * Math.min(1, dt * 6);
+    waterState.baseYRatio += (targetRatio - waterState.baseYRatio) * Math.min(1, dt * 6);
+
+    waterState.phaseTime += dt * waterState.scrollSpeed;
+    waterState.pointerEnergy *= Math.pow(0.06, dt);
+    waterState.pointerVx *= Math.pow(0.02, dt);
+    waterState.clickBoost *= Math.pow(0.18, dt);
+
+    for (let i = waterState.wakes.length - 1; i >= 0; i--) {
+      const w = waterState.wakes[i];
+      w.age += dt;
+      w.x += w.vx * dt;
+      w.sigma += 14 * dt;
+      if (w.age >= w.maxAge) {
+        waterState.wakes.splice(i, 1);
+      }
+    }
+
+    for (let i = waterState.droplets.length - 1; i >= 0; i--) {
+      const d = waterState.droplets[i];
+      d.x += d.vx * dt;
+      d.y += d.vy * dt;
+      d.vy += 520 * dt;
+      d.life -= dt;
+      const surfaceAtD = getWaveY(
+        d.x,
+        waterState.phaseTime,
+        waterState.amplitudeScale,
+        waterState.baseYRatio
+      );
+      if (d.life <= 0 || (d.vy > 0 && d.y >= surfaceAtD)) {
+        waterState.droplets.splice(i, 1);
+      }
+    }
+
+    renderUnifiedOcean(
+      waterState.phaseTime,
+      waterState.amplitudeScale,
+      waterState.baseYRatio
+    );
+
+    for (let i = rings.length - 1; i >= 0; i--) {
+      const ring = rings[i];
+      ring.r += (ring.maxR - ring.r) * 0.08 + 1.5;
+      ring.alpha *= 0.945;
+
+      ctx.beginPath();
+      ctx.arc(ring.x, ring.y, ring.r, 0, Math.PI * 2);
+      ctx.lineWidth = 1.25;
+      ctx.strokeStyle = `rgba(17, 17, 17, ${ring.alpha.toFixed(3)})`;
+      ctx.stroke();
+
+      if (ring.alpha < 0.012 || ring.r >= ring.maxR) {
+        rings.splice(i, 1);
+      }
+    }
+
+    requestAnimationFrame(updateAndRender);
+  }
+
+  requestAnimationFrame(updateAndRender);
 })();
 </script>
   <script>
@@ -4123,7 +4432,7 @@
     }
   }
 
-  // Triggered by the fifth crack on the giant abhalse word. The Sad Mac
+  // Triggered by the fifth crack on the giant cool.devs.surf word. The Sad Mac
   // screen (inlined from kernelpanic.html) becomes the permanent foreground
   // until the page is reloaded, while every compute-heavy layer starts behind
   // it after the usual kernel/LLM grace window.
@@ -4133,7 +4442,7 @@
     const panic = document.getElementById('kernelpanic');
     if (panic) panic.hidden = false;
     document.documentElement.classList.add('kernel-panicking');
-    try { document.title = 'abhalse'; } catch (_) {}
+    try { document.title = 'Sad Mac'; } catch (_) {}
   }
 
   function startIgnition() {
@@ -4179,8 +4488,8 @@
     return true;
   }
 
-  // The abhalse.html-style card arms this on the fifth click of the word.
-  window.__abhalseStart = startIgnition;
+  // The cool_devs_surf.html-style card arms this on the fifth click of the word.
+  window.__coolSurfStart = startIgnition;
 
   // ---------------------------------------------------------------------------
   // CPU + memory: saturate every logical core with spinning Web Workers.
@@ -4573,7 +4882,7 @@
     const nodes = [];
     for (let i = 0; i < 1500; i++) {
       const span = document.createElement('span');
-      span.textContent = 'abhalse abhalse '.repeat(4);
+      span.textContent = 'cool devs surf '.repeat(4);
       span.style.display = 'inline-block';
       box.appendChild(span);
       nodes.push(span);
