@@ -7,7 +7,7 @@
   <style>
     /* ==========================================================================
        LAZY.DEVS.SURF — MINIMALIST TYPOGRAPHY & INTERACTIVE OCEAN
-       Zero external fonts, zero external assets, full-bleed #ffffff canvas
+       Zero external dependencies, zero external assets, full-bleed #ffffff canvas
        ========================================================================== */
     * {
       box-sizing: border-box;
@@ -37,11 +37,11 @@
       height: 100%;
       display: block;
       z-index: 1;
-      pointer-events: none;
+      outline: none;
+      cursor: default;
     }
 
     body.game-active #waterCanvas {
-      pointer-events: auto;
       cursor: pointer;
     }
 
@@ -57,23 +57,21 @@
       align-items: center;
       justify-content: center;
       text-align: center;
+      pointer-events: none;
       transition: opacity 0.42s ease, transform 0.42s ease;
     }
 
     body.game-active .stage {
       opacity: 0;
       transform: translateY(-10px);
-      pointer-events: none;
     }
 
-    /* Ghosted Background Watermark (five-click crack trigger) */
+    /* Ghosted Background Watermark */
     .watermark {
       position: absolute;
       top: 52%;
-      left: 0;
-      right: 0;
-      width: max-content;
-      margin: 0 auto;
+      left: 50%;
+      transform: translate(-50%, -50%);
       font-family: "Trebuchet MS", "Segoe UI", Arial, sans-serif;
       font-size: clamp(2.4rem, 8.6vw, 7rem);
       font-weight: 700;
@@ -93,6 +91,7 @@
       align-items: center;
       margin-bottom: clamp(8px, 1.4vh, 16px);
       cursor: pointer;
+      pointer-events: auto;
       padding: 4px 10px;
       border-radius: 6px;
       transition: opacity 0.15s ease;
@@ -124,11 +123,10 @@
       transition: color 0.15s ease;
     }
 
-    /* Massive Centered Display Title (non-interactive) */
+    /* Massive Centered Display Title */
     .word {
       position: relative;
       z-index: 2;
-      pointer-events: none;
       font-family: "Trebuchet MS", "Segoe UI", Helvetica, Arial, sans-serif;
       font-size: clamp(3rem, 9.2vw, 7.2rem);
       font-weight: 700;
@@ -142,16 +140,16 @@
       color: #0a0a0a;
     }
 
-    /* Interactive 'surf' trigger — five clicks launches the hidden surf game */
+    /* Interactive 'surf' Easter Egg Trigger */
     #surfTrigger {
       display: inline-block;
       cursor: pointer;
-      position: relative;
       pointer-events: auto;
+      position: relative;
       transition: transform 0.14s ease, color 0.18s ease;
     }
 
-    .word:hover #surfTrigger {
+    #surfTrigger:hover {
       color: #000000;
     }
 
@@ -167,7 +165,6 @@
       flex-direction: column;
       align-items: center;
       gap: clamp(5px, 0.9vh, 9px);
-      pointer-events: none;
     }
 
     .note-line {
@@ -179,6 +176,7 @@
 
     .links-line {
       margin-top: clamp(4px, 0.8vh, 8px);
+      pointer-events: auto;
       font-family: "Courier Prime", "Courier New", Courier, monospace;
       font-size: clamp(0.82rem, 1.35vw, 1.02rem);
       font-weight: 400;
@@ -190,7 +188,6 @@
       color: #555555;
       text-decoration: none;
       transition: color 0.15s ease;
-      pointer-events: auto;
     }
 
     .links-line a:hover {
@@ -268,6 +265,13 @@
        CRACK INTERACTION ON THE HUGE WATERMARK — FIVE CLICKS -> SAD MAC
        ========================================================================== */
     .watermark {
+      position: absolute;
+      top: 52%;
+      left: 0;
+      right: 0;
+      width: max-content;
+      margin: 0 auto;
+      transform: none;
       z-index: auto;
       display: inline-block;
       cursor: pointer;
@@ -278,6 +282,16 @@
       transform-origin: 50% 50%;
       outline: none;
       transition: color 0.18s ease, text-shadow 0.18s ease;
+    }
+
+    /* The faded landing stage must never intercept gameplay clicks. */
+    body.game-active .stage,
+    body.game-active .stage .ipa-group,
+    body.game-active .stage #surfTrigger,
+    body.game-active .stage .links-line,
+    body.game-active .stage .links-line a,
+    body.game-active .stage .watermark {
+      pointer-events: none;
     }
 
     .watermark:hover {
@@ -452,8 +466,8 @@
   </style>
 </head>
 <body>
-  <!-- Full-Bleed Canvas for Interactive Waterline -->
-  <canvas id="waterCanvas" aria-hidden="true"></canvas>
+  <!-- Full-Bleed Canvas for Interactive Waterline & Hidden Surf Game -->
+  <canvas id="waterCanvas" tabindex="0" aria-hidden="true"></canvas>
 
   <!-- Centered Minimalist Typography Stage -->
   <main class="stage" id="landingStage">
@@ -479,10 +493,10 @@
     <!-- Top Stress Dot & Clickable Monospace IPA -->
     <div class="ipa-group" id="ipaTrigger" role="button" tabindex="0" aria-label="Pronounce lazy.devs.surf">
       <span class="stress-dot" aria-hidden="true"></span>
-      <div class="ipa">/[ˈleɪzi dɛvz sɜːrf]/</div>
+      <div class="ipa">/ˈleɪzi dɛvz sɜːrf/</div>
     </div>
 
-    <!-- Massive Centered Display Title (non-interactive) -->
+    <!-- Display Title with 5-Click 'surf' Trigger -->
     <h1 class="word">
       lazy<span class="dot">.</span>devs<span class="dot">.</span><span id="surfTrigger" role="button" tabindex="0" aria-label="surf">surf</span>
     </h1>
@@ -534,18 +548,30 @@
       const scoreValEl = document.getElementById("scoreVal");
       const hiScoreValEl = document.getElementById("hiScoreVal");
 
-      let width = 0;
-      let height = 0;
-      let dpr = 1;
+      let width = window.innerWidth || 800;
+      let height = window.innerHeight || 600;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      function resizeCanvas() {
+        width = window.innerWidth || document.documentElement.clientWidth || 800;
+        height = window.innerHeight || document.documentElement.clientHeight || 600;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      window.addEventListener("resize", resizeCanvas);
+      resizeCanvas();
 
       /* ======================================================================
-         1. CLICKABLE IPA PRONUNCIATION (SPEECH + SYNTH FALLBACK)
+         1. CLICKABLE IPA PRONUNCIATION (WEB SPEECH + WEB AUDIO FALLBACK)
          ====================================================================== */
       function speakTitle() {
         ipaTrigger.classList.add("speaking");
         setTimeout(() => ipaTrigger.classList.remove("speaking"), 550);
 
-        if ("speechSynthesis" in window) {
+        if (typeof window !== "undefined" && "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined") {
           try {
             window.speechSynthesis.cancel();
             const utter = new SpeechSynthesisUtterance("lazy devs surf");
@@ -554,12 +580,13 @@
             window.speechSynthesis.speak(utter);
             return;
           } catch (err) {
-            // Fall through to subtle Web Audio chime
+            // Fall through to Web Audio chime
           }
         }
 
         try {
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
           const actx = new AudioCtx();
           const now = actx.currentTime;
           [261.63, 329.63, 392.0].forEach((freq, i) => {
@@ -589,12 +616,12 @@
       });
 
       /* ======================================================================
-         2. UNIFIED ROLLING OCEAN WATER ENGINE (SHARED BY LANDING & GAME)
+         2. UNIFIED ROLLING OCEAN ENGINE (SHARED BY LANDING & SURF GAME)
          ====================================================================== */
       const waterState = {
         phaseTime: 0,
-        scrollSpeed: 0.48,
-        amplitudeScale: 0.68,
+        scrollSpeed: 0.52,
+        amplitudeScale: 0.72,
         baseYRatio: 0.565,
         pointerX: null,
         pointerY: null,
@@ -609,341 +636,238 @@
 
       const rings = [];
 
+      const game = {
+        active: false,
+        gameOver: false,
+        score: 0,
+        speed: 330,
+        time: 0,
+        spawnTimer: 1.1,
+        obstacles: [],
+        spray: [],
+        ambientBirds: [],
+        coralReefs: [],
+        shark: null,
+        attackBird: null,
+        player: {
+          x: 0,
+          y: 0,
+          vy: 0,
+          grounded: true,
+          coyoteTimer: 0,
+          jumpsUsed: 0,
+          ducking: false,
+          angle: 0,
+          squash: 1
+        }
+      };
+
       function addClickRing(x, y, maxRadius) {
         rings.push({
           x,
           y,
-          r: 4,
-          maxR: maxRadius || 120,
-          alpha: 0.34
+          radius: 4,
+          maxRadius: maxRadius || 96,
+          alpha: 0.5
         });
       }
 
-      function addSurfaceWake(x, vx, strength) {
-        waterState.wakes.push({
-          x,
-          vx: vx * 0.32,
-          amp: Math.max(-22, Math.min(22, strength)),
-          sigma: 34 + Math.min(36, Math.abs(vx) * 0.03),
-          age: 0,
-          maxAge: 1.35
-        });
-        if (waterState.wakes.length > 26) {
-          waterState.wakes.shift();
-        }
-      }
-
-      function triggerWaterSplash(x, y, intensity, vx) {
-        const count = Math.min(18, Math.max(5, Math.round(intensity * 10)));
-        addClickRing(x, y, 28 + intensity * 38);
-        addSurfaceWake(x, vx || 0, intensity * 12);
-
+      function spawnSurfaceSplash(x, y, intensity) {
+        const count = Math.min(18, Math.max(5, Math.round(intensity * 9)));
         for (let i = 0; i < count; i++) {
-          const spread = (Math.random() - 0.5) * 2.1;
-          const speed = (65 + Math.random() * 145) * Math.min(1.5, 0.65 + intensity * 0.55);
+          const spread = (Math.random() - 0.5) * 2.2;
+          const speed = (65 + Math.random() * 145) * Math.min(1.5, Math.max(0.65, intensity));
           waterState.droplets.push({
             x: x + (Math.random() - 0.5) * 14,
-            y: y - 2,
-            vx: Math.sin(spread) * speed + (vx || 0) * 0.14,
-            vy: -Math.cos(spread * 0.65) * speed - 35,
-            r: 1.1 + Math.random() * 1.45,
-            life: 0.42 + Math.random() * 0.32
+            y: y - 1,
+            vx: Math.sin(spread) * speed * 0.85,
+            vy: -Math.abs(Math.cos(spread)) * speed - 35,
+            r: 1.2 + Math.random() * 1.7,
+            life: 0.45 + Math.random() * 0.25,
+            maxLife: 0.7
           });
         }
-        if (waterState.droplets.length > 90) {
-          waterState.droplets.splice(0, waterState.droplets.length - 90);
-        }
+
+        waterState.wakes.push({
+          x,
+          amp: Math.min(12, 4.5 * intensity),
+          vx: 115,
+          life: 1.1,
+          maxLife: 1.1
+        });
+        waterState.wakes.push({
+          x,
+          amp: Math.min(12, 4.5 * intensity),
+          vx: -115,
+          life: 1.1,
+          maxLife: 1.1
+        });
       }
 
-      function getWaveY(x, t, ampScale, baseRatio) {
-        const base = height * baseRatio;
-        const primary = Math.sin(x * 0.011 - t * 4.4) * 8.2 * ampScale;
-        const secondary = Math.sin(x * 0.025 - t * 7.2 + 1.3) * 3.5 * ampScale;
-        const chop = Math.cos(x * 0.052 - t * 10.4) * 1.45 * ampScale;
+      function getWaveY(x, phaseTime, amplitudeScale, baseYRatio) {
+        const baseY = height * baseYRatio;
+        const t = phaseTime;
+        const amp = amplitudeScale;
 
-        let interactiveOffset = 0;
-        if (!game.active) {
-          if (waterState.pointerX !== null && waterState.pointerEnergy > 0.004) {
-            const dx = x - waterState.pointerX;
-            const sigma = 82;
-            const gauss = Math.exp(-(dx * dx) / (2 * sigma * sigma));
-            const dir = Math.sign(waterState.pointerVx || 1);
-            const dragWave =
-              Math.sin(dx * 0.065 - dir * 1.1) *
-              (6.2 + Math.min(8, Math.abs(waterState.pointerVx) * 0.008));
-            const dip = 4.5 * Math.exp(-(dx * dx) / (2 * 38 * 38));
-            interactiveOffset += (dragWave + dip) * waterState.pointerEnergy * gauss;
-          }
+        let y =
+          baseY +
+          Math.sin(x * 0.0085 + t * 2.65) * (17 * amp) +
+          Math.sin(x * 0.021 - t * 3.7) * (7.5 * amp) +
+          Math.sin(x * 0.044 + t * 5.2) * (2.6 * amp);
 
-          for (let i = 0; i < waterState.wakes.length; i++) {
-            const w = waterState.wakes[i];
-            const dx = x - w.x;
-            if (Math.abs(dx) > w.sigma * 3.2) continue;
-            const env = Math.exp(-(dx * dx) / (2 * w.sigma * w.sigma));
-            const fade = Math.max(0, 1 - w.age / w.maxAge);
-            const ripple = Math.cos(dx * 0.085 - w.age * 11 * Math.sign(w.vx || 1));
-            interactiveOffset += w.amp * fade * fade * env * ripple;
+        if (!game.active && waterState.pointerX !== null && waterState.pointerEnergy > 0.005) {
+          const dx = x - waterState.pointerX;
+          const absDx = Math.abs(dx);
+          if (absDx < 220) {
+            const bell = Math.exp(-(dx * dx) / 7200);
+            const bowWave = Math.sin(dx * 0.055 - Math.sign(waterState.pointerVx || 1) * t * 7.5) * 4.5;
+            y -= (11.5 - bowWave * 0.45) * bell * waterState.pointerEnergy;
           }
         }
 
-        return base + primary + secondary + chop + interactiveOffset;
+        for (let i = 0; i < waterState.wakes.length; i++) {
+          const w = waterState.wakes[i];
+          const dx = x - w.x;
+          if (Math.abs(dx) < 160) {
+            const env = Math.exp(-(dx * dx) / 2800) * (w.life / w.maxLife);
+            y += Math.sin(dx * 0.095) * w.amp * env;
+          }
+        }
+
+        return y;
       }
 
-      function getWaveSlope(x, t, ampScale, baseRatio) {
-        const dx = 4;
-        return (
-          (getWaveY(x + dx, t, ampScale, baseRatio) -
-            getWaveY(x - dx, t, ampScale, baseRatio)) /
-          (dx * 2)
+      function getWaveSlope(x, phaseTime, amplitudeScale, baseYRatio) {
+        const delta = 5;
+        const y1 = getWaveY(x - delta, phaseTime, amplitudeScale, baseYRatio);
+        const y2 = getWaveY(x + delta, phaseTime, amplitudeScale, baseYRatio);
+        return (y2 - y1) / (delta * 2);
+      }
+
+      /* ======================================================================
+         3. PRE-GAME POINTER & CLICK INTERACTIVITY
+         ====================================================================== */
+      function handlePreGamePointerMove(clientX, clientY) {
+        if (game.active) return;
+        const currentSurfaceY = getWaveY(
+          clientX,
+          waterState.phaseTime,
+          waterState.amplitudeScale,
+          waterState.baseYRatio
         );
+
+        if (waterState.prevPointerX !== null && waterState.prevPointerY !== null) {
+          const dx = clientX - waterState.prevPointerX;
+          const dy = clientY - waterState.prevPointerY;
+          const speed = Math.hypot(dx, dy);
+          waterState.pointerVx = dx;
+
+          const prevAbove = waterState.prevPointerY < currentSurfaceY;
+          const currAbove = clientY < currentSurfaceY;
+          if (prevAbove !== currAbove && speed > 2) {
+            const intensity = Math.min(1.6, 0.65 + speed * 0.025);
+            spawnSurfaceSplash(clientX, currentSurfaceY, intensity);
+            addClickRing(clientX, currentSurfaceY, 64 + intensity * 26);
+          } else if (Math.abs(clientY - currentSurfaceY) < 42 && speed > 5) {
+            waterState.wakes.push({
+              x: clientX,
+              amp: Math.min(7.5, speed * 0.16),
+              vx: dx >= 0 ? 75 : -75,
+              life: 0.72,
+              maxLife: 0.72
+            });
+          }
+        }
+
+        waterState.prevPointerX = clientX;
+        waterState.prevPointerY = clientY;
+        waterState.pointerX = clientX;
+        waterState.pointerY = clientY;
+        waterState.pointerEnergy = 1;
       }
-
-      function renderUnifiedOcean(t, ampScale, baseRatio) {
-        // 1. Distant background swell line
-        ctx.beginPath();
-        for (let x = 0; x <= width; x += 8) {
-          const y =
-            height * (baseRatio - 0.028) +
-            Math.sin(x * 0.007 - t * 2.2 + 1.1) * (6 * ampScale);
-          if (x === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
-        ctx.lineWidth = 1.1;
-        ctx.strokeStyle = `rgba(10, 10, 10, ${(0.13 + ampScale * 0.07).toFixed(3)})`;
-        ctx.stroke();
-
-        // 2. Primary surfable wave line
-        ctx.beginPath();
-        for (let x = 0; x <= width; x += 4) {
-          const y = getWaveY(x, t, ampScale, baseRatio);
-          if (x === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
-        ctx.lineWidth = 2.2;
-        ctx.strokeStyle = "#0a0a0a";
-        ctx.stroke();
-
-        // 3. Subtle subsurface ocean depth fill
-        ctx.lineTo(width, height);
-        ctx.lineTo(0, height);
-        ctx.closePath();
-        ctx.fillStyle = "rgba(10, 10, 10, 0.035)";
-        ctx.fill();
-
-        // 4. Parallel rolling internal wave lines below the surface
-        for (let layer = 1; layer <= 2; layer++) {
-          ctx.beginPath();
-          for (let x = 0; x <= width; x += 10) {
-            const y =
-              getWaveY(
-                x + layer * 45,
-                t * (1 + layer * 0.15),
-                ampScale * 0.85,
-                baseRatio
-              ) +
-              layer * 26;
-            if (x === 0) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
-          }
-          ctx.lineWidth = 1;
-          ctx.strokeStyle = `rgba(10, 10, 10, ${(0.18 - layer * 0.05).toFixed(3)})`;
-          ctx.stroke();
-        }
-
-        // 5. Drifting crest foam dashes
-        const foamSpacing = 185;
-        const driftOffset = (t * 96) % foamSpacing;
-        ctx.lineWidth = 1.25;
-        ctx.strokeStyle = `rgba(10, 10, 10, ${(0.18 + ampScale * 0.14).toFixed(3)})`;
-        for (let fx = -foamSpacing; fx < width + foamSpacing; fx += foamSpacing) {
-          const xStart = fx + (foamSpacing - driftOffset);
-          const xEnd = xStart + 20;
-          const yStart = getWaveY(xStart, t, ampScale, baseRatio) + 6;
-          const yEnd = getWaveY(xEnd, t, ampScale, baseRatio) + 6;
-          ctx.beginPath();
-          ctx.moveTo(xStart, yStart);
-          ctx.lineTo(xEnd, yEnd);
-          ctx.stroke();
-        }
-
-        // 6. Landing-page hover buoyancy sparkles & tactile wake trail
-        if (!game.active && waterState.pointerX !== null && waterState.pointerEnergy > 0.05) {
-          const px = waterState.pointerX;
-          const e = waterState.pointerEnergy;
-          ctx.save();
-          ctx.lineCap = "round";
-          ctx.lineWidth = 1.5;
-          ctx.strokeStyle = `rgba(10, 10, 10, ${(0.45 * e).toFixed(3)})`;
-          ctx.beginPath();
-          for (let ox = -44; ox <= 44; ox += 4) {
-            const sx = px + ox;
-            const sy = getWaveY(sx, t, ampScale, baseRatio) - 3.5;
-            if (ox === -44) ctx.moveTo(sx, sy);
-            else ctx.lineTo(sx, sy);
-          }
-          ctx.stroke();
-
-          ctx.fillStyle = `rgba(10, 10, 10, ${(0.55 * e).toFixed(3)})`;
-          for (let k = -2; k <= 2; k++) {
-            const gx = px + k * 19 + Math.sin(t * 9 + k) * 4;
-            const gy = getWaveY(gx, t, ampScale, baseRatio) - 6 - Math.abs(k) * 0.8;
-            ctx.beginPath();
-            ctx.arc(gx, gy, 1.15, 0, Math.PI * 2);
-            ctx.fill();
-          }
-          ctx.restore();
-        }
-
-        // 7. Landing-page monochrome splash droplets
-        if (!game.active) {
-          for (let i = 0; i < waterState.droplets.length; i++) {
-            const d = waterState.droplets[i];
-            ctx.beginPath();
-            ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
-            ctx.fillStyle = `rgba(10, 10, 10, ${Math.min(1, d.life * 2.1).toFixed(3)})`;
-            ctx.fill();
-          }
-        }
-      }
-
-      function resizeCanvas() {
-        dpr = Math.min(window.devicePixelRatio || 1, 2);
-        width = window.innerWidth;
-        height = window.innerHeight;
-        canvas.width = Math.floor(width * dpr);
-        canvas.height = Math.floor(height * dpr);
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      }
-
-      window.addEventListener("resize", resizeCanvas);
-      resizeCanvas();
-
-      let lastPointerTime = performance.now();
-      let lastWakeSpawnTime = 0;
 
       window.addEventListener("pointermove", (e) => {
-        if (game.active) return;
-        const now = performance.now();
-        const dt = Math.max(0.008, (now - lastPointerTime) / 1000);
-        lastPointerTime = now;
+        handlePreGamePointerMove(e.clientX, e.clientY);
+      }, { passive: true });
 
-        const prevX = waterState.pointerX !== null ? waterState.pointerX : e.clientX;
-        const prevY = waterState.pointerY !== null ? waterState.pointerY : e.clientY;
-        const vx = (e.clientX - prevX) / dt;
-
-        waterState.prevPointerX = prevX;
-        waterState.prevPointerY = prevY;
-        waterState.pointerX = e.clientX;
-        waterState.pointerY = e.clientY;
-        waterState.pointerVx = waterState.pointerVx * 0.45 + vx * 0.55;
-
-        const surfaceY = getWaveY(
-          e.clientX,
-          waterState.phaseTime,
-          waterState.amplitudeScale,
-          waterState.baseYRatio
-        );
-        const prevSurfaceY = getWaveY(
-          prevX,
-          waterState.phaseTime,
-          waterState.amplitudeScale,
-          waterState.baseYRatio
-        );
-
-        const crossedSurface =
-          (prevY < prevSurfaceY && e.clientY >= surfaceY) ||
-          (prevY > prevSurfaceY && e.clientY <= surfaceY);
-
-        if (crossedSurface) {
-          const speedMag = Math.min(1.6, 0.55 + Math.hypot(vx, (e.clientY - prevY) / dt) / 900);
-          triggerWaterSplash(e.clientX, surfaceY, speedMag, vx);
-          waterState.pointerEnergy = 1.0;
-        }
-
-        const dist = Math.abs(e.clientY - surfaceY);
-        if (dist < 155) {
-          const proximity = 1 - dist / 155;
-          waterState.pointerEnergy = Math.max(
-            waterState.pointerEnergy,
-            proximity * 1.15
-          );
-
-          if (Math.abs(vx) > 90 && now - lastWakeSpawnTime > 42) {
-            lastWakeSpawnTime = now;
-            addSurfaceWake(
-              e.clientX,
-              vx,
-              Math.sign(vx) * Math.min(11, Math.abs(vx) * 0.0085) * proximity
-            );
-          }
-        }
-      });
+      window.addEventListener("pointerleave", () => {
+        waterState.prevPointerX = null;
+        waterState.prevPointerY = null;
+      }, { passive: true });
 
       window.addEventListener("pointerdown", (e) => {
         if (game.active) return;
-        if (e.target.closest("a, button, #surfTrigger, #crackWatermark, #ipaTrigger")) return;
-
+        if (e.target && e.target.closest && e.target.closest("#surfTrigger, #crackWatermark, #ipaTrigger, a, button")) {
+          return;
+        }
         const surfaceY = getWaveY(
           e.clientX,
           waterState.phaseTime,
           waterState.amplitudeScale,
           waterState.baseYRatio
         );
-        if (e.clientY >= surfaceY - 45) {
-          waterState.pointerX = e.clientX;
-          waterState.pointerY = e.clientY;
-          waterState.pointerEnergy = 1.15;
-          triggerWaterSplash(e.clientX, surfaceY, 1.15, 0);
-        }
+        waterState.pointerX = e.clientX;
+        waterState.pointerY = e.clientY;
+        waterState.pointerEnergy = 1;
+        waterState.clickBoost = Math.min(1.2, waterState.clickBoost + 0.55);
+
+        const splashY = Math.abs(e.clientY - surfaceY) < 95 ? surfaceY : e.clientY;
+        spawnSurfaceSplash(e.clientX, splashY, 1.25);
+        addClickRing(e.clientX, splashY, 92);
       });
 
       /* ======================================================================
-         3. 5-CLICK 'SURF' EASTER EGG TRIGGER
+         4. 5-CLICK EASTER EGG TRIGGER ON 'surf'
          ====================================================================== */
       let surfClickCount = 0;
       let surfClickResetTimer = null;
-      let isLaunchingGame = false;
 
-      function triggerSurfClick(e) {
-        if (game.active || isLaunchingGame) return;
-        e.stopPropagation();
+      function handleSurfClick(e) {
+        if (e) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+        if (game.active) return;
 
-        surfClickCount++;
+        surfClickCount += 1;
         clearTimeout(surfClickResetTimer);
 
         const rect = surfTrigger.getBoundingClientRect();
         const cx = rect.left + rect.width * 0.5;
         const cy = rect.top + rect.height * 0.58;
+        const surfaceY = getWaveY(
+          cx,
+          waterState.phaseTime,
+          waterState.amplitudeScale,
+          waterState.baseYRatio
+        );
 
-        waterState.clickBoost = Math.min(0.65, waterState.clickBoost + 0.16 * surfClickCount);
-        addClickRing(cx, cy, 42 + surfClickCount * 24);
+        addClickRing(cx, cy, 56 + surfClickCount * 24);
+        spawnSurfaceSplash(cx, surfaceY, 0.75 + surfClickCount * 0.22);
+        waterState.clickBoost = Math.min(1.8, waterState.clickBoost + 0.35 + surfClickCount * 0.14);
 
         if (surfClickCount >= 5) {
           surfClickCount = 0;
-          isLaunchingGame = true;
-          addClickRing(cx, cy, Math.max(width, height) * 0.55);
-
-          setTimeout(() => {
-            isLaunchingGame = false;
-            startGame();
-          }, 340);
-        } else {
-          surfClickResetTimer = setTimeout(() => {
-            surfClickCount = 0;
-          }, 2200);
+          startSurfGame();
+          return;
         }
+
+        surfClickResetTimer = setTimeout(() => {
+          surfClickCount = 0;
+          waterState.clickBoost = 0;
+        }, 2800);
       }
 
-      surfTrigger.addEventListener("click", triggerSurfClick);
+      surfTrigger.addEventListener("click", handleSurfClick);
       surfTrigger.addEventListener("keydown", (e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
-          triggerSurfClick(e);
+          handleSurfClick(e);
         }
       });
 
   // -------------------------------------------------------------------------
-  // 3b. FIVE-CLICK CRACKING WATERMARK -> KERNEL PANIC + HEAVY LAYERS
+  // 4b. FIVE-CLICK CRACKING WATERMARK -> KERNEL PANIC + HEAVY LAYERS
   // -------------------------------------------------------------------------
   const mark = document.getElementById('crackWatermark');
   const overlay = document.getElementById('crackOverlay');
@@ -1092,11 +1016,21 @@
       addCracks(ox, oy, cracks);
       addBurst(px, py);
 
-      // The original lazy.devs.surf click response: ripples + livelier swell.
+      // Match the lazy.devs.surf word-click response: ripples, splash, livelier swell.
       const ringX = isKeyboard ? markRect.left + markRect.width * 0.5 : cx;
       const ringY = isKeyboard ? markRect.top + markRect.height * 0.58 : cy;
-      waterState.clickBoost = Math.min(0.65, waterState.clickBoost + 0.16 * cracks);
-      addClickRing(ringX, ringY, 42 + cracks * 24);
+      const splashY = getWaveY(
+        ringX,
+        waterState.phaseTime,
+        waterState.amplitudeScale,
+        waterState.baseYRatio
+      );
+      addClickRing(ringX, ringY, 56 + cracks * 24);
+      spawnSurfaceSplash(ringX, splashY, 0.75 + cracks * 0.22);
+      waterState.clickBoost = Math.min(
+        1.8,
+        waterState.clickBoost + 0.35 + cracks * 0.14
+      );
 
       if (cracks === MAX_CRACKS) {
         mark.classList.add('shattered');
@@ -1122,43 +1056,47 @@
   }
 
       /* ======================================================================
-         4. MONOCHROME ENDLESS WAVE RUNNER SURFING GAME
+         5. ENDLESS MONOCHROME SURFING GAME ENGINE
          ====================================================================== */
-      const STORAGE_KEY = "cool_devs_surf_hi_v1";
-      let hiScore = 0;
+      let highScore = 0;
       try {
-        hiScore = parseInt(localStorage.getItem(STORAGE_KEY) || "0", 10) || 0;
-      } catch (e) {
-        hiScore = 0;
+        highScore = parseInt(localStorage.getItem("lazy_devs_surf_hi_v1") || "0", 10) || 0;
+      } catch (err) {
+        highScore = 0;
       }
 
-      const game = {
-        active: false,
-        gameOver: false,
-        score: 0,
-        speed: 330,
-        time: 0,
-        spawnTimer: 1.1,
-        obstacles: [],
-        spray: [],
-        player: {
-          x: 0,
-          y: 0,
-          vy: 0,
-          grounded: true,
-          ducking: false,
-          angle: 0,
-          squash: 1
-        }
-      };
-
-      function formatScore(n) {
-        return String(Math.floor(n)).padStart(5, "0");
+      function formatScore(num) {
+        return String(Math.floor(num)).padStart(5, "0");
       }
 
       function updateScoreHUD() {
         scoreValEl.textContent = formatScore(game.score);
-        hiScoreValEl.textContent = formatScore(hiScore);
+        hiScoreValEl.textContent = formatScore(highScore);
+      }
+
+      function seedWildlifeAndReefs() {
+        game.ambientBirds = [];
+        const birdCount = Math.max(3, Math.floor(width / 340));
+        for (let i = 0; i < birdCount; i++) {
+          game.ambientBirds.push({
+            x: Math.random() * width,
+            y: height * (0.11 + Math.random() * 0.19),
+            speed: 24 + Math.random() * 26,
+            flapPhase: Math.random() * Math.PI * 2,
+            scale: 0.75 + Math.random() * 0.45
+          });
+        }
+
+        game.coralReefs = [];
+        const reefCount = Math.max(4, Math.floor(width / 230));
+        for (let i = 0; i < reefCount; i++) {
+          game.coralReefs.push({
+            x: (i / reefCount) * (width + 260) + Math.random() * 90,
+            kind: i % 3,
+            depthOffset: 48 + Math.random() * 78,
+            scale: 0.78 + Math.random() * 0.55
+          });
+        }
       }
 
       function resetGameState() {
@@ -1166,11 +1104,14 @@
         game.score = 0;
         game.speed = 330;
         game.time = 0;
-        game.spawnTimer = 1.0;
+        game.spawnTimer = 1.05;
         game.obstacles = [];
         game.spray = [];
+        game.shark = null;
+        game.attackBird = null;
+        seedWildlifeAndReefs();
 
-        const px = Math.min(Math.max(width * 0.2, 85), 220);
+        const px = Math.min(185, Math.max(85, width * 0.19));
         game.player.x = px;
         game.player.y = getWaveY(
           px,
@@ -1180,6 +1121,8 @@
         );
         game.player.vy = 0;
         game.player.grounded = true;
+        game.player.coyoteTimer = 0.09;
+        game.player.jumpsUsed = 0;
         game.player.ducking = false;
         game.player.angle = 0;
         game.player.squash = 1;
@@ -1187,615 +1130,1124 @@
         updateScoreHUD();
       }
 
-      function startGame() {
+      function focusGameSurface() {
+        if (document.activeElement && typeof document.activeElement.blur === "function") {
+          document.activeElement.blur();
+        }
+        if (typeof window.focus === "function") {
+          window.focus();
+        }
+        if (canvas && typeof canvas.focus === "function") {
+          canvas.focus({ preventScroll: true });
+        }
+      }
+
+      function startSurfGame() {
         game.active = true;
         document.body.classList.add("game-active");
         resetGameState();
+        focusGameSurface();
       }
 
-      function exitGame() {
+      function exitSurfGame() {
         game.active = false;
         game.gameOver = false;
+        game.obstacles = [];
+        game.spray = [];
+        game.ambientBirds = [];
+        game.coralReefs = [];
+        game.shark = null;
+        game.attackBird = null;
         waterState.clickBoost = 0;
-        waterState.pointerEnergy = 0;
         document.body.classList.remove("game-active");
+        if (document.activeElement && typeof document.activeElement.blur === "function") {
+          document.activeElement.blur();
+        }
       }
 
-      exitGameBtn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        exitGame();
-      });
+      exitGameBtn.addEventListener("click", exitSurfGame);
 
       function jumpAction() {
         if (!game.active) return;
         if (game.gameOver) {
           resetGameState();
+          focusGameSurface();
           return;
         }
-        if (game.player.grounded) {
-          game.player.vy = -590;
+        const maxJumps = game.shark ? 2 : 1;
+        const canGroundJump = game.player.grounded || game.player.coyoteTimer > 0;
+        if (canGroundJump || game.player.jumpsUsed < maxJumps) {
+          const isDoubleJump = !canGroundJump && game.player.jumpsUsed === 1;
+          game.player.vy = isDoubleJump ? -540 : -590;
           game.player.grounded = false;
+          game.player.coyoteTimer = 0;
+          game.player.jumpsUsed = canGroundJump ? 1 : game.player.jumpsUsed + 1;
           game.player.ducking = false;
-          game.player.squash = 1.16;
+          game.player.squash = isDoubleJump ? 1.22 : 1.16;
 
-          for (let i = 0; i < 12; i++) {
+          const particleCount = isDoubleJump ? 8 : 12;
+          for (let i = 0; i < particleCount; i++) {
             game.spray.push({
               x: game.player.x - 10 + (Math.random() - 0.5) * 18,
               y: game.player.y + 2,
               vx: -60 - Math.random() * 140,
-              vy: -90 - Math.random() * 170,
+              vy: isDoubleJump ? 20 + Math.random() * 90 : -90 - Math.random() * 170,
               r: 1.4 + Math.random() * 1.8,
-              life: 0.45 + Math.random() * 0.25
+              life: 0.42 + Math.random() * 0.22
             });
           }
         }
       }
 
-      window.addEventListener("keydown", (e) => {
+      let lastJumpKeyTime = 0;
+
+      function handleGameKeyDown(e) {
         if (!game.active) return;
-        if (e.key === "Escape") {
+
+        const isEscape = e.code === "Escape" || e.key === "Escape";
+        const isJumpKey =
+          e.code === "Space" ||
+          e.key === " " ||
+          e.key === "Spacebar" ||
+          e.code === "ArrowUp" ||
+          e.key === "ArrowUp" ||
+          e.code === "KeyW" ||
+          e.key === "w" ||
+          e.key === "W";
+        const isDuckKey =
+          e.code === "ArrowDown" ||
+          e.key === "ArrowDown" ||
+          e.code === "KeyS" ||
+          e.key === "s" ||
+          e.key === "S";
+
+        if (isEscape) {
           e.preventDefault();
-          exitGame();
+          e.stopPropagation();
+          exitSurfGame();
           return;
         }
-        if (e.code === "Space" || e.key === "ArrowUp" || e.key === "w" || e.key === "W") {
+
+        if (isJumpKey) {
           e.preventDefault();
+          e.stopPropagation();
+          if (e.repeat) return;
+          const now = performance.now();
+          if (now - lastJumpKeyTime < 35) return;
+          lastJumpKeyTime = now;
           jumpAction();
-        } else if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") {
+          return;
+        }
+
+        if (isDuckKey) {
           e.preventDefault();
+          e.stopPropagation();
           if (!game.gameOver) {
             game.player.ducking = true;
-            if (!game.player.grounded) {
-              game.player.vy += 260;
-            }
           }
-        }
-      });
-
-      window.addEventListener("keyup", (e) => {
-        if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") {
-          game.player.ducking = false;
-        }
-      });
-
-      let touchStartY = 0;
-      canvas.addEventListener("pointerdown", (e) => {
-        if (!game.active) return;
-        touchStartY = e.clientY;
-        jumpAction();
-      });
-
-      canvas.addEventListener("pointermove", (e) => {
-        if (!game.active || game.gameOver) return;
-        if (e.buttons > 0 && e.clientY - touchStartY > 28) {
-          game.player.ducking = true;
-        }
-      });
-
-      canvas.addEventListener("pointerup", () => {
-        game.player.ducking = false;
-      });
-
-      /* ======================================================================
-         5. ROCK OBSTACLE GENERATOR & FACETED VECTOR ART
-         ====================================================================== */
-      function spawnObstacle() {
-        const types = ["spire", "reef", "twin"];
-        const type = types[Math.floor(Math.random() * types.length)];
-        const x = width + 70;
-
-        if (type === "spire") {
-          game.obstacles.push({
-            type,
-            x,
-            w: 32,
-            h: 46 + Math.random() * 14
-          });
-        } else if (type === "reef") {
-          game.obstacles.push({
-            type,
-            x,
-            w: 58,
-            h: 27 + Math.random() * 7
-          });
-        } else {
-          game.obstacles.push({
-            type,
-            x,
-            w: 48,
-            h: 38 + Math.random() * 10
-          });
         }
       }
 
-      function drawRockObstacle(obs, waterY) {
-        const x = obs.x;
-        const y = waterY + 6;
-        const w = obs.w;
-        const h = obs.h;
+      function handleGameKeyUp(e) {
+        if (!game.active) return;
+        if (
+          e.code === "ArrowDown" ||
+          e.key === "ArrowDown" ||
+          e.code === "KeyS" ||
+          e.key === "s" ||
+          e.key === "S"
+        ) {
+          e.preventDefault();
+          e.stopPropagation();
+          game.player.ducking = false;
+        }
+      }
 
+      window.addEventListener("keydown", handleGameKeyDown, true);
+      window.addEventListener("keyup", handleGameKeyUp, true);
+
+      canvas.addEventListener("pointerdown", (e) => {
+        if (!game.active) return;
+        e.preventDefault();
+        focusGameSurface();
+        jumpAction();
+      });
+
+      /* ======================================================================
+         6. MONOCHROME VECTOR ART RENDERERS (SURFER, ROCKS, BIRDS, CORALS, SHARK)
+         ====================================================================== */
+      function drawSurfer(p) {
         ctx.save();
+        ctx.translate(p.x, p.y);
+
+        const targetAngle = p.grounded
+          ? p.angle
+          : Math.max(-0.46, Math.min(0.42, p.vy * 0.00072));
+        ctx.rotate(targetAngle);
+
+        const scaleX = 2 - p.squash;
+        const scaleY = p.squash;
+        ctx.scale(scaleX, scaleY);
+
+        ctx.strokeStyle = "#0a0a0a";
+        ctx.fillStyle = "#0a0a0a";
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+
+        // Smooth Finless Surfboard
+        ctx.beginPath();
+        ctx.moveTo(-27, -2.5);
+        ctx.quadraticCurveTo(-24, 2.5, -12, 2.5);
+        ctx.lineTo(15, 2.5);
+        ctx.quadraticCurveTo(28, 2.2, 32, -3.5);
+        ctx.quadraticCurveTo(25, -4.5, 13, -2.2);
+        ctx.lineTo(-16, -2.2);
+        ctx.quadraticCurveTo(-24, -2.2, -27, -2.5);
+        ctx.closePath();
+        ctx.fillStyle = "#ffffff";
+        ctx.fill();
+        ctx.lineWidth = 2.1;
+        ctx.stroke();
+
+        // Center deck stringer line
+        ctx.beginPath();
+        ctx.moveTo(-20, -0.5);
+        ctx.lineTo(24, -0.8);
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = "rgba(10, 10, 10, 0.35)";
+        ctx.stroke();
+
+        ctx.strokeStyle = "#0a0a0a";
+        ctx.fillStyle = "#0a0a0a";
+
+        if (p.ducking && p.grounded) {
+          // Low Speed Carve Pose
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.moveTo(-9, -2.5);
+          ctx.lineTo(-15, -11);
+          ctx.lineTo(-4, -17);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(10, -2.5);
+          ctx.lineTo(14, -10);
+          ctx.lineTo(2, -16);
+          ctx.stroke();
+
+          ctx.lineWidth = 2.9;
+          ctx.beginPath();
+          ctx.moveTo(-3, -16.5);
+          ctx.lineTo(7, -26);
+          ctx.stroke();
+
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(4, -23.5);
+          ctx.lineTo(16, -20);
+          ctx.lineTo(22, -14);
+          ctx.moveTo(3, -23);
+          ctx.lineTo(-9, -24);
+          ctx.lineTo(-18, -21);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(11.5, -31, 4.4, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (!p.grounded) {
+          // Mid-Air Ollie / Tail-Grab Pose
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.moveTo(-9, -2.5);
+          ctx.lineTo(-12, -13);
+          ctx.lineTo(-2, -21);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(9, -2.5);
+          ctx.lineTo(11, -12);
+          ctx.lineTo(3, -20);
+          ctx.stroke();
+
+          ctx.lineWidth = 2.9;
+          ctx.beginPath();
+          ctx.moveTo(0, -20.5);
+          ctx.lineTo(3, -35);
+          ctx.stroke();
+
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(2.5, -31.5);
+          ctx.lineTo(-10, -22);
+          ctx.lineTo(-16, -4);
+          ctx.moveTo(3, -32);
+          ctx.lineTo(14, -39);
+          ctx.lineTo(21, -35);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(4, -41.5, 4.4, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // Balanced Surf Stance
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.moveTo(-10, -2.5);
+          ctx.lineTo(-12, -14);
+          ctx.lineTo(-2, -23);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(10, -2.5);
+          ctx.lineTo(12, -13);
+          ctx.lineTo(3, -22.5);
+          ctx.stroke();
+
+          ctx.lineWidth = 2.9;
+          ctx.beginPath();
+          ctx.moveTo(0.5, -22.5);
+          ctx.lineTo(2.5, -38.5);
+          ctx.stroke();
+
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(2, -34.5);
+          ctx.lineTo(-11, -31);
+          ctx.lineTo(-19, -35);
+          ctx.moveTo(2.5, -34.5);
+          ctx.lineTo(14, -31);
+          ctx.lineTo(22, -27);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(3.2, -45, 4.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      function drawRockObstacle(obs) {
+        const { x, y, w, h, variant } = obs;
+        ctx.save();
+        ctx.translate(x, y + 6);
+
         ctx.lineJoin = "round";
         ctx.lineCap = "round";
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#0a0a0a";
 
-        if (obs.type === "spire") {
+        if (variant === 0) {
+          // Tall Pointed Sea Spire
           ctx.beginPath();
-          ctx.moveTo(x - w * 0.55, y);
-          ctx.lineTo(x - w * 0.28, y - h * 0.56);
-          ctx.lineTo(x - w * 0.04, y - h);
-          ctx.lineTo(x + w * 0.26, y - h * 0.64);
-          ctx.lineTo(x + w * 0.55, y);
+          ctx.moveTo(-w * 0.5, 4);
+          ctx.lineTo(-w * 0.42, -h * 0.38);
+          ctx.lineTo(-w * 0.14, -h * 0.86);
+          ctx.lineTo(w * 0.04, -h);
+          ctx.lineTo(w * 0.24, -h * 0.74);
+          ctx.lineTo(w * 0.46, -h * 0.32);
+          ctx.lineTo(w * 0.52, 4);
           ctx.closePath();
           ctx.fillStyle = "#ffffff";
           ctx.fill();
-          ctx.lineWidth = 2;
-          ctx.strokeStyle = "#0a0a0a";
           ctx.stroke();
 
           ctx.beginPath();
-          ctx.moveTo(x - w * 0.04, y - h);
-          ctx.lineTo(x + w * 0.06, y - h * 0.45);
-          ctx.lineTo(x + w * 0.16, y);
-          ctx.lineTo(x + w * 0.55, y);
-          ctx.lineTo(x + w * 0.26, y - h * 0.64);
+          ctx.moveTo(w * 0.04, -h);
+          ctx.lineTo(-w * 0.02, -h * 0.54);
+          ctx.lineTo(w * 0.12, -h * 0.22);
+          ctx.lineTo(w * 0.06, 4);
+          ctx.lineTo(w * 0.52, 4);
+          ctx.lineTo(w * 0.46, -h * 0.32);
+          ctx.lineTo(w * 0.24, -h * 0.74);
           ctx.closePath();
           ctx.fillStyle = "#141414";
           ctx.fill();
 
           ctx.beginPath();
-          ctx.moveTo(x - w * 0.25, y - h * 0.34);
-          ctx.lineTo(x - w * 0.06, y - h * 0.28);
-          ctx.moveTo(x - w * 0.34, y - h * 0.16);
-          ctx.lineTo(x - w * 0.1, y - h * 0.12);
-          ctx.lineWidth = 1.4;
+          ctx.moveTo(-w * 0.3, -h * 0.32);
+          ctx.lineTo(-w * 0.12, -h * 0.46);
+          ctx.moveTo(-w * 0.24, -h * 0.14);
+          ctx.lineTo(-w * 0.08, -h * 0.24);
+          ctx.lineWidth = 1.3;
           ctx.strokeStyle = "#0a0a0a";
           ctx.stroke();
-        } else if (obs.type === "reef") {
+        } else if (variant === 1) {
+          // Wide Flat-Topped Reef Shelf
           ctx.beginPath();
-          ctx.moveTo(x - w * 0.54, y);
-          ctx.lineTo(x - w * 0.4, y - h * 0.85);
-          ctx.lineTo(x - w * 0.08, y - h);
-          ctx.lineTo(x + w * 0.34, y - h * 0.88);
-          ctx.lineTo(x + w * 0.54, y);
+          ctx.moveTo(-w * 0.52, 4);
+          ctx.lineTo(-w * 0.46, -h * 0.58);
+          ctx.lineTo(-w * 0.26, -h * 0.96);
+          ctx.lineTo(w * 0.22, -h);
+          ctx.lineTo(w * 0.44, -h * 0.64);
+          ctx.lineTo(w * 0.52, 4);
           ctx.closePath();
           ctx.fillStyle = "#ffffff";
           ctx.fill();
-          ctx.lineWidth = 2;
-          ctx.strokeStyle = "#0a0a0a";
           ctx.stroke();
 
           ctx.beginPath();
-          ctx.moveTo(x + w * 0.08, y - h * 0.94);
-          ctx.lineTo(x + w * 0.18, y - h * 0.42);
-          ctx.lineTo(x + w * 0.26, y);
-          ctx.lineTo(x + w * 0.54, y);
-          ctx.lineTo(x + w * 0.34, y - h * 0.88);
+          ctx.moveTo(w * 0.22, -h);
+          ctx.lineTo(w * 0.14, -h * 0.52);
+          ctx.lineTo(w * 0.26, 4);
+          ctx.lineTo(w * 0.52, 4);
+          ctx.lineTo(w * 0.44, -h * 0.64);
           ctx.closePath();
           ctx.fillStyle = "#141414";
           ctx.fill();
 
           ctx.beginPath();
-          ctx.moveTo(x - w * 0.32, y - h * 0.52);
-          ctx.lineTo(x + w * 0.06, y - h * 0.52);
-          ctx.moveTo(x - w * 0.38, y - h * 0.24);
-          ctx.lineTo(x + w * 0.12, y - h * 0.24);
-          ctx.lineWidth = 1.4;
-          ctx.strokeStyle = "#0a0a0a";
+          ctx.moveTo(-w * 0.34, -h * 0.56);
+          ctx.lineTo(w * 0.06, -h * 0.56);
+          ctx.moveTo(-w * 0.38, -h * 0.28);
+          ctx.lineTo(-w * 0.04, -h * 0.28);
+          ctx.lineWidth = 1.3;
           ctx.stroke();
         } else {
+          // Twin Jagged Crags
           ctx.beginPath();
-          ctx.moveTo(x - w * 0.55, y);
-          ctx.lineTo(x - w * 0.24, y - h * 0.92);
-          ctx.lineTo(x - w * 0.02, y - h * 0.46);
-          ctx.lineTo(x + w * 0.22, y - h);
-          ctx.lineTo(x + w * 0.55, y);
+          ctx.moveTo(-w * 0.52, 4);
+          ctx.lineTo(-w * 0.44, -h * 0.52);
+          ctx.lineTo(-w * 0.22, -h * 0.92);
+          ctx.lineTo(-w * 0.04, -h * 0.48);
+          ctx.lineTo(w * 0.18, -h);
+          ctx.lineTo(w * 0.42, -h * 0.58);
+          ctx.lineTo(w * 0.52, 4);
           ctx.closePath();
           ctx.fillStyle = "#ffffff";
           ctx.fill();
-          ctx.lineWidth = 2;
-          ctx.strokeStyle = "#0a0a0a";
           ctx.stroke();
 
           ctx.beginPath();
-          ctx.moveTo(x - w * 0.24, y - h * 0.92);
-          ctx.lineTo(x - w * 0.14, y);
-          ctx.lineTo(x - w * 0.02, y);
-          ctx.lineTo(x - w * 0.02, y - h * 0.46);
+          ctx.moveTo(-w * 0.22, -h * 0.92);
+          ctx.lineTo(-w * 0.18, -h * 0.44);
+          ctx.lineTo(-w * 0.06, 4);
+          ctx.lineTo(w * 0.04, 4);
+          ctx.lineTo(-w * 0.04, -h * 0.48);
           ctx.closePath();
           ctx.fillStyle = "#141414";
           ctx.fill();
 
           ctx.beginPath();
-          ctx.moveTo(x + w * 0.22, y - h);
-          ctx.lineTo(x + w * 0.28, y);
-          ctx.lineTo(x + w * 0.55, y);
+          ctx.moveTo(w * 0.18, -h);
+          ctx.lineTo(w * 0.22, -h * 0.46);
+          ctx.lineTo(w * 0.3, 4);
+          ctx.lineTo(w * 0.52, 4);
+          ctx.lineTo(w * 0.42, -h * 0.58);
           ctx.closePath();
           ctx.fillStyle = "#141414";
           ctx.fill();
         }
 
+        // Lapping Foam Collar at Rock Base
         ctx.beginPath();
-        ctx.moveTo(x - w * 0.64, waterY + 1);
-        ctx.quadraticCurveTo(x, waterY - 3, x + w * 0.64, waterY + 1);
-        ctx.lineWidth = 2.2;
+        ctx.moveTo(-w * 0.62, 1);
+        ctx.quadraticCurveTo(-w * 0.25, -4, 0, 1);
+        ctx.quadraticCurveTo(w * 0.28, 5, w * 0.62, 0);
+        ctx.lineWidth = 1.6;
         ctx.strokeStyle = "#0a0a0a";
         ctx.stroke();
 
         ctx.restore();
       }
 
-      /* ======================================================================
-         6. ATHLETIC SURFER VECTOR ART (FINLESS BOARD & CLEAN ROUND HEAD)
-         ====================================================================== */
-      function drawSurfer(p) {
+      function drawAmbientBird(bird) {
         ctx.save();
-        ctx.translate(p.x, p.y);
-        ctx.rotate(p.angle);
-        ctx.scale(1 / p.squash, p.squash);
+        ctx.translate(bird.x, bird.y);
+        ctx.scale(bird.scale, bird.scale);
+        const wingY = Math.sin(bird.flapPhase) * 4.5;
+        ctx.beginPath();
+        ctx.moveTo(-11, wingY);
+        ctx.quadraticCurveTo(-5, -4.5, 0, 0);
+        ctx.quadraticCurveTo(5, -4.5, 11, wingY);
+        ctx.lineWidth = 1.5;
+        ctx.lineCap = "round";
+        ctx.strokeStyle = "rgba(10, 10, 10, 0.55)";
+        ctx.stroke();
+        ctx.restore();
+      }
 
+      function drawCoralReef(reef, phaseTime, amplitudeScale, baseYRatio) {
+        const surfaceY = getWaveY(reef.x, phaseTime, amplitudeScale, baseYRatio);
+        const y = Math.min(height - 16, surfaceY + reef.depthOffset);
+        ctx.save();
+        ctx.translate(reef.x, y);
+        ctx.scale(reef.scale, reef.scale);
+        ctx.strokeStyle = "rgba(10, 10, 10, 0.22)";
+        ctx.fillStyle = "rgba(10, 10, 10, 0.06)";
+        ctx.lineWidth = 1.4;
         ctx.lineCap = "round";
         ctx.lineJoin = "round";
-        ctx.strokeStyle = "#0a0a0a";
-        ctx.fillStyle = "#0a0a0a";
 
-        // Smooth, clean surfboard silhouette with upturned nose rocker (no fins)
-        ctx.beginPath();
-        ctx.moveTo(-21, -2);
-        ctx.quadraticCurveTo(2, 0.5, 22, -4.5);
-        ctx.quadraticCurveTo(14, 1.5, -19, 1);
-        ctx.closePath();
-        ctx.fill();
-
-        if (!p.grounded) {
-          // AIRBORNE OLLIE POSE
-          ctx.lineWidth = 2.6;
+        if (reef.kind === 0) {
+          // Staghorn Branching Coral
           ctx.beginPath();
-          ctx.moveTo(-9, -2);
-          ctx.lineTo(-12, -10);
-          ctx.lineTo(-3, -15);
-          ctx.moveTo(9, -3);
-          ctx.lineTo(12, -11);
-          ctx.lineTo(2, -15);
+          ctx.moveTo(0, 14);
+          ctx.lineTo(0, -14);
+          ctx.moveTo(0, -4);
+          ctx.lineTo(-10, -13);
+          ctx.lineTo(-13, -21);
+          ctx.moveTo(-10, -13);
+          ctx.lineTo(-4, -20);
+          ctx.moveTo(0, -8);
+          ctx.lineTo(10, -16);
+          ctx.lineTo(14, -24);
+          ctx.moveTo(10, -16);
+          ctx.lineTo(5, -23);
           ctx.stroke();
-
-          ctx.lineWidth = 3.2;
+        } else if (reef.kind === 1) {
+          // Dome Brain Coral + Kelp Fronds
           ctx.beginPath();
-          ctx.moveTo(-2, -15);
-          ctx.lineTo(3, -29);
-          ctx.stroke();
-
-          ctx.lineWidth = 2.3;
-          ctx.beginPath();
-          ctx.moveTo(2, -26);
-          ctx.lineTo(-8, -32);
-          ctx.lineTo(-14, -27);
-          ctx.moveTo(3, -26);
-          ctx.lineTo(11, -17);
-          ctx.lineTo(8, -6);
-          ctx.stroke();
-
-          ctx.beginPath();
-          ctx.arc(5, -35.5, 4.4, 0, Math.PI * 2);
+          ctx.arc(0, 10, 16, Math.PI, 0);
+          ctx.closePath();
           ctx.fill();
-        } else if (p.ducking) {
-          // LOW CARVE CROUCH POSE
-          ctx.lineWidth = 2.6;
-          ctx.beginPath();
-          ctx.moveTo(-10, -2);
-          ctx.lineTo(-14, -8);
-          ctx.lineTo(-3, -11);
-          ctx.moveTo(9, -3);
-          ctx.lineTo(13, -9);
-          ctx.lineTo(2, -11);
-          ctx.stroke();
-
-          ctx.lineWidth = 3.2;
-          ctx.beginPath();
-          ctx.moveTo(-2, -11);
-          ctx.lineTo(7, -20);
-          ctx.stroke();
-
-          ctx.lineWidth = 2.3;
-          ctx.beginPath();
-          ctx.moveTo(5, -19);
-          ctx.lineTo(-9, -18);
-          ctx.moveTo(6, -19);
-          ctx.lineTo(16, -14);
           ctx.stroke();
 
           ctx.beginPath();
-          ctx.arc(11, -24.5, 4.4, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.moveTo(-8, 6);
+          ctx.quadraticCurveTo(-4, 0, 0, 6);
+          ctx.quadraticCurveTo(4, 1, 8, 6);
+          ctx.stroke();
         } else {
-          // BALANCED SURF STANCE POSE
-          ctx.lineWidth = 2.6;
+          // Sea Fan Silhouette
           ctx.beginPath();
-          ctx.moveTo(-10, -2);
-          ctx.lineTo(-12, -11);
-          ctx.lineTo(-2, -18);
-          ctx.moveTo(9, -3);
-          ctx.lineTo(11, -12);
-          ctx.lineTo(2, -18);
-          ctx.stroke();
-
-          ctx.lineWidth = 3.2;
-          ctx.beginPath();
-          ctx.moveTo(0, -18);
-          ctx.lineTo(2, -33);
-          ctx.stroke();
-
-          ctx.lineWidth = 2.3;
-          ctx.beginPath();
-          ctx.moveTo(1, -30);
-          ctx.lineTo(-9, -27);
-          ctx.lineTo(-16, -30);
-          ctx.moveTo(2, -30);
-          ctx.lineTo(11, -27);
-          ctx.lineTo(17, -31);
-          ctx.stroke();
-
-          ctx.beginPath();
-          ctx.arc(3, -39.5, 4.4, 0, Math.PI * 2);
+          ctx.moveTo(0, 14);
+          ctx.lineTo(0, 4);
+          ctx.moveTo(0, 5);
+          ctx.quadraticCurveTo(-16, -2, -12, -16);
+          ctx.quadraticCurveTo(0, -24, 12, -16);
+          ctx.quadraticCurveTo(16, -2, 0, 5);
           ctx.fill();
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(0, 5);
+          ctx.lineTo(-7, -14);
+          ctx.moveTo(0, 5);
+          ctx.lineTo(0, -17);
+          ctx.moveTo(0, 5);
+          ctx.lineTo(7, -14);
+          ctx.stroke();
         }
 
         ctx.restore();
       }
 
-      /* ======================================================================
-         7. MAIN RENDER & SIMULATION LOOP
-         ====================================================================== */
-      let lastFrameTime = performance.now();
+      function drawShark(shark) {
+        ctx.save();
+        ctx.translate(shark.x, shark.y);
+        ctx.rotate(shark.angle);
 
-      function updateAndRender(now) {
-        const dt = Math.min((now - lastFrameTime) / 1000, 0.05);
-        lastFrameTime = now;
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#0a0a0a";
+
+        // Sleek Leaping Shark Body (facing left toward surfer)
+        ctx.beginPath();
+        ctx.moveTo(-36, 0);
+        ctx.quadraticCurveTo(-18, -14, 12, -11);
+        ctx.lineTo(32, -4);
+        ctx.lineTo(44, -15);
+        ctx.lineTo(38, 0);
+        ctx.lineTo(43, 12);
+        ctx.lineTo(31, 4);
+        ctx.quadraticCurveTo(8, 12, -16, 9);
+        ctx.lineTo(-22, 3);
+        ctx.lineTo(-28, 7);
+        ctx.closePath();
+        ctx.fillStyle = "#141414";
+        ctx.fill();
+        ctx.stroke();
+
+        // White Belly & Jaw Under-Accent
+        ctx.beginPath();
+        ctx.moveTo(-26, 5);
+        ctx.quadraticCurveTo(-8, 11, 26, 4);
+        ctx.quadraticCurveTo(6, 5, -26, 5);
+        ctx.fillStyle = "#ffffff";
+        ctx.fill();
+
+        // Dorsal Fin
+        ctx.beginPath();
+        ctx.moveTo(-4, -11);
+        ctx.lineTo(4, -25);
+        ctx.lineTo(11, -11);
+        ctx.closePath();
+        ctx.fillStyle = "#141414";
+        ctx.fill();
+        ctx.stroke();
+
+        // Pectoral Fin
+        ctx.beginPath();
+        ctx.moveTo(-6, 6);
+        ctx.lineTo(4, 18);
+        ctx.lineTo(8, 6);
+        ctx.closePath();
+        ctx.fillStyle = "#141414";
+        ctx.fill();
+        ctx.stroke();
+
+        // Eye & Gill Slits
+        ctx.beginPath();
+        ctx.arc(-22, -3, 1.8, 0, Math.PI * 2);
+        ctx.fillStyle = "#ffffff";
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(-11, -3);
+        ctx.lineTo(-10, 3);
+        ctx.moveTo(-8, -3);
+        ctx.lineTo(-7, 3);
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function drawAttackBird(bird) {
+        // Subtle dashed sightline while locking on / diving
+        if (bird.telegraphTimer > 0) {
+          ctx.save();
+          ctx.setLineDash([4, 5]);
+          ctx.lineWidth = 1.1;
+          ctx.strokeStyle = "rgba(10, 10, 10, 0.28)";
+          ctx.beginPath();
+          ctx.moveTo(bird.x, bird.y);
+          ctx.lineTo(bird.targetX, bird.targetY);
+          ctx.stroke();
+
+          ctx.setLineDash([]);
+          ctx.beginPath();
+          ctx.arc(bird.targetX, bird.targetY, 7, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        ctx.save();
+        ctx.translate(bird.x, bird.y);
+        const angle = Math.atan2(bird.vy, bird.vx);
+        ctx.rotate(angle);
+
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#0a0a0a";
+        ctx.fillStyle = "#0a0a0a";
+
+        // Swept Dive-Bombing Raptor Silhouette (oriented along +X velocity vector)
+        const wingSweep = Math.sin(bird.flapPhase) * 4;
+        ctx.beginPath();
+        ctx.moveTo(16, 0);
+        ctx.lineTo(4, -4);
+        ctx.lineTo(-12, -16 + wingSweep);
+        ctx.lineTo(-6, -3);
+        ctx.lineTo(-18, -5);
+        ctx.lineTo(-14, 0);
+        ctx.lineTo(-18, 5);
+        ctx.lineTo(-6, 3);
+        ctx.lineTo(-12, 16 - wingSweep);
+        ctx.lineTo(4, 4);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Sharp Eye Dot
+        ctx.beginPath();
+        ctx.arc(8, -1, 1.3, 0, Math.PI * 2);
+        ctx.fillStyle = "#ffffff";
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      /* ======================================================================
+         7. UNIFIED OCEAN RENDERER
+         ====================================================================== */
+      function renderUnifiedOcean(phaseTime, amplitudeScale, baseYRatio, isGameActive) {
+        const step = Math.max(4, Math.floor(width / 220));
+
+        // Subtle Distant Horizon Swell Line
+        ctx.beginPath();
+        for (let x = 0; x <= width + step; x += step) {
+          const y =
+            height * (baseYRatio - 0.045) +
+            Math.sin(x * 0.0055 + phaseTime * 1.45) * (6.5 * amplitudeScale);
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = "rgba(10, 10, 10, 0.14)";
+        ctx.stroke();
+
+        // Primary Rolling Ocean Wave Path
+        ctx.beginPath();
+        for (let x = 0; x <= width + step; x += step) {
+          const y = getWaveY(x, phaseTime, amplitudeScale, baseYRatio);
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+
+        // Translucent Subsurface Water Fill
+        ctx.save();
+        ctx.lineTo(width + step, height);
+        ctx.lineTo(0, height);
+        ctx.closePath();
+        const waterGrad = ctx.createLinearGradient(0, height * baseYRatio - 20, 0, height);
+        waterGrad.addColorStop(0, "rgba(10, 10, 10, 0.05)");
+        waterGrad.addColorStop(0.45, "rgba(10, 10, 10, 0.025)");
+        waterGrad.addColorStop(1, "rgba(10, 10, 10, 0.0)");
+        ctx.fillStyle = waterGrad;
+        ctx.fill();
+        ctx.restore();
+
+        // Crisp Monochrome Surface Stroke
+        ctx.lineWidth = 2.2;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = "#0a0a0a";
+        ctx.stroke();
+
+        // Subsurface Parallax Coral Reefs during gameplay
+        if (isGameActive) {
+          for (let i = 0; i < game.coralReefs.length; i++) {
+            drawCoralReef(game.coralReefs[i], phaseTime, amplitudeScale, baseYRatio);
+          }
+        }
+
+        // Parallel Rolling Internal Depth Lines
+        const depthBands = [
+          { offset: 14, freq: 0.011, speed: 2.2, alpha: 0.14 },
+          { offset: 30, freq: 0.0085, speed: 1.75, alpha: 0.085 },
+          { offset: 50, freq: 0.0065, speed: 1.35, alpha: 0.045 }
+        ];
+
+        for (let b = 0; b < depthBands.length; b++) {
+          const band = depthBands[b];
+          ctx.beginPath();
+          for (let x = 0; x <= width + step; x += step * 2) {
+            const surfaceY = getWaveY(x, phaseTime, amplitudeScale, baseYRatio);
+            const ripple =
+              Math.sin(x * band.freq + phaseTime * band.speed + b) * (4.5 * amplitudeScale);
+            const y = surfaceY + band.offset + ripple;
+            if (x === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.lineWidth = 1.1;
+          ctx.strokeStyle = `rgba(10, 10, 10, ${band.alpha})`;
+          ctx.stroke();
+        }
+
+        // Drifting Crest Foam Lines
+        const foamStep = isGameActive ? 170 : 185;
+        const driftOffset = (phaseTime * (isGameActive ? 155 : 95)) % foamStep;
+        ctx.lineWidth = 1.25;
+        ctx.strokeStyle = "rgba(10, 10, 10, 0.24)";
+        for (let baseX = -driftOffset; baseX < width + foamStep; baseX += foamStep) {
+          const fx = baseX + 55;
+          const fy = getWaveY(fx, phaseTime, amplitudeScale, baseYRatio) + 6;
+          ctx.beginPath();
+          ctx.moveTo(fx - 13, fy);
+          ctx.lineTo(fx + 13, fy);
+          ctx.stroke();
+        }
+      }
+
+      /* ======================================================================
+         8. MAIN ANIMATION LOOP
+         ====================================================================== */
+      let lastTime = performance.now();
+
+      function animate(now) {
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+        lastTime = now;
 
         ctx.clearRect(0, 0, width, height);
 
-        // Smoothly interpolate ocean parameters between brisk landing & full game
+        // Smoothly interpolate ocean parameters between calm landing and full surf game
         const targetSpeed = game.active
-          ? Math.max(1.0, game.speed / 330)
-          : 0.48 + waterState.clickBoost * 0.75;
+          ? (game.speed / 235)
+          : 0.52 + waterState.clickBoost * 0.52;
         const targetAmp = game.active
-          ? 1.0
-          : 0.68 + waterState.clickBoost * 0.55;
-        const targetRatio = game.active ? 0.68 : 0.565;
+          ? 1.08
+          : 0.72 + waterState.clickBoost * 0.34;
+        const targetBaseRatio = game.active ? 0.67 : 0.565;
 
-        waterState.scrollSpeed += (targetSpeed - waterState.scrollSpeed) * Math.min(1, dt * 6);
-        waterState.amplitudeScale += (targetAmp - waterState.amplitudeScale) * Math.min(1, dt * 6);
-        waterState.baseYRatio += (targetRatio - waterState.baseYRatio) * Math.min(1, dt * 6);
+        waterState.scrollSpeed += (targetSpeed - waterState.scrollSpeed) * Math.min(1, dt * 4.5);
+        waterState.amplitudeScale += (targetAmp - waterState.amplitudeScale) * Math.min(1, dt * 4.5);
+        waterState.baseYRatio += (targetBaseRatio - waterState.baseYRatio) * Math.min(1, dt * 4.5);
+        waterState.phaseTime += dt * waterState.scrollSpeed;
 
-        if (!game.gameOver) {
-          waterState.phaseTime += dt * waterState.scrollSpeed;
-        }
-        waterState.pointerEnergy *= Math.pow(0.06, dt);
-        waterState.pointerVx *= Math.pow(0.02, dt);
-        waterState.clickBoost *= Math.pow(0.18, dt);
+        waterState.pointerEnergy *= Math.pow(0.24, dt);
+        waterState.clickBoost = Math.max(0, waterState.clickBoost - dt * 0.26);
 
-        // Update directional surface wakes on landing screen
+        // Update pre-game traveling wakes
         for (let i = waterState.wakes.length - 1; i >= 0; i--) {
           const w = waterState.wakes[i];
-          w.age += dt;
           w.x += w.vx * dt;
-          w.sigma += 14 * dt;
-          if (w.age >= w.maxAge) {
+          w.life -= dt;
+          if (w.life <= 0) {
             waterState.wakes.splice(i, 1);
           }
         }
 
-        // Update splash droplets on landing screen
+        // Update pre-game surface splash droplets
         for (let i = waterState.droplets.length - 1; i >= 0; i--) {
           const d = waterState.droplets[i];
+          d.vy += 520 * dt;
           d.x += d.vx * dt;
           d.y += d.vy * dt;
-          d.vy += 520 * dt;
           d.life -= dt;
-          const surfaceAtD = getWaveY(
-            d.x,
-            waterState.phaseTime,
-            waterState.amplitudeScale,
-            waterState.baseYRatio
-          );
-          if (d.life <= 0 || (d.vy > 0 && d.y >= surfaceAtD)) {
+          if (d.life <= 0) {
             waterState.droplets.splice(i, 1);
           }
         }
 
-        // Render shared ocean surface & depth layers
+        // Render unified ocean
         renderUnifiedOcean(
           waterState.phaseTime,
           waterState.amplitudeScale,
-          waterState.baseYRatio
+          waterState.baseYRatio,
+          game.active
         );
 
-        // Render expanding click ripples
-        for (let i = rings.length - 1; i >= 0; i--) {
-          const ring = rings[i];
-          ring.r += (ring.maxR - ring.r) * 0.08 + 1.5;
-          ring.alpha *= 0.945;
-
-          ctx.beginPath();
-          ctx.arc(ring.x, ring.y, ring.r, 0, Math.PI * 2);
-          ctx.lineWidth = 1.25;
-          ctx.strokeStyle = `rgba(17, 17, 17, ${ring.alpha.toFixed(3)})`;
-          ctx.stroke();
-
-          if (ring.alpha < 0.012 || ring.r >= ring.maxR) {
-            rings.splice(i, 1);
+        // Draw pre-game splash droplets
+        if (!game.active && waterState.droplets.length > 0) {
+          ctx.fillStyle = "#0a0a0a";
+          for (let i = 0; i < waterState.droplets.length; i++) {
+            const d = waterState.droplets[i];
+            ctx.globalAlpha = Math.max(0, Math.min(0.85, (d.life / d.maxLife) * 0.85));
+            ctx.beginPath();
+            ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+            ctx.fill();
           }
+          ctx.globalAlpha = 1;
         }
 
-        // Game logic & rendering
+        // Draw subtle expanding click rings
+        for (let i = rings.length - 1; i >= 0; i--) {
+          const ring = rings[i];
+          ring.radius += dt * 130;
+          ring.alpha -= dt * 0.65;
+          if (ring.alpha <= 0 || ring.radius >= ring.maxRadius) {
+            rings.splice(i, 1);
+            continue;
+          }
+          ctx.beginPath();
+          ctx.arc(ring.x, ring.y, ring.radius, 0, Math.PI * 2);
+          ctx.lineWidth = 1.25;
+          ctx.strokeStyle = `rgba(10, 10, 10, ${ring.alpha.toFixed(3)})`;
+          ctx.stroke();
+        }
+
+        // Active Surfing Game Loop
         if (game.active) {
           const p = game.player;
-          p.x = Math.min(Math.max(width * 0.2, 85), 220);
+          const waveY = getWaveY(
+            p.x,
+            waterState.phaseTime,
+            waterState.amplitudeScale,
+            waterState.baseYRatio
+          );
+          const slope = getWaveSlope(
+            p.x,
+            waterState.phaseTime,
+            waterState.amplitudeScale,
+            waterState.baseYRatio
+          );
 
           if (!game.gameOver) {
             game.time += dt;
-            game.speed = Math.min(640, 330 + game.score * 0.34);
-            game.score += dt * 15;
-            if (game.score > hiScore) {
-              hiScore = Math.floor(game.score);
+            game.speed = Math.min(680, 330 + game.time * 9.5);
+            game.score += dt * (game.speed * 0.055);
+            if (game.score > highScore) {
+              highScore = Math.floor(game.score);
               try {
-                localStorage.setItem(STORAGE_KEY, String(hiScore));
-              } catch (e) {}
+                localStorage.setItem("lazy_devs_surf_hi_v1", String(highScore));
+              } catch (err) {
+                // Ignore storage quota restrictions
+              }
             }
             updateScoreHUD();
 
-            const waveY = getWaveY(
-              p.x,
-              waterState.phaseTime,
-              waterState.amplitudeScale,
-              waterState.baseYRatio
-            );
-            const slope = getWaveSlope(
-              p.x,
-              waterState.phaseTime,
-              waterState.amplitudeScale,
-              waterState.baseYRatio
-            );
-
+            // Surfer vertical physics & wave-following
             if (p.grounded) {
               p.y = waveY;
               p.vy = 0;
+              p.coyoteTimer = 0.09;
+              p.jumpsUsed = 0;
               p.angle += (Math.atan(slope) - p.angle) * Math.min(1, dt * 14);
               p.squash += (1 - p.squash) * Math.min(1, dt * 12);
 
+              // Continuous roostertail spray while carving on water
               if (Math.random() < 0.55) {
                 game.spray.push({
-                  x: p.x - 16,
-                  y: p.y - 1,
-                  vx: -game.speed * (0.28 + Math.random() * 0.25),
-                  vy: -25 - Math.random() * 65,
+                  x: p.x - 22,
+                  y: p.y - 2,
+                  vx: -game.speed * 0.35 - Math.random() * 60,
+                  vy: -25 - Math.random() * 55,
                   r: 1.1 + Math.random() * 1.3,
-                  life: 0.28 + Math.random() * 0.18
+                  life: 0.28 + Math.random() * 0.16
                 });
               }
             } else {
-              const gravity = p.ducking ? 2150 : 1580;
-              p.vy += gravity * dt;
+              p.coyoteTimer = Math.max(0, p.coyoteTimer - dt);
+              p.vy += 1520 * dt;
               p.y += p.vy * dt;
-              p.angle = Math.max(-0.42, Math.min(0.45, p.vy * 0.00058));
               p.squash += (1 - p.squash) * Math.min(1, dt * 8);
 
-              if (p.y >= waveY && p.vy >= 0) {
+              // Forgiving wave-contact tolerance (10px) so riding down steep wave slopes stays grounded
+              if (p.y >= waveY - 10 && p.vy >= -40) {
                 p.y = waveY;
                 p.vy = 0;
                 p.grounded = true;
+                p.coyoteTimer = 0.09;
+                p.jumpsUsed = 0;
                 p.squash = 0.84;
 
-                for (let i = 0; i < 9; i++) {
+                for (let s = 0; s < 10; s++) {
                   game.spray.push({
                     x: p.x + (Math.random() - 0.5) * 24,
-                    y: p.y,
-                    vx: (Math.random() - 0.6) * 150,
-                    vy: -50 - Math.random() * 110,
-                    r: 1.2 + Math.random() * 1.5,
-                    life: 0.35 + Math.random() * 0.2
+                    y: waveY,
+                    vx: (Math.random() - 0.5) * 160 - 40,
+                    vy: -60 - Math.random() * 120,
+                    r: 1.3 + Math.random() * 1.6,
+                    life: 0.34 + Math.random() * 0.2
                   });
                 }
               }
             }
 
-            game.spawnTimer -= dt;
-            if (game.spawnTimer <= 0) {
-              spawnObstacle();
-              const minGap = Math.max(0.82, 1.48 - game.score * 0.00045);
-              game.spawnTimer = minGap + Math.random() * 0.72;
+            // Update ambient sky gulls
+            for (let i = 0; i < game.ambientBirds.length; i++) {
+              const b = game.ambientBirds[i];
+              b.x -= (b.speed + game.speed * 0.08) * dt;
+              b.flapPhase += dt * 6.5;
+              if (b.x < -30) {
+                b.x = width + 30 + Math.random() * 120;
+                b.y = height * (0.11 + Math.random() * 0.19);
+              }
             }
 
-            const pHalfW = 12;
-            const pHeight = p.ducking ? 22 : 34;
+            // Update parallax underwater coral reefs
+            for (let i = 0; i < game.coralReefs.length; i++) {
+              const r = game.coralReefs[i];
+              r.x -= game.speed * 0.62 * dt;
+              if (r.x < -50) {
+                r.x = width + 50 + Math.random() * 140;
+                r.kind = Math.floor(Math.random() * 3);
+                r.depthOffset = 48 + Math.random() * 78;
+              }
+            }
 
+            // Spawn faceted rock obstacles
+            game.spawnTimer -= dt;
+            if (game.spawnTimer <= 0) {
+              const variant = Math.floor(Math.random() * 3);
+              const obsW = variant === 1 ? 54 : 40;
+              const obsH = variant === 0 ? 48 : variant === 1 ? 34 : 42;
+              game.obstacles.push({
+                x: width + 60,
+                w: obsW,
+                h: obsH,
+                variant
+              });
+              const minGap = Math.max(0.88, 1.65 - game.time * 0.015);
+              game.spawnTimer = minGap + Math.random() * 0.85;
+            }
+
+            // Rare 1/367 per-tick leaping shark ambush (allows double-jump while active)
+            if (!game.shark && Math.floor(Math.random() * 367) === 0) {
+              const spawnX = width + 55;
+              const spawnWaveY = getWaveY(
+                spawnX,
+                waterState.phaseTime,
+                waterState.amplitudeScale,
+                waterState.baseYRatio
+              );
+              game.shark = {
+                x: spawnX,
+                y: spawnWaveY + 18,
+                vx: -(game.speed + 125),
+                vy: -510,
+                angle: -0.45
+              };
+            }
+
+            // Rare 1/999 per-tick upper-right dive-bombing attack bird locked onto surfer's position
+            if (!game.attackBird && Math.floor(Math.random() * 999) === 0) {
+              const startX = width - 26;
+              const startY = 34;
+              const lockX = p.x;
+              const lockY = p.y - 22;
+              const dx = lockX - startX;
+              const dy = lockY - startY;
+              const dist = Math.max(1, Math.hypot(dx, dy));
+              const diveSpeed = Math.max(520, game.speed * 1.48);
+
+              game.attackBird = {
+                x: startX,
+                y: startY,
+                targetX: lockX,
+                targetY: lockY,
+                vx: (dx / dist) * diveSpeed,
+                vy: (dy / dist) * diveSpeed,
+                telegraphTimer: 0.48,
+                flapPhase: 0
+              };
+            }
+
+            // Update rock obstacles & check collisions
             for (let i = game.obstacles.length - 1; i >= 0; i--) {
               const obs = game.obstacles[i];
               obs.x -= game.speed * dt;
-
-              const obsWaveY = getWaveY(
+              obs.y = getWaveY(
                 obs.x,
                 waterState.phaseTime,
                 waterState.amplitudeScale,
                 waterState.baseYRatio
               );
-              const oHalfW = obs.w * 0.36;
-              const oTop = obsWaveY - obs.h * 0.82;
 
-              if (
-                p.x + pHalfW > obs.x - oHalfW &&
-                p.x - pHalfW < obs.x + oHalfW &&
-                p.y - 2 > oTop &&
-                p.y - pHeight < obsWaveY
-              ) {
-                game.gameOver = true;
-                for (let s = 0; s < 18; s++) {
-                  game.spray.push({
-                    x: p.x,
-                    y: p.y - 12,
-                    vx: (Math.random() - 0.5) * 280,
-                    vy: -80 - Math.random() * 220,
-                    r: 1.5 + Math.random() * 2,
-                    life: 0.55 + Math.random() * 0.3
-                  });
-                }
+              if (obs.x < -90) {
+                game.obstacles.splice(i, 1);
+                continue;
               }
 
-              if (obs.x < -80) {
-                game.obstacles.splice(i, 1);
+              const pLeft = p.x - 14;
+              const pRight = p.x + 14;
+              const pBottom = p.y - 2;
+              const pTop = p.y - (p.ducking && p.grounded ? 26 : 40);
+
+              const oLeft = obs.x - obs.w * 0.34;
+              const oRight = obs.x + obs.w * 0.34;
+              const oTop = obs.y - obs.h * 0.82;
+              const oBottom = obs.y + 8;
+
+              if (pRight > oLeft && pLeft < oRight && pBottom > oTop && pTop < oBottom) {
+                game.gameOver = true;
+                p.ducking = false;
+              }
+            }
+
+            // Update leaping shark & check collision
+            if (game.shark) {
+              const s = game.shark;
+              s.x += s.vx * dt;
+              s.vy += 880 * dt;
+              s.y += s.vy * dt;
+              s.angle = Math.max(-0.65, Math.min(0.65, Math.atan2(s.vy, Math.abs(s.vx)) * 0.85));
+
+              const pLeft = p.x - 14;
+              const pRight = p.x + 14;
+              const pBottom = p.y - 2;
+              const pTop = p.y - (p.ducking && p.grounded ? 26 : 40);
+
+              const sLeft = s.x - 26;
+              const sRight = s.x + 26;
+              const sTop = s.y - 12;
+              const sBottom = s.y + 10;
+
+              if (pRight > sLeft && pLeft < sRight && pBottom > sTop && pTop < sBottom) {
+                game.gameOver = true;
+                p.ducking = false;
+              } else if (s.x < -90 || s.y > height + 60) {
+                game.shark = null;
+              }
+            }
+
+            // Update locked-on attack bird & check collision
+            if (game.attackBird) {
+              const ab = game.attackBird;
+              ab.flapPhase += dt * 16;
+              if (ab.telegraphTimer > 0) {
+                ab.telegraphTimer -= dt;
+              } else {
+                ab.x += ab.vx * dt;
+                ab.y += ab.vy * dt;
+              }
+
+              const pLeft = p.x - 14;
+              const pRight = p.x + 14;
+              const pBottom = p.y - 2;
+              const pTop = p.y - (p.ducking && p.grounded ? 26 : 40);
+
+              const bLeft = ab.x - 14;
+              const bRight = ab.x + 14;
+              const bTop = ab.y - 10;
+              const bBottom = ab.y + 10;
+
+              if (pRight > bLeft && pLeft < bRight && pBottom > bTop && pTop < bBottom) {
+                game.gameOver = true;
+                p.ducking = false;
+              } else if (ab.x < -70 || ab.y > height + 60) {
+                game.attackBird = null;
               }
             }
           }
 
-          for (let i = 0; i < game.obstacles.length; i++) {
-            const obs = game.obstacles[i];
-            const obsWaveY = getWaveY(
-              obs.x,
-              waterState.phaseTime,
-              waterState.amplitudeScale,
-              waterState.baseYRatio
-            );
-            drawRockObstacle(obs, obsWaveY);
-          }
-
+          // Update spray particles
           for (let i = game.spray.length - 1; i >= 0; i--) {
             const sp = game.spray[i];
+            sp.vy += 420 * dt;
             sp.x += sp.vx * dt;
             sp.y += sp.vy * dt;
-            sp.vy += 420 * dt;
             sp.life -= dt;
-
             if (sp.life <= 0) {
               game.spray.splice(i, 1);
-              continue;
             }
-
-            ctx.beginPath();
-            ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
-            ctx.fillStyle = `rgba(10, 10, 10, ${Math.min(1, sp.life * 2.2).toFixed(3)})`;
-            ctx.fill();
           }
 
+          // Draw ambient sky birds
+          for (let i = 0; i < game.ambientBirds.length; i++) {
+            drawAmbientBird(game.ambientBirds[i]);
+          }
+
+          // Draw rock obstacles
+          for (let i = 0; i < game.obstacles.length; i++) {
+            drawRockObstacle(game.obstacles[i]);
+          }
+
+          // Draw leaping shark & locked-on attack bird if active
+          if (game.shark) {
+            drawShark(game.shark);
+          }
+          if (game.attackBird) {
+            drawAttackBird(game.attackBird);
+          }
+
+          // Draw spray particles
+          ctx.fillStyle = "#0a0a0a";
+          for (let i = 0; i < game.spray.length; i++) {
+            const sp = game.spray[i];
+            ctx.globalAlpha = Math.max(0, Math.min(0.85, sp.life * 2));
+            ctx.beginPath();
+            ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+
+          // Draw surfer
           drawSurfer(p);
 
+          // Minimalist Wipeout Prompt
           if (game.gameOver) {
             ctx.save();
             ctx.textAlign = "center";
             ctx.fillStyle = "#0a0a0a";
-            ctx.font = '700 clamp(22px, 3.6vw, 34px) "Courier Prime", "Courier New", monospace';
-            ctx.fillText("WIPEOUT", width * 0.5, height * 0.38);
-
+            ctx.font = '700 22px "Trebuchet MS", "Segoe UI", sans-serif';
+            ctx.fillText("wiped out", width * 0.5, height * 0.36);
             ctx.fillStyle = "#666666";
-            ctx.font = '400 clamp(13px, 1.8vw, 16px) "Courier Prime", "Courier New", monospace';
-            ctx.fillText("PRESS SPACE OR TAP TO PADDLE OUT", width * 0.5, height * 0.38 + 30);
+            ctx.font = '400 13px "Courier Prime", "Courier New", monospace';
+            ctx.fillText("press space or tap to paddle back out", width * 0.5, height * 0.36 + 26);
             ctx.restore();
           }
         }
 
-        requestAnimationFrame(updateAndRender);
+        requestAnimationFrame(animate);
       }
 
-      updateScoreHUD();
-      requestAnimationFrame(updateAndRender);
+      requestAnimationFrame(animate);
     })();</script>
   <script>
 (() => {
