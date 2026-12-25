@@ -2059,7 +2059,14 @@
 
             // Rare 1/367 per-tick leaping shark ambush (allows double-jump while active)
             if (!game.shark && Math.floor(Math.random() * 367) === 0) {
-              const spawnX = width + 55;
+              // Spawn ahead of the surfer instead of at the screen edge so wide
+              // monitors still get a real ambush. The lead scales with speed so
+              // the shark reaches the player's lane as it comes down from the leap.
+              const leapStrikeTime = 1.1;
+              const spawnX = Math.min(
+                width + 55,
+                p.x + (game.speed + 125) * leapStrikeTime
+              );
               const spawnWaveY = getWaveY(
                 spawnX,
                 waterState.phaseTime,
