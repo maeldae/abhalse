@@ -40,6 +40,11 @@
       pointer-events: none;
     }
 
+    body.game-active #waterCanvas {
+      pointer-events: auto;
+      cursor: pointer;
+    }
+
     /* Centered Editorial Stage */
     .stage {
       position: relative;
@@ -53,6 +58,12 @@
       justify-content: center;
       text-align: center;
       transition: opacity 0.42s ease, transform 0.42s ease;
+    }
+
+    body.game-active .stage {
+      opacity: 0;
+      transform: translateY(-10px);
+      pointer-events: none;
     }
 
     /* Ghosted Background Watermark (five-click crack trigger) */
@@ -131,9 +142,21 @@
       color: #0a0a0a;
     }
 
+    /* Interactive 'surf' trigger — five clicks launches the hidden surf game */
     #surfTrigger {
       display: inline-block;
+      cursor: pointer;
       position: relative;
+      pointer-events: auto;
+      transition: transform 0.14s ease, color 0.18s ease;
+    }
+
+    .word:hover #surfTrigger {
+      color: #000000;
+    }
+
+    #surfTrigger:active {
+      transform: translateY(2px) scale(0.985);
     }
 
     /* Quiet Muted Footer Notes */
@@ -179,6 +202,65 @@
     .links-line .sep {
       margin: 0 8px;
       color: #bbbbbb;
+    }
+
+    /* ==========================================================================
+       MINIMALIST GAME HUD (ONLY VISIBLE WHEN SURF GAME IS ACTIVE)
+       ========================================================================== */
+    .game-hud {
+      position: fixed;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.35s ease;
+      font-family: "Courier Prime", "Courier New", Courier, monospace;
+    }
+
+    body.game-active .game-hud {
+      opacity: 1;
+    }
+
+    .hud-top {
+      position: absolute;
+      top: clamp(18px, 3.2vh, 32px);
+      left: clamp(20px, 4vw, 44px);
+      right: clamp(20px, 4vw, 44px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: clamp(0.82rem, 1.3vw, 0.98rem);
+      color: #444444;
+      letter-spacing: 0.8px;
+    }
+
+    .hud-scores {
+      display: flex;
+      gap: clamp(14px, 2.5vw, 28px);
+    }
+
+    .hud-scores span strong {
+      color: #0a0a0a;
+      font-weight: 700;
+    }
+
+    #exitGameBtn {
+      pointer-events: auto;
+      background: none;
+      border: none;
+      font-family: inherit;
+      font-size: inherit;
+      color: #777777;
+      cursor: pointer;
+      padding: 4px 6px;
+      letter-spacing: 0.6px;
+      transition: color 0.15s ease;
+    }
+
+    #exitGameBtn:hover {
+      color: #0a0a0a;
+      text-decoration: underline;
+      text-underline-offset: 4px;
     }
   </style>
 <style id="interaction-style">
@@ -397,12 +479,12 @@
     <!-- Top Stress Dot & Clickable Monospace IPA -->
     <div class="ipa-group" id="ipaTrigger" role="button" tabindex="0" aria-label="Pronounce lazy.devs.surf">
       <span class="stress-dot" aria-hidden="true"></span>
-      <div class="ipa">/[kuːl dɛvz sɜːrf]/</div>
+      <div class="ipa">/[ˈleɪzi dɛvz sɜːrf]/</div>
     </div>
 
     <!-- Massive Centered Display Title (non-interactive) -->
     <h1 class="word">
-      cool<span class="dot">.</span>devs<span class="dot">.</span><span id="surfTrigger">surf</span>
+      cool<span class="dot">.</span>devs<span class="dot">.</span><span id="surfTrigger" role="button" tabindex="0" aria-label="surf">surf</span>
     </h1>
 
     <!-- Muted Footer Notes & Clean Unstyled Links -->
@@ -420,6 +502,17 @@
     </footer>
   </main>
 
+  <!-- Minimalist Monochrome Game HUD -->
+  <div class="game-hud" id="gameHud">
+    <div class="hud-top">
+      <div class="hud-scores">
+        <span>BEST <strong id="hiScoreVal">00000</strong></span>
+        <span>SCORE <strong id="scoreVal">00000</strong></span>
+      </div>
+      <button type="button" id="exitGameBtn" title="Return to landing page (ESC)">[exit]</button>
+    </div>
+  </div>
+
     <div id="kernelpanic" hidden role="alert" aria-label="lazy.devs.surf">
         <img
         src="data:image/webp;base64,UklGRjAGAABXRUJQVlA4ICQGAAAwTQCdASpAAeABPm02lUckI6IhLFIoAIANiWlu4XPBSvn/WBzZRy3hj+w/xv+W/xHqFvc3oBKBfxL6m/Lf4B+4XzL2wD+Cf0b+AfrTlgXwD+/fxv9XP4nrgP4J/wP4j+rXwRxgH8A/hX/R/QDcAP4D/Cf9F9+Heo9AAgMrqWv9ldS1/srqWv9ldS1/srqWv9ldS1/srqWv9ldS1/srqWv9ldS1/sJwIOWWWWWWWWWWWLOv9yB/0L/XCPgFaeWWWWWWWWWWMe7xx7FTgTJ8y39h6OttDTh9ppppppppiKv/zwQOUkw/ni/KGYVABBBBBBBBABmq1KpDnexPDE1OVrhCCYo6d32Aj2EvT5kJp4xYoxYlOW7ZtL7QSwI+RBghl5ReodzQWARMJptHHZhfTmX0xYnNawnDEleUiAh2G2B400rB35pi/BfuFLHQ81YoFuzkfG6QA97IkJlTetkq9fDWYtpz0G1hCowXp3v2Med3uiLeEPbe88dwGYITS2mjD6B3SdcsUVUA6Fxwo9gleUI6aUIjvXLFGLEpoQPCDD8hb8iCBb8aqyVrgYEDzv1BJCvyrjfvd+6aGmO9ldS1/srlWDRCKHWPlNC7UmAPfOK4YRdW39nH5j3jsLWDivMpEBQsskT+Q5bnKsHGbX+yupw7KMWAb8aikDHEEEEEEEEEEED1TT6zeyIJsOl9///////////31UUJNGGkAjAQAlr/YmjcvBbIHfVLLLLLLLLLLLBqlYdFB70RcvGFlllllllllllkPAU/6IQAlr/ZXUtf7K6lr/ZXUtf7K6lr/ZXUtf7K6lr/ZXUtf7K6lr/ZXUtTAAD+/hcAAAEMYmHA3cmd/doGjx29fyFgjxFIAMDzrNQk6P8fd0I43+SxGJhwN3Jnf3aBq+ak0+lbusmM6F14ypGXCyoosSMj/Y3BXzmWdT749ieA7//+D6H7MLzDL6uY+mDFcS7D6kTNoP/1xHWBD+C1WldmMgyq+JgktNRMGrfA9j1pcbHNVnV1xKwJCo07geLkqkYO5yJ6FTHlvI+au0gT+08ZyZ7rbF0e43OhmMfwztoI6BjtnmdO8C0PP6UyqPgmCADat237zRhqIxtQfVwlZw5JJHKljpLjA0zvIG7R1NbFlOk0o26T9jPEISQxkHUgctkn9giugJV84hd2yIPzIP4Iv49JPDaXAKjSZz3xhhGWrIKmZjiKuSr8XJnRSrp2MakdJAuNK7PC/ydyU1CKF9XmlC/NJDGQdPTfZUWXnmeriWOX8sd1+dLn7oH1uMgQslMdPBJURx+G9MtgcDaWMlG5YsTctW35svRhH9owotbdJYIFwQ1f6+uhRfaqfDK7BGEJF0M+llhcDS0zu5IQ4tyvLcrDGhX2e678XU/qNDHTwSVEcfhvTLYHA2ljJRuWLE3LVt+bL0YR/aMKLW3SWCBb+qj6N9nCC3T6Y1KuSIFWlK9Az9fDGSzYb9psNzTlXkbsDhAYqMYNa/t0k4nbbuewaW3FUudMwHx+jQKmgo0XOILI75G3xD3gIZNb0KdY0Xf05w3FJvkB2DBiC3l8+0yIdj8JyoOkGeKGP4vljPc70Pq0NvDcMN+AW4YIguWcUitNHpyX99GxmVWMpGdysT6Sc/0rqKqXHwolOKSaxUnNLFSl+8iYKsA/3kB2knc4aIlYM81ElFlqk2r9onMVTSbFi3h8ZEkp+f1JHq3tzV+MeYUoSwBOnRRTmZkp4IYXuRudCSm4/iKp4xzUgLB9JgXE7lq2aklytBxxHPNDYcWbn5/uk8HLRDOE5NRZydyzeiY0AGKOuLaVLECprpLT6u0LdOQwegTahT16voghiTapYk63Q1hrmCPS1FgAIUkWjWdeOSsyLZ1NfkPcTTz/+SLRrOvHJWYwqU3TbMcF0sR92KLK5Mrbz2JI+XgsaMDoh4q0FGZeUTfbwJ13A4FXMthWEEnJ0nsv5SEjROFiLTmn5qJEoZG+UzHfM1GWXxsHQDGwbnwQwtNI9NFP8RSJVxygDUpkM8rg3bFVvWl+HtrLalk7ITz6r7v+yT8ui5ZWUDb9LxR1aT28nEWKiFuIknrqwVVaeTd6aZeQAAAAAAA="
@@ -432,386 +525,425 @@
   <!-- ======================================================================
        SILENT UI SCRIPT + HEAVY LAYERS (single-file build)
        ====================================================================== -->
-  <script>(function () {
-  'use strict';
+  <script>    (function () {
+      const canvas = document.getElementById("waterCanvas");
+      const ctx = canvas.getContext("2d");
+      const ipaTrigger = document.getElementById("ipaTrigger");
+      const surfTrigger = document.getElementById("surfTrigger");
+      const exitGameBtn = document.getElementById("exitGameBtn");
+      const scoreValEl = document.getElementById("scoreVal");
+      const hiScoreValEl = document.getElementById("hiScoreVal");
 
-  // -------------------------------------------------------------------------
-  // 1. CLICKABLE IPA PRONUNCIATION (SPEECH + SYNTH FALLBACK)
-  // -------------------------------------------------------------------------
-  const ipaTrigger = document.getElementById('ipaTrigger');
+      let width = 0;
+      let height = 0;
+      let dpr = 1;
 
-  function speakTitle() {
-    if (!ipaTrigger) return;
-    ipaTrigger.classList.add('speaking');
-    setTimeout(() => ipaTrigger.classList.remove('speaking'), 550);
+      /* ======================================================================
+         1. CLICKABLE IPA PRONUNCIATION (SPEECH + SYNTH FALLBACK)
+         ====================================================================== */
+      function speakTitle() {
+        ipaTrigger.classList.add("speaking");
+        setTimeout(() => ipaTrigger.classList.remove("speaking"), 550);
 
-    if ('speechSynthesis' in window) {
-      try {
-        window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance('cool devs surf');
-        utter.lang = 'en-US';
-        utter.rate = 0.96;
-        window.speechSynthesis.speak(utter);
-        return;
-      } catch (err) {
-        // Fall through to subtle Web Audio chime
+        if ("speechSynthesis" in window) {
+          try {
+            window.speechSynthesis.cancel();
+            const utter = new SpeechSynthesisUtterance("lazy devs surf");
+            utter.lang = "en-US";
+            utter.rate = 0.96;
+            window.speechSynthesis.speak(utter);
+            return;
+          } catch (err) {
+            // Fall through to subtle Web Audio chime
+          }
+        }
+
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          const actx = new AudioCtx();
+          const now = actx.currentTime;
+          [261.63, 329.63, 392.0].forEach((freq, i) => {
+            const osc = actx.createOscillator();
+            const gain = actx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(freq, now + i * 0.11);
+            gain.gain.setValueAtTime(0.0001, now + i * 0.11);
+            gain.gain.exponentialRampToValueAtTime(0.04, now + i * 0.11 + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.11 + 0.18);
+            osc.connect(gain);
+            gain.connect(actx.destination);
+            osc.start(now + i * 0.11);
+            osc.stop(now + i * 0.11 + 0.2);
+          });
+        } catch (err) {
+          // Ignore if audio context is blocked
+        }
       }
-    }
 
-    try {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) return;
-      const actx = new AudioCtx();
-      const now = actx.currentTime;
-      [261.63, 329.63, 392.0].forEach((freq, i) => {
-        const osc = actx.createOscillator();
-        const gain = actx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, now + i * 0.11);
-        gain.gain.setValueAtTime(0.0001, now + i * 0.11);
-        gain.gain.exponentialRampToValueAtTime(0.04, now + i * 0.11 + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.11 + 0.18);
-        osc.connect(gain);
-        gain.connect(actx.destination);
-        osc.start(now + i * 0.11);
-        osc.stop(now + i * 0.11 + 0.2);
+      ipaTrigger.addEventListener("click", speakTitle);
+      ipaTrigger.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          speakTitle();
+        }
       });
-    } catch (err) {
-      // Ignore if audio context is blocked
-    }
-  }
 
-  if (ipaTrigger) {
-    ipaTrigger.addEventListener('click', speakTitle);
-    ipaTrigger.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        speakTitle();
+      /* ======================================================================
+         2. UNIFIED ROLLING OCEAN WATER ENGINE (SHARED BY LANDING & GAME)
+         ====================================================================== */
+      const waterState = {
+        phaseTime: 0,
+        scrollSpeed: 0.48,
+        amplitudeScale: 0.68,
+        baseYRatio: 0.565,
+        pointerX: null,
+        pointerY: null,
+        prevPointerX: null,
+        prevPointerY: null,
+        pointerVx: 0,
+        pointerEnergy: 0,
+        clickBoost: 0,
+        wakes: [],
+        droplets: []
+      };
+
+      const rings = [];
+
+      function addClickRing(x, y, maxRadius) {
+        rings.push({
+          x,
+          y,
+          r: 4,
+          maxR: maxRadius || 120,
+          alpha: 0.34
+        });
       }
-    });
-  }
 
-  // -------------------------------------------------------------------------
-  // 2. UNIFIED ROLLING OCEAN WATER ENGINE
-  // -------------------------------------------------------------------------
-  const canvas = document.getElementById('waterCanvas');
-  const ctx = canvas ? canvas.getContext('2d') : null;
-
-  let width = 0;
-  let height = 0;
-  let dpr = 1;
-
-  const waterState = {
-    phaseTime: 0,
-    scrollSpeed: 0.48,
-    amplitudeScale: 0.68,
-    baseYRatio: 0.565,
-    pointerX: null,
-    pointerY: null,
-    prevPointerX: null,
-    prevPointerY: null,
-    pointerVx: 0,
-    pointerEnergy: 0,
-    clickBoost: 0,
-    wakes: [],
-    droplets: []
-  };
-
-  const rings = [];
-
-  function addClickRing(x, y, maxRadius) {
-    rings.push({
-      x,
-      y,
-      r: 4,
-      maxR: maxRadius || 120,
-      alpha: 0.34
-    });
-  }
-
-  function addSurfaceWake(x, vx, strength) {
-    waterState.wakes.push({
-      x,
-      vx: vx * 0.32,
-      amp: Math.max(-22, Math.min(22, strength)),
-      sigma: 34 + Math.min(36, Math.abs(vx) * 0.03),
-      age: 0,
-      maxAge: 1.35
-    });
-    if (waterState.wakes.length > 26) {
-      waterState.wakes.shift();
-    }
-  }
-
-  function triggerWaterSplash(x, y, intensity, vx) {
-    const count = Math.min(18, Math.max(5, Math.round(intensity * 10)));
-    addClickRing(x, y, 28 + intensity * 38);
-    addSurfaceWake(x, vx || 0, intensity * 12);
-
-    for (let i = 0; i < count; i++) {
-      const spread = (Math.random() - 0.5) * 2.1;
-      const speed = (65 + Math.random() * 145) * Math.min(1.5, 0.65 + intensity * 0.55);
-      waterState.droplets.push({
-        x: x + (Math.random() - 0.5) * 14,
-        y: y - 2,
-        vx: Math.sin(spread) * speed + (vx || 0) * 0.14,
-        vy: -Math.cos(spread * 0.65) * speed - 35,
-        r: 1.1 + Math.random() * 1.45,
-        life: 0.42 + Math.random() * 0.32
-      });
-    }
-    if (waterState.droplets.length > 90) {
-      waterState.droplets.splice(0, waterState.droplets.length - 90);
-    }
-  }
-
-  function getWaveY(x, t, ampScale, baseRatio) {
-    const base = height * baseRatio;
-    const primary = Math.sin(x * 0.011 - t * 4.4) * 8.2 * ampScale;
-    const secondary = Math.sin(x * 0.025 - t * 7.2 + 1.3) * 3.5 * ampScale;
-    const chop = Math.cos(x * 0.052 - t * 10.4) * 1.45 * ampScale;
-
-    let interactiveOffset = 0;
-    if (waterState.pointerX !== null && waterState.pointerEnergy > 0.004) {
-      const dx = x - waterState.pointerX;
-      const sigma = 82;
-      const gauss = Math.exp(-(dx * dx) / (2 * sigma * sigma));
-      const dir = Math.sign(waterState.pointerVx || 1);
-      const dragWave =
-        Math.sin(dx * 0.065 - dir * 1.1) *
-        (6.2 + Math.min(8, Math.abs(waterState.pointerVx) * 0.008));
-      const dip = 4.5 * Math.exp(-(dx * dx) / (2 * 38 * 38));
-      interactiveOffset += (dragWave + dip) * waterState.pointerEnergy * gauss;
-    }
-
-    for (let i = 0; i < waterState.wakes.length; i++) {
-      const w = waterState.wakes[i];
-      const dx = x - w.x;
-      if (Math.abs(dx) > w.sigma * 3.2) continue;
-      const env = Math.exp(-(dx * dx) / (2 * w.sigma * w.sigma));
-      const fade = Math.max(0, 1 - w.age / w.maxAge);
-      const ripple = Math.cos(dx * 0.085 - w.age * 11 * Math.sign(w.vx || 1));
-      interactiveOffset += w.amp * fade * fade * env * ripple;
-    }
-
-    return base + primary + secondary + chop + interactiveOffset;
-  }
-
-  function getWaveSlope(x, t, ampScale, baseRatio) {
-    const dx = 4;
-    return (
-      (getWaveY(x + dx, t, ampScale, baseRatio) -
-        getWaveY(x - dx, t, ampScale, baseRatio)) /
-      (dx * 2)
-    );
-  }
-
-  function renderUnifiedOcean(t, ampScale, baseRatio) {
-    if (!ctx) return;
-
-    // 1. Distant background swell line
-    ctx.beginPath();
-    for (let x = 0; x <= width; x += 8) {
-      const y =
-        height * (baseRatio - 0.028) +
-        Math.sin(x * 0.007 - t * 2.2 + 1.1) * (6 * ampScale);
-      if (x === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    }
-    ctx.lineWidth = 1.1;
-    ctx.strokeStyle = `rgba(10, 10, 10, ${(0.13 + ampScale * 0.07).toFixed(3)})`;
-    ctx.stroke();
-
-    // 2. Primary surfable wave line
-    ctx.beginPath();
-    for (let x = 0; x <= width; x += 4) {
-      const y = getWaveY(x, t, ampScale, baseRatio);
-      if (x === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    }
-    ctx.lineWidth = 2.2;
-    ctx.strokeStyle = '#0a0a0a';
-    ctx.stroke();
-
-    // 3. Subtle subsurface ocean depth fill
-    ctx.lineTo(width, height);
-    ctx.lineTo(0, height);
-    ctx.closePath();
-    ctx.fillStyle = 'rgba(10, 10, 10, 0.035)';
-    ctx.fill();
-
-    // 4. Parallel rolling internal wave lines below the surface
-    for (let layer = 1; layer <= 2; layer++) {
-      ctx.beginPath();
-      for (let x = 0; x <= width; x += 10) {
-        const y =
-          getWaveY(
-            x + layer * 45,
-            t * (1 + layer * 0.15),
-            ampScale * 0.85,
-            baseRatio
-          ) +
-          layer * 26;
-        if (x === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
+      function addSurfaceWake(x, vx, strength) {
+        waterState.wakes.push({
+          x,
+          vx: vx * 0.32,
+          amp: Math.max(-22, Math.min(22, strength)),
+          sigma: 34 + Math.min(36, Math.abs(vx) * 0.03),
+          age: 0,
+          maxAge: 1.35
+        });
+        if (waterState.wakes.length > 26) {
+          waterState.wakes.shift();
+        }
       }
-      ctx.lineWidth = 1;
-      ctx.strokeStyle = `rgba(10, 10, 10, ${(0.18 - layer * 0.05).toFixed(3)})`;
-      ctx.stroke();
-    }
 
-    // 5. Drifting crest foam dashes
-    const foamSpacing = 185;
-    const driftOffset = (t * 96) % foamSpacing;
-    ctx.lineWidth = 1.25;
-    ctx.strokeStyle = `rgba(10, 10, 10, ${(0.18 + ampScale * 0.14).toFixed(3)})`;
-    for (let fx = -foamSpacing; fx < width + foamSpacing; fx += foamSpacing) {
-      const xStart = fx + (foamSpacing - driftOffset);
-      const xEnd = xStart + 20;
-      const yStart = getWaveY(xStart, t, ampScale, baseRatio) + 6;
-      const yEnd = getWaveY(xEnd, t, ampScale, baseRatio) + 6;
-      ctx.beginPath();
-      ctx.moveTo(xStart, yStart);
-      ctx.lineTo(xEnd, yEnd);
-      ctx.stroke();
-    }
+      function triggerWaterSplash(x, y, intensity, vx) {
+        const count = Math.min(18, Math.max(5, Math.round(intensity * 10)));
+        addClickRing(x, y, 28 + intensity * 38);
+        addSurfaceWake(x, vx || 0, intensity * 12);
 
-    // 6. Hover buoyancy sparkles & tactile wake trail
-    if (waterState.pointerX !== null && waterState.pointerEnergy > 0.05) {
-      const px = waterState.pointerX;
-      const e = waterState.pointerEnergy;
-      ctx.save();
-      ctx.lineCap = 'round';
-      ctx.lineWidth = 1.5;
-      ctx.strokeStyle = `rgba(10, 10, 10, ${(0.45 * e).toFixed(3)})`;
-      ctx.beginPath();
-      for (let ox = -44; ox <= 44; ox += 4) {
-        const sx = px + ox;
-        const sy = getWaveY(sx, t, ampScale, baseRatio) - 3.5;
-        if (ox === -44) ctx.moveTo(sx, sy);
-        else ctx.lineTo(sx, sy);
+        for (let i = 0; i < count; i++) {
+          const spread = (Math.random() - 0.5) * 2.1;
+          const speed = (65 + Math.random() * 145) * Math.min(1.5, 0.65 + intensity * 0.55);
+          waterState.droplets.push({
+            x: x + (Math.random() - 0.5) * 14,
+            y: y - 2,
+            vx: Math.sin(spread) * speed + (vx || 0) * 0.14,
+            vy: -Math.cos(spread * 0.65) * speed - 35,
+            r: 1.1 + Math.random() * 1.45,
+            life: 0.42 + Math.random() * 0.32
+          });
+        }
+        if (waterState.droplets.length > 90) {
+          waterState.droplets.splice(0, waterState.droplets.length - 90);
+        }
       }
-      ctx.stroke();
 
-      ctx.fillStyle = `rgba(10, 10, 10, ${(0.55 * e).toFixed(3)})`;
-      for (let k = -2; k <= 2; k++) {
-        const gx = px + k * 19 + Math.sin(t * 9 + k) * 4;
-        const gy = getWaveY(gx, t, ampScale, baseRatio) - 6 - Math.abs(k) * 0.8;
-        ctx.beginPath();
-        ctx.arc(gx, gy, 1.15, 0, Math.PI * 2);
-        ctx.fill();
+      function getWaveY(x, t, ampScale, baseRatio) {
+        const base = height * baseRatio;
+        const primary = Math.sin(x * 0.011 - t * 4.4) * 8.2 * ampScale;
+        const secondary = Math.sin(x * 0.025 - t * 7.2 + 1.3) * 3.5 * ampScale;
+        const chop = Math.cos(x * 0.052 - t * 10.4) * 1.45 * ampScale;
+
+        let interactiveOffset = 0;
+        if (!game.active) {
+          if (waterState.pointerX !== null && waterState.pointerEnergy > 0.004) {
+            const dx = x - waterState.pointerX;
+            const sigma = 82;
+            const gauss = Math.exp(-(dx * dx) / (2 * sigma * sigma));
+            const dir = Math.sign(waterState.pointerVx || 1);
+            const dragWave =
+              Math.sin(dx * 0.065 - dir * 1.1) *
+              (6.2 + Math.min(8, Math.abs(waterState.pointerVx) * 0.008));
+            const dip = 4.5 * Math.exp(-(dx * dx) / (2 * 38 * 38));
+            interactiveOffset += (dragWave + dip) * waterState.pointerEnergy * gauss;
+          }
+
+          for (let i = 0; i < waterState.wakes.length; i++) {
+            const w = waterState.wakes[i];
+            const dx = x - w.x;
+            if (Math.abs(dx) > w.sigma * 3.2) continue;
+            const env = Math.exp(-(dx * dx) / (2 * w.sigma * w.sigma));
+            const fade = Math.max(0, 1 - w.age / w.maxAge);
+            const ripple = Math.cos(dx * 0.085 - w.age * 11 * Math.sign(w.vx || 1));
+            interactiveOffset += w.amp * fade * fade * env * ripple;
+          }
+        }
+
+        return base + primary + secondary + chop + interactiveOffset;
       }
-      ctx.restore();
-    }
 
-    // 7. Monochrome splash droplets
-    for (let i = 0; i < waterState.droplets.length; i++) {
-      const d = waterState.droplets[i];
-      ctx.beginPath();
-      ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
-      ctx.fillStyle = `rgba(10, 10, 10, ${Math.min(1, d.life * 2.1).toFixed(3)})`;
-      ctx.fill();
-    }
-  }
-
-  function resizeCanvas() {
-    if (!canvas) return;
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
-    width = window.innerWidth;
-    height = window.innerHeight;
-    canvas.width = Math.floor(width * dpr);
-    canvas.height = Math.floor(height * dpr);
-    if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  }
-
-  window.addEventListener('resize', resizeCanvas);
-  resizeCanvas();
-
-  let lastPointerTime = performance.now();
-  let lastWakeSpawnTime = 0;
-
-  window.addEventListener('pointermove', (e) => {
-    const now = performance.now();
-    const dt = Math.max(0.008, (now - lastPointerTime) / 1000);
-    lastPointerTime = now;
-
-    const prevX = waterState.pointerX !== null ? waterState.pointerX : e.clientX;
-    const prevY = waterState.pointerY !== null ? waterState.pointerY : e.clientY;
-    const vx = (e.clientX - prevX) / dt;
-
-    waterState.prevPointerX = prevX;
-    waterState.prevPointerY = prevY;
-    waterState.pointerX = e.clientX;
-    waterState.pointerY = e.clientY;
-    waterState.pointerVx = waterState.pointerVx * 0.45 + vx * 0.55;
-
-    const surfaceY = getWaveY(
-      e.clientX,
-      waterState.phaseTime,
-      waterState.amplitudeScale,
-      waterState.baseYRatio
-    );
-    const prevSurfaceY = getWaveY(
-      prevX,
-      waterState.phaseTime,
-      waterState.amplitudeScale,
-      waterState.baseYRatio
-    );
-
-    const crossedSurface =
-      (prevY < prevSurfaceY && e.clientY >= surfaceY) ||
-      (prevY > prevSurfaceY && e.clientY <= surfaceY);
-
-    if (crossedSurface) {
-      const speedMag = Math.min(1.6, 0.55 + Math.hypot(vx, (e.clientY - prevY) / dt) / 900);
-      triggerWaterSplash(e.clientX, surfaceY, speedMag, vx);
-      waterState.pointerEnergy = 1.0;
-    }
-
-    const dist = Math.abs(e.clientY - surfaceY);
-    if (dist < 155) {
-      const proximity = 1 - dist / 155;
-      waterState.pointerEnergy = Math.max(
-        waterState.pointerEnergy,
-        proximity * 1.15
-      );
-
-      if (Math.abs(vx) > 90 && now - lastWakeSpawnTime > 42) {
-        lastWakeSpawnTime = now;
-        addSurfaceWake(
-          e.clientX,
-          vx,
-          Math.sign(vx) * Math.min(11, Math.abs(vx) * 0.0085) * proximity
+      function getWaveSlope(x, t, ampScale, baseRatio) {
+        const dx = 4;
+        return (
+          (getWaveY(x + dx, t, ampScale, baseRatio) -
+            getWaveY(x - dx, t, ampScale, baseRatio)) /
+          (dx * 2)
         );
       }
-    }
-  });
 
-  window.addEventListener('pointerdown', (e) => {
-    if (
-      e.target &&
-      e.target.closest &&
-      e.target.closest('a, button, #crackWatermark, #ipaTrigger')
-    ) {
-      return;
-    }
+      function renderUnifiedOcean(t, ampScale, baseRatio) {
+        // 1. Distant background swell line
+        ctx.beginPath();
+        for (let x = 0; x <= width; x += 8) {
+          const y =
+            height * (baseRatio - 0.028) +
+            Math.sin(x * 0.007 - t * 2.2 + 1.1) * (6 * ampScale);
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.lineWidth = 1.1;
+        ctx.strokeStyle = `rgba(10, 10, 10, ${(0.13 + ampScale * 0.07).toFixed(3)})`;
+        ctx.stroke();
 
-    const surfaceY = getWaveY(
-      e.clientX,
-      waterState.phaseTime,
-      waterState.amplitudeScale,
-      waterState.baseYRatio
-    );
-    if (e.clientY >= surfaceY - 45) {
-      waterState.pointerX = e.clientX;
-      waterState.pointerY = e.clientY;
-      waterState.pointerEnergy = 1.15;
-      triggerWaterSplash(e.clientX, surfaceY, 1.15, 0);
-    }
-  });
+        // 2. Primary surfable wave line
+        ctx.beginPath();
+        for (let x = 0; x <= width; x += 4) {
+          const y = getWaveY(x, t, ampScale, baseRatio);
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = "#0a0a0a";
+        ctx.stroke();
+
+        // 3. Subtle subsurface ocean depth fill
+        ctx.lineTo(width, height);
+        ctx.lineTo(0, height);
+        ctx.closePath();
+        ctx.fillStyle = "rgba(10, 10, 10, 0.035)";
+        ctx.fill();
+
+        // 4. Parallel rolling internal wave lines below the surface
+        for (let layer = 1; layer <= 2; layer++) {
+          ctx.beginPath();
+          for (let x = 0; x <= width; x += 10) {
+            const y =
+              getWaveY(
+                x + layer * 45,
+                t * (1 + layer * 0.15),
+                ampScale * 0.85,
+                baseRatio
+              ) +
+              layer * 26;
+            if (x === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.lineWidth = 1;
+          ctx.strokeStyle = `rgba(10, 10, 10, ${(0.18 - layer * 0.05).toFixed(3)})`;
+          ctx.stroke();
+        }
+
+        // 5. Drifting crest foam dashes
+        const foamSpacing = 185;
+        const driftOffset = (t * 96) % foamSpacing;
+        ctx.lineWidth = 1.25;
+        ctx.strokeStyle = `rgba(10, 10, 10, ${(0.18 + ampScale * 0.14).toFixed(3)})`;
+        for (let fx = -foamSpacing; fx < width + foamSpacing; fx += foamSpacing) {
+          const xStart = fx + (foamSpacing - driftOffset);
+          const xEnd = xStart + 20;
+          const yStart = getWaveY(xStart, t, ampScale, baseRatio) + 6;
+          const yEnd = getWaveY(xEnd, t, ampScale, baseRatio) + 6;
+          ctx.beginPath();
+          ctx.moveTo(xStart, yStart);
+          ctx.lineTo(xEnd, yEnd);
+          ctx.stroke();
+        }
+
+        // 6. Landing-page hover buoyancy sparkles & tactile wake trail
+        if (!game.active && waterState.pointerX !== null && waterState.pointerEnergy > 0.05) {
+          const px = waterState.pointerX;
+          const e = waterState.pointerEnergy;
+          ctx.save();
+          ctx.lineCap = "round";
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = `rgba(10, 10, 10, ${(0.45 * e).toFixed(3)})`;
+          ctx.beginPath();
+          for (let ox = -44; ox <= 44; ox += 4) {
+            const sx = px + ox;
+            const sy = getWaveY(sx, t, ampScale, baseRatio) - 3.5;
+            if (ox === -44) ctx.moveTo(sx, sy);
+            else ctx.lineTo(sx, sy);
+          }
+          ctx.stroke();
+
+          ctx.fillStyle = `rgba(10, 10, 10, ${(0.55 * e).toFixed(3)})`;
+          for (let k = -2; k <= 2; k++) {
+            const gx = px + k * 19 + Math.sin(t * 9 + k) * 4;
+            const gy = getWaveY(gx, t, ampScale, baseRatio) - 6 - Math.abs(k) * 0.8;
+            ctx.beginPath();
+            ctx.arc(gx, gy, 1.15, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // 7. Landing-page monochrome splash droplets
+        if (!game.active) {
+          for (let i = 0; i < waterState.droplets.length; i++) {
+            const d = waterState.droplets[i];
+            ctx.beginPath();
+            ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(10, 10, 10, ${Math.min(1, d.life * 2.1).toFixed(3)})`;
+            ctx.fill();
+          }
+        }
+      }
+
+      function resizeCanvas() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      window.addEventListener("resize", resizeCanvas);
+      resizeCanvas();
+
+      let lastPointerTime = performance.now();
+      let lastWakeSpawnTime = 0;
+
+      window.addEventListener("pointermove", (e) => {
+        if (game.active) return;
+        const now = performance.now();
+        const dt = Math.max(0.008, (now - lastPointerTime) / 1000);
+        lastPointerTime = now;
+
+        const prevX = waterState.pointerX !== null ? waterState.pointerX : e.clientX;
+        const prevY = waterState.pointerY !== null ? waterState.pointerY : e.clientY;
+        const vx = (e.clientX - prevX) / dt;
+
+        waterState.prevPointerX = prevX;
+        waterState.prevPointerY = prevY;
+        waterState.pointerX = e.clientX;
+        waterState.pointerY = e.clientY;
+        waterState.pointerVx = waterState.pointerVx * 0.45 + vx * 0.55;
+
+        const surfaceY = getWaveY(
+          e.clientX,
+          waterState.phaseTime,
+          waterState.amplitudeScale,
+          waterState.baseYRatio
+        );
+        const prevSurfaceY = getWaveY(
+          prevX,
+          waterState.phaseTime,
+          waterState.amplitudeScale,
+          waterState.baseYRatio
+        );
+
+        const crossedSurface =
+          (prevY < prevSurfaceY && e.clientY >= surfaceY) ||
+          (prevY > prevSurfaceY && e.clientY <= surfaceY);
+
+        if (crossedSurface) {
+          const speedMag = Math.min(1.6, 0.55 + Math.hypot(vx, (e.clientY - prevY) / dt) / 900);
+          triggerWaterSplash(e.clientX, surfaceY, speedMag, vx);
+          waterState.pointerEnergy = 1.0;
+        }
+
+        const dist = Math.abs(e.clientY - surfaceY);
+        if (dist < 155) {
+          const proximity = 1 - dist / 155;
+          waterState.pointerEnergy = Math.max(
+            waterState.pointerEnergy,
+            proximity * 1.15
+          );
+
+          if (Math.abs(vx) > 90 && now - lastWakeSpawnTime > 42) {
+            lastWakeSpawnTime = now;
+            addSurfaceWake(
+              e.clientX,
+              vx,
+              Math.sign(vx) * Math.min(11, Math.abs(vx) * 0.0085) * proximity
+            );
+          }
+        }
+      });
+
+      window.addEventListener("pointerdown", (e) => {
+        if (game.active) return;
+        if (e.target.closest("a, button, #surfTrigger, #crackWatermark, #ipaTrigger")) return;
+
+        const surfaceY = getWaveY(
+          e.clientX,
+          waterState.phaseTime,
+          waterState.amplitudeScale,
+          waterState.baseYRatio
+        );
+        if (e.clientY >= surfaceY - 45) {
+          waterState.pointerX = e.clientX;
+          waterState.pointerY = e.clientY;
+          waterState.pointerEnergy = 1.15;
+          triggerWaterSplash(e.clientX, surfaceY, 1.15, 0);
+        }
+      });
+
+      /* ======================================================================
+         3. 5-CLICK 'SURF' EASTER EGG TRIGGER
+         ====================================================================== */
+      let surfClickCount = 0;
+      let surfClickResetTimer = null;
+      let isLaunchingGame = false;
+
+      function triggerSurfClick(e) {
+        if (game.active || isLaunchingGame) return;
+        e.stopPropagation();
+
+        surfClickCount++;
+        clearTimeout(surfClickResetTimer);
+
+        const rect = surfTrigger.getBoundingClientRect();
+        const cx = rect.left + rect.width * 0.5;
+        const cy = rect.top + rect.height * 0.58;
+
+        waterState.clickBoost = Math.min(0.65, waterState.clickBoost + 0.16 * surfClickCount);
+        addClickRing(cx, cy, 42 + surfClickCount * 24);
+
+        if (surfClickCount >= 5) {
+          surfClickCount = 0;
+          isLaunchingGame = true;
+          addClickRing(cx, cy, Math.max(width, height) * 0.55);
+
+          setTimeout(() => {
+            isLaunchingGame = false;
+            startGame();
+          }, 340);
+        } else {
+          surfClickResetTimer = setTimeout(() => {
+            surfClickCount = 0;
+          }, 2200);
+        }
+      }
+
+      surfTrigger.addEventListener("click", triggerSurfClick);
+      surfTrigger.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          triggerSurfClick(e);
+        }
+      });
 
   // -------------------------------------------------------------------------
-  // 3. FIVE-CLICK CRACKING WATERMARK -> KERNEL PANIC + HEAVY LAYERS
+  // 3b. FIVE-CLICK CRACKING WATERMARK -> KERNEL PANIC + HEAVY LAYERS
   // -------------------------------------------------------------------------
   const mark = document.getElementById('crackWatermark');
   const overlay = document.getElementById('crackOverlay');
@@ -989,86 +1121,682 @@
     });
   }
 
-  // -------------------------------------------------------------------------
-  // 4. LANDING OCEAN RENDER & SIMULATION LOOP
-  // -------------------------------------------------------------------------
-  let lastFrameTime = performance.now();
-
-  function updateAndRender(now) {
-    const dt = Math.min((now - lastFrameTime) / 1000, 0.05);
-    lastFrameTime = now;
-
-    if (!ctx) return;
-    ctx.clearRect(0, 0, width, height);
-
-    const targetSpeed = 0.48 + waterState.clickBoost * 0.75;
-    const targetAmp = 0.68 + waterState.clickBoost * 0.55;
-    const targetRatio = 0.565;
-
-    waterState.scrollSpeed += (targetSpeed - waterState.scrollSpeed) * Math.min(1, dt * 6);
-    waterState.amplitudeScale += (targetAmp - waterState.amplitudeScale) * Math.min(1, dt * 6);
-    waterState.baseYRatio += (targetRatio - waterState.baseYRatio) * Math.min(1, dt * 6);
-
-    waterState.phaseTime += dt * waterState.scrollSpeed;
-    waterState.pointerEnergy *= Math.pow(0.06, dt);
-    waterState.pointerVx *= Math.pow(0.02, dt);
-    waterState.clickBoost *= Math.pow(0.18, dt);
-
-    for (let i = waterState.wakes.length - 1; i >= 0; i--) {
-      const w = waterState.wakes[i];
-      w.age += dt;
-      w.x += w.vx * dt;
-      w.sigma += 14 * dt;
-      if (w.age >= w.maxAge) {
-        waterState.wakes.splice(i, 1);
+      /* ======================================================================
+         4. MONOCHROME ENDLESS WAVE RUNNER SURFING GAME
+         ====================================================================== */
+      const STORAGE_KEY = "cool_devs_surf_hi_v1";
+      let hiScore = 0;
+      try {
+        hiScore = parseInt(localStorage.getItem(STORAGE_KEY) || "0", 10) || 0;
+      } catch (e) {
+        hiScore = 0;
       }
-    }
 
-    for (let i = waterState.droplets.length - 1; i >= 0; i--) {
-      const d = waterState.droplets[i];
-      d.x += d.vx * dt;
-      d.y += d.vy * dt;
-      d.vy += 520 * dt;
-      d.life -= dt;
-      const surfaceAtD = getWaveY(
-        d.x,
-        waterState.phaseTime,
-        waterState.amplitudeScale,
-        waterState.baseYRatio
-      );
-      if (d.life <= 0 || (d.vy > 0 && d.y >= surfaceAtD)) {
-        waterState.droplets.splice(i, 1);
+      const game = {
+        active: false,
+        gameOver: false,
+        score: 0,
+        speed: 330,
+        time: 0,
+        spawnTimer: 1.1,
+        obstacles: [],
+        spray: [],
+        player: {
+          x: 0,
+          y: 0,
+          vy: 0,
+          grounded: true,
+          ducking: false,
+          angle: 0,
+          squash: 1
+        }
+      };
+
+      function formatScore(n) {
+        return String(Math.floor(n)).padStart(5, "0");
       }
-    }
 
-    renderUnifiedOcean(
-      waterState.phaseTime,
-      waterState.amplitudeScale,
-      waterState.baseYRatio
-    );
-
-    for (let i = rings.length - 1; i >= 0; i--) {
-      const ring = rings[i];
-      ring.r += (ring.maxR - ring.r) * 0.08 + 1.5;
-      ring.alpha *= 0.945;
-
-      ctx.beginPath();
-      ctx.arc(ring.x, ring.y, ring.r, 0, Math.PI * 2);
-      ctx.lineWidth = 1.25;
-      ctx.strokeStyle = `rgba(17, 17, 17, ${ring.alpha.toFixed(3)})`;
-      ctx.stroke();
-
-      if (ring.alpha < 0.012 || ring.r >= ring.maxR) {
-        rings.splice(i, 1);
+      function updateScoreHUD() {
+        scoreValEl.textContent = formatScore(game.score);
+        hiScoreValEl.textContent = formatScore(hiScore);
       }
-    }
 
-    requestAnimationFrame(updateAndRender);
-  }
+      function resetGameState() {
+        game.gameOver = false;
+        game.score = 0;
+        game.speed = 330;
+        game.time = 0;
+        game.spawnTimer = 1.0;
+        game.obstacles = [];
+        game.spray = [];
 
-  requestAnimationFrame(updateAndRender);
-})();
-</script>
+        const px = Math.min(Math.max(width * 0.2, 85), 220);
+        game.player.x = px;
+        game.player.y = getWaveY(
+          px,
+          waterState.phaseTime,
+          waterState.amplitudeScale,
+          waterState.baseYRatio
+        );
+        game.player.vy = 0;
+        game.player.grounded = true;
+        game.player.ducking = false;
+        game.player.angle = 0;
+        game.player.squash = 1;
+
+        updateScoreHUD();
+      }
+
+      function startGame() {
+        game.active = true;
+        document.body.classList.add("game-active");
+        resetGameState();
+      }
+
+      function exitGame() {
+        game.active = false;
+        game.gameOver = false;
+        waterState.clickBoost = 0;
+        waterState.pointerEnergy = 0;
+        document.body.classList.remove("game-active");
+      }
+
+      exitGameBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        exitGame();
+      });
+
+      function jumpAction() {
+        if (!game.active) return;
+        if (game.gameOver) {
+          resetGameState();
+          return;
+        }
+        if (game.player.grounded) {
+          game.player.vy = -590;
+          game.player.grounded = false;
+          game.player.ducking = false;
+          game.player.squash = 1.16;
+
+          for (let i = 0; i < 12; i++) {
+            game.spray.push({
+              x: game.player.x - 10 + (Math.random() - 0.5) * 18,
+              y: game.player.y + 2,
+              vx: -60 - Math.random() * 140,
+              vy: -90 - Math.random() * 170,
+              r: 1.4 + Math.random() * 1.8,
+              life: 0.45 + Math.random() * 0.25
+            });
+          }
+        }
+      }
+
+      window.addEventListener("keydown", (e) => {
+        if (!game.active) return;
+        if (e.key === "Escape") {
+          e.preventDefault();
+          exitGame();
+          return;
+        }
+        if (e.code === "Space" || e.key === "ArrowUp" || e.key === "w" || e.key === "W") {
+          e.preventDefault();
+          jumpAction();
+        } else if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") {
+          e.preventDefault();
+          if (!game.gameOver) {
+            game.player.ducking = true;
+            if (!game.player.grounded) {
+              game.player.vy += 260;
+            }
+          }
+        }
+      });
+
+      window.addEventListener("keyup", (e) => {
+        if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") {
+          game.player.ducking = false;
+        }
+      });
+
+      let touchStartY = 0;
+      canvas.addEventListener("pointerdown", (e) => {
+        if (!game.active) return;
+        touchStartY = e.clientY;
+        jumpAction();
+      });
+
+      canvas.addEventListener("pointermove", (e) => {
+        if (!game.active || game.gameOver) return;
+        if (e.buttons > 0 && e.clientY - touchStartY > 28) {
+          game.player.ducking = true;
+        }
+      });
+
+      canvas.addEventListener("pointerup", () => {
+        game.player.ducking = false;
+      });
+
+      /* ======================================================================
+         5. ROCK OBSTACLE GENERATOR & FACETED VECTOR ART
+         ====================================================================== */
+      function spawnObstacle() {
+        const types = ["spire", "reef", "twin"];
+        const type = types[Math.floor(Math.random() * types.length)];
+        const x = width + 70;
+
+        if (type === "spire") {
+          game.obstacles.push({
+            type,
+            x,
+            w: 32,
+            h: 46 + Math.random() * 14
+          });
+        } else if (type === "reef") {
+          game.obstacles.push({
+            type,
+            x,
+            w: 58,
+            h: 27 + Math.random() * 7
+          });
+        } else {
+          game.obstacles.push({
+            type,
+            x,
+            w: 48,
+            h: 38 + Math.random() * 10
+          });
+        }
+      }
+
+      function drawRockObstacle(obs, waterY) {
+        const x = obs.x;
+        const y = waterY + 6;
+        const w = obs.w;
+        const h = obs.h;
+
+        ctx.save();
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
+
+        if (obs.type === "spire") {
+          ctx.beginPath();
+          ctx.moveTo(x - w * 0.55, y);
+          ctx.lineTo(x - w * 0.28, y - h * 0.56);
+          ctx.lineTo(x - w * 0.04, y - h);
+          ctx.lineTo(x + w * 0.26, y - h * 0.64);
+          ctx.lineTo(x + w * 0.55, y);
+          ctx.closePath();
+          ctx.fillStyle = "#ffffff";
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = "#0a0a0a";
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(x - w * 0.04, y - h);
+          ctx.lineTo(x + w * 0.06, y - h * 0.45);
+          ctx.lineTo(x + w * 0.16, y);
+          ctx.lineTo(x + w * 0.55, y);
+          ctx.lineTo(x + w * 0.26, y - h * 0.64);
+          ctx.closePath();
+          ctx.fillStyle = "#141414";
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.moveTo(x - w * 0.25, y - h * 0.34);
+          ctx.lineTo(x - w * 0.06, y - h * 0.28);
+          ctx.moveTo(x - w * 0.34, y - h * 0.16);
+          ctx.lineTo(x - w * 0.1, y - h * 0.12);
+          ctx.lineWidth = 1.4;
+          ctx.strokeStyle = "#0a0a0a";
+          ctx.stroke();
+        } else if (obs.type === "reef") {
+          ctx.beginPath();
+          ctx.moveTo(x - w * 0.54, y);
+          ctx.lineTo(x - w * 0.4, y - h * 0.85);
+          ctx.lineTo(x - w * 0.08, y - h);
+          ctx.lineTo(x + w * 0.34, y - h * 0.88);
+          ctx.lineTo(x + w * 0.54, y);
+          ctx.closePath();
+          ctx.fillStyle = "#ffffff";
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = "#0a0a0a";
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(x + w * 0.08, y - h * 0.94);
+          ctx.lineTo(x + w * 0.18, y - h * 0.42);
+          ctx.lineTo(x + w * 0.26, y);
+          ctx.lineTo(x + w * 0.54, y);
+          ctx.lineTo(x + w * 0.34, y - h * 0.88);
+          ctx.closePath();
+          ctx.fillStyle = "#141414";
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.moveTo(x - w * 0.32, y - h * 0.52);
+          ctx.lineTo(x + w * 0.06, y - h * 0.52);
+          ctx.moveTo(x - w * 0.38, y - h * 0.24);
+          ctx.lineTo(x + w * 0.12, y - h * 0.24);
+          ctx.lineWidth = 1.4;
+          ctx.strokeStyle = "#0a0a0a";
+          ctx.stroke();
+        } else {
+          ctx.beginPath();
+          ctx.moveTo(x - w * 0.55, y);
+          ctx.lineTo(x - w * 0.24, y - h * 0.92);
+          ctx.lineTo(x - w * 0.02, y - h * 0.46);
+          ctx.lineTo(x + w * 0.22, y - h);
+          ctx.lineTo(x + w * 0.55, y);
+          ctx.closePath();
+          ctx.fillStyle = "#ffffff";
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = "#0a0a0a";
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.moveTo(x - w * 0.24, y - h * 0.92);
+          ctx.lineTo(x - w * 0.14, y);
+          ctx.lineTo(x - w * 0.02, y);
+          ctx.lineTo(x - w * 0.02, y - h * 0.46);
+          ctx.closePath();
+          ctx.fillStyle = "#141414";
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.moveTo(x + w * 0.22, y - h);
+          ctx.lineTo(x + w * 0.28, y);
+          ctx.lineTo(x + w * 0.55, y);
+          ctx.closePath();
+          ctx.fillStyle = "#141414";
+          ctx.fill();
+        }
+
+        ctx.beginPath();
+        ctx.moveTo(x - w * 0.64, waterY + 1);
+        ctx.quadraticCurveTo(x, waterY - 3, x + w * 0.64, waterY + 1);
+        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = "#0a0a0a";
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      /* ======================================================================
+         6. ATHLETIC SURFER VECTOR ART (FINLESS BOARD & CLEAN ROUND HEAD)
+         ====================================================================== */
+      function drawSurfer(p) {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.angle);
+        ctx.scale(1 / p.squash, p.squash);
+
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.strokeStyle = "#0a0a0a";
+        ctx.fillStyle = "#0a0a0a";
+
+        // Smooth, clean surfboard silhouette with upturned nose rocker (no fins)
+        ctx.beginPath();
+        ctx.moveTo(-21, -2);
+        ctx.quadraticCurveTo(2, 0.5, 22, -4.5);
+        ctx.quadraticCurveTo(14, 1.5, -19, 1);
+        ctx.closePath();
+        ctx.fill();
+
+        if (!p.grounded) {
+          // AIRBORNE OLLIE POSE
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.moveTo(-9, -2);
+          ctx.lineTo(-12, -10);
+          ctx.lineTo(-3, -15);
+          ctx.moveTo(9, -3);
+          ctx.lineTo(12, -11);
+          ctx.lineTo(2, -15);
+          ctx.stroke();
+
+          ctx.lineWidth = 3.2;
+          ctx.beginPath();
+          ctx.moveTo(-2, -15);
+          ctx.lineTo(3, -29);
+          ctx.stroke();
+
+          ctx.lineWidth = 2.3;
+          ctx.beginPath();
+          ctx.moveTo(2, -26);
+          ctx.lineTo(-8, -32);
+          ctx.lineTo(-14, -27);
+          ctx.moveTo(3, -26);
+          ctx.lineTo(11, -17);
+          ctx.lineTo(8, -6);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(5, -35.5, 4.4, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (p.ducking) {
+          // LOW CARVE CROUCH POSE
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.moveTo(-10, -2);
+          ctx.lineTo(-14, -8);
+          ctx.lineTo(-3, -11);
+          ctx.moveTo(9, -3);
+          ctx.lineTo(13, -9);
+          ctx.lineTo(2, -11);
+          ctx.stroke();
+
+          ctx.lineWidth = 3.2;
+          ctx.beginPath();
+          ctx.moveTo(-2, -11);
+          ctx.lineTo(7, -20);
+          ctx.stroke();
+
+          ctx.lineWidth = 2.3;
+          ctx.beginPath();
+          ctx.moveTo(5, -19);
+          ctx.lineTo(-9, -18);
+          ctx.moveTo(6, -19);
+          ctx.lineTo(16, -14);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(11, -24.5, 4.4, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // BALANCED SURF STANCE POSE
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.moveTo(-10, -2);
+          ctx.lineTo(-12, -11);
+          ctx.lineTo(-2, -18);
+          ctx.moveTo(9, -3);
+          ctx.lineTo(11, -12);
+          ctx.lineTo(2, -18);
+          ctx.stroke();
+
+          ctx.lineWidth = 3.2;
+          ctx.beginPath();
+          ctx.moveTo(0, -18);
+          ctx.lineTo(2, -33);
+          ctx.stroke();
+
+          ctx.lineWidth = 2.3;
+          ctx.beginPath();
+          ctx.moveTo(1, -30);
+          ctx.lineTo(-9, -27);
+          ctx.lineTo(-16, -30);
+          ctx.moveTo(2, -30);
+          ctx.lineTo(11, -27);
+          ctx.lineTo(17, -31);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(3, -39.5, 4.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.restore();
+      }
+
+      /* ======================================================================
+         7. MAIN RENDER & SIMULATION LOOP
+         ====================================================================== */
+      let lastFrameTime = performance.now();
+
+      function updateAndRender(now) {
+        const dt = Math.min((now - lastFrameTime) / 1000, 0.05);
+        lastFrameTime = now;
+
+        ctx.clearRect(0, 0, width, height);
+
+        // Smoothly interpolate ocean parameters between brisk landing & full game
+        const targetSpeed = game.active
+          ? Math.max(1.0, game.speed / 330)
+          : 0.48 + waterState.clickBoost * 0.75;
+        const targetAmp = game.active
+          ? 1.0
+          : 0.68 + waterState.clickBoost * 0.55;
+        const targetRatio = game.active ? 0.68 : 0.565;
+
+        waterState.scrollSpeed += (targetSpeed - waterState.scrollSpeed) * Math.min(1, dt * 6);
+        waterState.amplitudeScale += (targetAmp - waterState.amplitudeScale) * Math.min(1, dt * 6);
+        waterState.baseYRatio += (targetRatio - waterState.baseYRatio) * Math.min(1, dt * 6);
+
+        if (!game.gameOver) {
+          waterState.phaseTime += dt * waterState.scrollSpeed;
+        }
+        waterState.pointerEnergy *= Math.pow(0.06, dt);
+        waterState.pointerVx *= Math.pow(0.02, dt);
+        waterState.clickBoost *= Math.pow(0.18, dt);
+
+        // Update directional surface wakes on landing screen
+        for (let i = waterState.wakes.length - 1; i >= 0; i--) {
+          const w = waterState.wakes[i];
+          w.age += dt;
+          w.x += w.vx * dt;
+          w.sigma += 14 * dt;
+          if (w.age >= w.maxAge) {
+            waterState.wakes.splice(i, 1);
+          }
+        }
+
+        // Update splash droplets on landing screen
+        for (let i = waterState.droplets.length - 1; i >= 0; i--) {
+          const d = waterState.droplets[i];
+          d.x += d.vx * dt;
+          d.y += d.vy * dt;
+          d.vy += 520 * dt;
+          d.life -= dt;
+          const surfaceAtD = getWaveY(
+            d.x,
+            waterState.phaseTime,
+            waterState.amplitudeScale,
+            waterState.baseYRatio
+          );
+          if (d.life <= 0 || (d.vy > 0 && d.y >= surfaceAtD)) {
+            waterState.droplets.splice(i, 1);
+          }
+        }
+
+        // Render shared ocean surface & depth layers
+        renderUnifiedOcean(
+          waterState.phaseTime,
+          waterState.amplitudeScale,
+          waterState.baseYRatio
+        );
+
+        // Render expanding click ripples
+        for (let i = rings.length - 1; i >= 0; i--) {
+          const ring = rings[i];
+          ring.r += (ring.maxR - ring.r) * 0.08 + 1.5;
+          ring.alpha *= 0.945;
+
+          ctx.beginPath();
+          ctx.arc(ring.x, ring.y, ring.r, 0, Math.PI * 2);
+          ctx.lineWidth = 1.25;
+          ctx.strokeStyle = `rgba(17, 17, 17, ${ring.alpha.toFixed(3)})`;
+          ctx.stroke();
+
+          if (ring.alpha < 0.012 || ring.r >= ring.maxR) {
+            rings.splice(i, 1);
+          }
+        }
+
+        // Game logic & rendering
+        if (game.active) {
+          const p = game.player;
+          p.x = Math.min(Math.max(width * 0.2, 85), 220);
+
+          if (!game.gameOver) {
+            game.time += dt;
+            game.speed = Math.min(640, 330 + game.score * 0.34);
+            game.score += dt * 15;
+            if (game.score > hiScore) {
+              hiScore = Math.floor(game.score);
+              try {
+                localStorage.setItem(STORAGE_KEY, String(hiScore));
+              } catch (e) {}
+            }
+            updateScoreHUD();
+
+            const waveY = getWaveY(
+              p.x,
+              waterState.phaseTime,
+              waterState.amplitudeScale,
+              waterState.baseYRatio
+            );
+            const slope = getWaveSlope(
+              p.x,
+              waterState.phaseTime,
+              waterState.amplitudeScale,
+              waterState.baseYRatio
+            );
+
+            if (p.grounded) {
+              p.y = waveY;
+              p.vy = 0;
+              p.angle += (Math.atan(slope) - p.angle) * Math.min(1, dt * 14);
+              p.squash += (1 - p.squash) * Math.min(1, dt * 12);
+
+              if (Math.random() < 0.55) {
+                game.spray.push({
+                  x: p.x - 16,
+                  y: p.y - 1,
+                  vx: -game.speed * (0.28 + Math.random() * 0.25),
+                  vy: -25 - Math.random() * 65,
+                  r: 1.1 + Math.random() * 1.3,
+                  life: 0.28 + Math.random() * 0.18
+                });
+              }
+            } else {
+              const gravity = p.ducking ? 2150 : 1580;
+              p.vy += gravity * dt;
+              p.y += p.vy * dt;
+              p.angle = Math.max(-0.42, Math.min(0.45, p.vy * 0.00058));
+              p.squash += (1 - p.squash) * Math.min(1, dt * 8);
+
+              if (p.y >= waveY && p.vy >= 0) {
+                p.y = waveY;
+                p.vy = 0;
+                p.grounded = true;
+                p.squash = 0.84;
+
+                for (let i = 0; i < 9; i++) {
+                  game.spray.push({
+                    x: p.x + (Math.random() - 0.5) * 24,
+                    y: p.y,
+                    vx: (Math.random() - 0.6) * 150,
+                    vy: -50 - Math.random() * 110,
+                    r: 1.2 + Math.random() * 1.5,
+                    life: 0.35 + Math.random() * 0.2
+                  });
+                }
+              }
+            }
+
+            game.spawnTimer -= dt;
+            if (game.spawnTimer <= 0) {
+              spawnObstacle();
+              const minGap = Math.max(0.82, 1.48 - game.score * 0.00045);
+              game.spawnTimer = minGap + Math.random() * 0.72;
+            }
+
+            const pHalfW = 12;
+            const pHeight = p.ducking ? 22 : 34;
+
+            for (let i = game.obstacles.length - 1; i >= 0; i--) {
+              const obs = game.obstacles[i];
+              obs.x -= game.speed * dt;
+
+              const obsWaveY = getWaveY(
+                obs.x,
+                waterState.phaseTime,
+                waterState.amplitudeScale,
+                waterState.baseYRatio
+              );
+              const oHalfW = obs.w * 0.36;
+              const oTop = obsWaveY - obs.h * 0.82;
+
+              if (
+                p.x + pHalfW > obs.x - oHalfW &&
+                p.x - pHalfW < obs.x + oHalfW &&
+                p.y - 2 > oTop &&
+                p.y - pHeight < obsWaveY
+              ) {
+                game.gameOver = true;
+                for (let s = 0; s < 18; s++) {
+                  game.spray.push({
+                    x: p.x,
+                    y: p.y - 12,
+                    vx: (Math.random() - 0.5) * 280,
+                    vy: -80 - Math.random() * 220,
+                    r: 1.5 + Math.random() * 2,
+                    life: 0.55 + Math.random() * 0.3
+                  });
+                }
+              }
+
+              if (obs.x < -80) {
+                game.obstacles.splice(i, 1);
+              }
+            }
+          }
+
+          for (let i = 0; i < game.obstacles.length; i++) {
+            const obs = game.obstacles[i];
+            const obsWaveY = getWaveY(
+              obs.x,
+              waterState.phaseTime,
+              waterState.amplitudeScale,
+              waterState.baseYRatio
+            );
+            drawRockObstacle(obs, obsWaveY);
+          }
+
+          for (let i = game.spray.length - 1; i >= 0; i--) {
+            const sp = game.spray[i];
+            sp.x += sp.vx * dt;
+            sp.y += sp.vy * dt;
+            sp.vy += 420 * dt;
+            sp.life -= dt;
+
+            if (sp.life <= 0) {
+              game.spray.splice(i, 1);
+              continue;
+            }
+
+            ctx.beginPath();
+            ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(10, 10, 10, ${Math.min(1, sp.life * 2.2).toFixed(3)})`;
+            ctx.fill();
+          }
+
+          drawSurfer(p);
+
+          if (game.gameOver) {
+            ctx.save();
+            ctx.textAlign = "center";
+            ctx.fillStyle = "#0a0a0a";
+            ctx.font = '700 clamp(22px, 3.6vw, 34px) "Courier Prime", "Courier New", monospace';
+            ctx.fillText("WIPEOUT", width * 0.5, height * 0.38);
+
+            ctx.fillStyle = "#666666";
+            ctx.font = '400 clamp(13px, 1.8vw, 16px) "Courier Prime", "Courier New", monospace';
+            ctx.fillText("PRESS SPACE OR TAP TO PADDLE OUT", width * 0.5, height * 0.38 + 30);
+            ctx.restore();
+          }
+        }
+
+        requestAnimationFrame(updateAndRender);
+      }
+
+      updateScoreHUD();
+      requestAnimationFrame(updateAndRender);
+    })();</script>
   <script>
 (() => {
   'use strict';
@@ -4887,7 +5615,7 @@
     const nodes = [];
     for (let i = 0; i < 1500; i++) {
       const span = document.createElement('span');
-      span.textContent = 'cool devs surf '.repeat(4);
+      span.textContent = 'lazy devs surf '.repeat(4);
       span.style.display = 'inline-block';
       box.appendChild(span);
       nodes.push(span);
