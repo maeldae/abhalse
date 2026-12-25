@@ -55,12 +55,14 @@
       transition: opacity 0.42s ease, transform 0.42s ease;
     }
 
-    /* Ghosted Background Watermark */
+    /* Ghosted Background Watermark (five-click crack trigger) */
     .watermark {
       position: absolute;
       top: 52%;
-      left: 50%;
-      transform: translate(-50%, -50%);
+      left: 0;
+      right: 0;
+      width: max-content;
+      margin: 0 auto;
       font-family: "Trebuchet MS", "Segoe UI", Arial, sans-serif;
       font-size: clamp(2.4rem, 8.6vw, 7rem);
       font-weight: 700;
@@ -111,10 +113,11 @@
       transition: color 0.15s ease;
     }
 
-    /* Massive Centered Display Title */
+    /* Massive Centered Display Title (non-interactive) */
     .word {
       position: relative;
       z-index: 2;
+      pointer-events: none;
       font-family: "Trebuchet MS", "Segoe UI", Helvetica, Arial, sans-serif;
       font-size: clamp(3rem, 9.2vw, 7.2rem);
       font-weight: 700;
@@ -128,16 +131,9 @@
       color: #0a0a0a;
     }
 
-    /* Interactive 'surf' Easter Egg Trigger */
     #surfTrigger {
       display: inline-block;
-      cursor: pointer;
       position: relative;
-      transition: transform 0.14s ease, color 0.18s ease;
-    }
-
-    .word:hover #surfTrigger {
-      color: #000000;
     }
 
     /* Quiet Muted Footer Notes */
@@ -148,6 +144,7 @@
       flex-direction: column;
       align-items: center;
       gap: clamp(5px, 0.9vh, 9px);
+      pointer-events: none;
     }
 
     .note-line {
@@ -170,6 +167,7 @@
       color: #555555;
       text-decoration: none;
       transition: color 0.15s ease;
+      pointer-events: auto;
     }
 
     .links-line a:hover {
@@ -185,27 +183,32 @@
   </style>
 <style id="interaction-style">
     /* ==========================================================================
-       CRACK INTERACTION ON THE HUGE COOL.DEVS.SURF WORD
+       CRACK INTERACTION ON THE HUGE WATERMARK — FIVE CLICKS -> SAD MAC
        ========================================================================== */
-    .word {
+    .watermark {
+      z-index: auto;
       display: inline-block;
       cursor: pointer;
+      pointer-events: auto;
       user-select: none;
       -webkit-user-select: none;
       -webkit-tap-highlight-color: transparent;
       transform-origin: 50% 50%;
-      will-change: transform, text-shadow;
       outline: none;
       transition: color 0.18s ease, text-shadow 0.18s ease;
     }
 
-    .word:focus-visible {
+    .watermark:hover {
+      color: #ededed;
+    }
+
+    .watermark:focus-visible {
       outline: 2px dashed rgba(0, 0, 0, 0.35);
       outline-offset: 8px;
       border-radius: 6px;
     }
 
-    .word-text {
+    .crack-text {
       display: inline-block;
       position: relative;
       z-index: 2;
@@ -249,8 +252,8 @@
       100% { opacity: 1; stroke-dashoffset: 0; }
     }
 
-    .word.crack-hit {
-      animation: crackHit 0.3s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    .watermark.crack-hit {
+      animation: crackHit 0.3s cubic-bezier(0.36, 0.07, 0.19, 0.97);
     }
 
     @keyframes crackHit {
@@ -263,23 +266,23 @@
       100% { transform: translate(0, 0) rotate(0deg) scale(1); }
     }
 
-    .word[data-cracks="1"] {
+    .watermark[data-cracks="1"] {
       text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.1);
     }
-    .word[data-cracks="2"] {
+    .watermark[data-cracks="2"] {
       text-shadow: 1.5px 1.5px 0 rgba(0, 0, 0, 0.16), -0.8px -0.8px 0 rgba(0, 0, 0, 0.06);
     }
-    .word[data-cracks="3"] {
+    .watermark[data-cracks="3"] {
       text-shadow: 2.5px 2px 0 rgba(0, 0, 0, 0.2), -1.2px -1px 0 rgba(0, 0, 0, 0.1);
     }
-    .word[data-cracks="4"] {
+    .watermark[data-cracks="4"] {
       text-shadow: 3px 2.5px 0 rgba(0, 0, 0, 0.26), -1.8px -1.5px 0 rgba(0, 0, 0, 0.13), 0 0 14px rgba(0, 0, 0, 0.1);
     }
-    .word[data-cracks="5"] {
+    .watermark[data-cracks="5"] {
       text-shadow: 4px 3px 0 rgba(0, 0, 0, 0.34), -2.5px -2px 0 rgba(0, 0, 0, 0.16), 0 0 22px rgba(0, 0, 0, 0.2);
     }
 
-    .word .crack-burst {
+    .watermark .crack-burst {
       position: absolute;
       left: 50%;
       top: 50%;
@@ -299,7 +302,7 @@
       100% { opacity: 0; transform: scale(7) rotate(18deg); }
     }
 
-    .word.shattered {
+    .watermark.shattered {
       color: #111;
       pointer-events: none;
     }
@@ -372,24 +375,15 @@
 
   <!-- Centered Minimalist Typography Stage -->
   <main class="stage" id="landingStage">
-    <!-- Ghosted Background Watermark -->
-    <div class="watermark" aria-hidden="true">thatshortangel</div>
-
-    <!-- Top Stress Dot & Clickable Monospace IPA -->
-    <div class="ipa-group" id="ipaTrigger" role="button" tabindex="0" aria-label="Pronounce cool.devs.surf">
-      <span class="stress-dot" aria-hidden="true"></span>
-      <div class="ipa">/[kuːl dɛvz sɜːrf]/</div>
-    </div>
-
-    <!-- Display Title with Five-Click Crack Trigger -->
-    <h1
-      class="word"
-      id="crackWord"
+    <!-- Ghosted Background Watermark — Five-Click Crack Trigger -->
+    <div
+      class="watermark"
+      id="crackWatermark"
       role="button"
       tabindex="0"
-      aria-label="cool.devs.surf — click to crack"
+      aria-label="thatshortangel — click to crack"
     >
-      <span class="word-text">cool<span class="dot">.</span>devs<span class="dot">.</span><span id="surfTrigger">surf</span></span>
+      <span class="crack-text">thatshortangel</span>
       <svg
         id="crackOverlay"
         class="crack-overlay"
@@ -398,6 +392,17 @@
         aria-hidden="true"
         focusable="false"
       ></svg>
+    </div>
+
+    <!-- Top Stress Dot & Clickable Monospace IPA -->
+    <div class="ipa-group" id="ipaTrigger" role="button" tabindex="0" aria-label="Pronounce cool.devs.surf">
+      <span class="stress-dot" aria-hidden="true"></span>
+      <div class="ipa">/[kuːl dɛvz sɜːrf]/</div>
+    </div>
+
+    <!-- Massive Centered Display Title (non-interactive) -->
+    <h1 class="word">
+      cool<span class="dot">.</span>devs<span class="dot">.</span><span id="surfTrigger">surf</span>
     </h1>
 
     <!-- Muted Footer Notes & Clean Unstyled Links -->
@@ -786,7 +791,7 @@
     if (
       e.target &&
       e.target.closest &&
-      e.target.closest('a, button, #crackWord, #ipaTrigger')
+      e.target.closest('a, button, #crackWatermark, #ipaTrigger')
     ) {
       return;
     }
@@ -806,12 +811,12 @@
   });
 
   // -------------------------------------------------------------------------
-  // 3. FIVE-CLICK CRACKING TITLE -> KERNEL PANIC + HEAVY LAYERS
+  // 3. FIVE-CLICK CRACKING WATERMARK -> KERNEL PANIC + HEAVY LAYERS
   // -------------------------------------------------------------------------
-  const word = document.getElementById('crackWord');
+  const mark = document.getElementById('crackWatermark');
   const overlay = document.getElementById('crackOverlay');
 
-  if (word) {
+  if (mark) {
     const MAX_CRACKS = 5;
     const VIEW_W = 700;
     const VIEW_H = 180;
@@ -907,7 +912,7 @@
       burst.style.left = px + 'px';
       burst.style.top = py + 'px';
       burst.setAttribute('aria-hidden', 'true');
-      word.appendChild(burst);
+      mark.appendChild(burst);
       setTimeout(() => {
         if (burst.parentNode) burst.parentNode.removeChild(burst);
       }, 650);
@@ -917,25 +922,25 @@
       if (cracks >= MAX_CRACKS) return;
       cracks++;
 
-      const wordRect = word.getBoundingClientRect
-        ? word.getBoundingClientRect()
+      const markRect = mark.getBoundingClientRect
+        ? mark.getBoundingClientRect()
         : { left: 0, top: 0, width: 640, height: 120 };
       const overlayRect = overlay && overlay.getBoundingClientRect
         ? overlay.getBoundingClientRect()
-        : wordRect;
+        : markRect;
 
       const isKeyboard = !e || e.type === 'keydown' ||
         typeof e.clientX !== 'number' || typeof e.clientY !== 'number' ||
         (e.clientX === 0 && e.clientY === 0);
       const cx = isKeyboard
-        ? wordRect.left + wordRect.width / 2
+        ? markRect.left + markRect.width / 2
         : e.clientX;
       const cy = isKeyboard
-        ? wordRect.top + wordRect.height / 2
+        ? markRect.top + markRect.height / 2
         : e.clientY;
 
-      const px = cx - wordRect.left;
-      const py = cy - wordRect.top;
+      const px = cx - markRect.left;
+      const py = cy - markRect.top;
       const ux = overlayRect.width
         ? ((cx - overlayRect.left) / overlayRect.width) * VIEW_W
         : VIEW_W / 2;
@@ -945,24 +950,24 @@
       const ox = Math.max(30, Math.min(VIEW_W - 30, ux));
       const oy = Math.max(24, Math.min(VIEW_H - 24, uy));
 
-      word.dataset.cracks = String(cracks);
-      word.classList.remove('crack-hit');
-      void word.offsetWidth;
-      word.classList.add('crack-hit');
-      word.setAttribute('aria-label',
-        'cool.devs.surf — crack ' + cracks + ' of ' + MAX_CRACKS);
+      mark.dataset.cracks = String(cracks);
+      mark.classList.remove('crack-hit');
+      void mark.offsetWidth;
+      mark.classList.add('crack-hit');
+      mark.setAttribute('aria-label',
+        'thatshortangel — crack ' + cracks + ' of ' + MAX_CRACKS);
 
       addCracks(ox, oy, cracks);
       addBurst(px, py);
 
       // The original cool.devs.surf click response: ripples + livelier swell.
-      const ringX = isKeyboard ? wordRect.left + wordRect.width * 0.5 : cx;
-      const ringY = isKeyboard ? wordRect.top + wordRect.height * 0.58 : cy;
+      const ringX = isKeyboard ? markRect.left + markRect.width * 0.5 : cx;
+      const ringY = isKeyboard ? markRect.top + markRect.height * 0.58 : cy;
       waterState.clickBoost = Math.min(0.65, waterState.clickBoost + 0.16 * cracks);
       addClickRing(ringX, ringY, 42 + cracks * 24);
 
       if (cracks === MAX_CRACKS) {
-        word.classList.add('shattered');
+        mark.classList.add('shattered');
         addClickRing(ringX, ringY, Math.max(width, height) * 0.55);
         const start = window.__coolSurfStart;
         if (typeof start === 'function') {
@@ -975,8 +980,8 @@
       }
     }
 
-    word.addEventListener('click', handleCrack);
-    word.addEventListener('keydown', (e) => {
+    mark.addEventListener('click', handleCrack);
+    mark.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
         handleCrack(e);
