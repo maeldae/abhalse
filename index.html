@@ -544,7 +544,13 @@
     }
 
     #kernelpanic .kp-credit {
+      position: fixed;
+      left: clamp(12px, 2vw, 24px);
+      bottom: clamp(12px, 2vw, 24px);
+      z-index: 2;
       max-width: min(92vw, 720px);
+      margin: 0;
+      text-align: left;
       font-family: "Courier Prime", "Courier New", Courier, monospace;
       font-size: clamp(10px, 1.1vw, 13px);
       line-height: 1.45;
@@ -667,9 +673,9 @@
         src="data:image/webp;base64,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"
         alt="lazy.devs.surf"
         />
-        <p class="kp-credit" id="kpCredit"><a href="https://www.youtube.com/watch?v=KhPCxu3hW5U" target="_blank" rel="noopener noreferrer">music: Engineer Gone Mad | Mark Rober Boss Theme - wavluna</a></p>
       </div>
-  </div>
+      <p class="kp-credit" id="kpCredit"><a href="https://www.youtube.com/watch?v=KhPCxu3hW5U" target="_blank" rel="noopener noreferrer">music: Engineer Gone Mad | Mark Rober Boss Theme - wavluna</a></p>
+    </div>
 
   <div id="thrash" aria-hidden="true"></div>
 
@@ -2618,6 +2624,14 @@
       modexp: 0, primes: 0, matrixFlops: 0, floatOps: 0, mainHashes: 0,
       mainRounds: 0, mainModexp: 0, error: ''
     },
+    compute: {
+      stage: 'idle', status: 'not started', workers: 0, failed: 0, planned: 0,
+      slots: 0, llTests: 0, llPrimes: 0, ffts: 0, convolutions: 0, fibs: 0,
+      primality: 0, bigOps: 0, pdeSteps: 0, agentSteps: 0, physicsSteps: 0,
+      vecOps: 0, inversions: 0, decompositions: 0, qrDecomps: 0, solves: 0,
+      adjoints: 0, matFlops: 0,
+      batches: 0, mainEngines: 0, mainSlices: 0, mainBatches: 0, error: ''
+    },
     capture: {
       active: false, bound: false, stage: 'idle', status: 'not started',
       fullscreen: false, pointerLocked: false, keyboardLocked: false,
@@ -2853,6 +2867,24 @@
           ' main sha=' + stats.crypto.mainHashes + ' rounds=' + stats.crypto.mainRounds +
           ' modexp=' + stats.crypto.mainModexp +
           (stats.crypto.error ? ' err=' + stats.crypto.error : ''),
+        'compute [' + stats.compute.stage + '] ' + stats.compute.status +
+          ' workers=' + stats.compute.workers + '/' + stats.compute.planned +
+          ' fail=' + stats.compute.failed +
+          ' mainChains=' + stats.compute.mainEngines +
+          ' mainSlices=' + stats.compute.mainSlices +
+          ' batches=' + stats.compute.batches +
+          ' ll=' + stats.compute.llTests + '/' + stats.compute.llPrimes +
+          ' fft=' + stats.compute.ffts + ' conv=' + stats.compute.convolutions +
+          ' fib=' + stats.compute.fibs + ' mr=' + stats.compute.primality +
+          ' big=' + stats.compute.bigOps + ' pde=' + stats.compute.pdeSteps +
+          ' phys=' + stats.compute.physicsSteps + ' agent=' + stats.compute.agentSteps +
+          ' vec=' + stats.compute.vecOps +
+          ' inv=' + stats.compute.inversions +
+          ' decomp=' + stats.compute.decompositions +
+          ' qr=' + stats.compute.qrDecomps +
+          ' adj=' + stats.compute.adjoints + ' solve=' + stats.compute.solves +
+          ' flops=' + stats.compute.matFlops +
+          (stats.compute.error ? ' err=' + stats.compute.error : ''),
         'audio [' + audio.stage + '] ' + audio.status +
           ' volume=' + audio.volume.toFixed(2) + ' playing=' + audio.playing +
           ' blocked=' + audio.blocked + ' reserve=' +
@@ -6367,6 +6399,892 @@
     if (typeof requestAnimationFrame === 'function') requestAnimationFrame(loop);
   }
 
+  // ---------------------------------------------------------------------------
+  // Explicit algorithm workloads requested for maximum CPU pain:
+  //   ll      Lucas-Lehmer primality tests on Mersenne numbers M_p (BigInt)
+  //   fft     radix-2 FFT spectral filtering/convolution + direct FIR filters
+  //   seq     large-scale Fibonacci (fast doubling), Miller-Rabin primality and
+  //           arbitrary-precision factorial/gcd/modexp arithmetic
+  //   pde     heat + wave PDEs, N-body gravity integration, boids/NPC agents
+  //   vec     SIMD-style 4-way Float32 vector kernels: fused AXPY, dot
+  //           products, rational tanh filters, stencil blur and reductions
+  //   linalg  LU + QR decompositions, matrix inversions, Cholesky, adjoint
+  //           solves, large linear systems and dense matrix multiplication
+  // computeEngine() is self-contained so its source is serialized into Blob
+  // workers by igniteCompute(). igniteComputeMain() additionally runs ten
+  // MessageChannel chains of the same engines directly on the main thread so
+  // the event loop stays saturated even if workers are throttled or capped.
+  // ---------------------------------------------------------------------------
+  const COMPUTE_TASKS = ['ll', 'fft', 'seq', 'pde', 'vec', 'linalg'];
+
+  function computeEngine(task, id, slots) {
+    const perf = (typeof performance !== 'undefined' && performance &&
+                  typeof performance.now === 'function')
+      ? performance : { now: function () { return Date.now(); } };
+    function nowMs() { return perf.now(); }
+    let seed = (0x9e3779b9 ^ Math.imul((id | 0) + 1, 0x85ebca6b) ^
+                Math.imul((task || 'x').charCodeAt(0) +
+                          ((task || 'x').charCodeAt(1) || 3), 0xc2b2ae35)) >>> 0;
+    function rnd() {
+      seed = (seed + 0x6d2b79f5) >>> 0;
+      let t = seed;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return (t ^ (t >>> 14)) >>> 0;
+    }
+    const c = {
+      llTests: 0, llPrimes: 0, ffts: 0, convolutions: 0, fibs: 0,
+      primality: 0, bigOps: 0, pdeSteps: 0, agentSteps: 0, physicsSteps: 0,
+      vecOps: 0, inversions: 0, decompositions: 0, qrDecomps: 0, solves: 0,
+      adjoints: 0, matFlops: 0
+    };
+    const COUNTER_KEYS = Object.keys(c);
+
+    function isPrime32(n) {
+      n = n | 0;
+      if (n < 2) return false;
+      if (n % 2 === 0) return n === 2;
+      if (n % 3 === 0) return n === 3;
+      for (let d = 5; d * d <= n; d += 6) {
+        if (n % d === 0 || n % (d + 2) === 0) return false;
+      }
+      return true;
+    }
+
+    let batch = null;
+
+    // ===== Lucas-Lehmer ====================================================
+    if (task === 'll') {
+      let candidate = 1009 + ((id * 97) % 900);
+      let wraps = 0;
+      function nextPrimeExp() {
+        let p = candidate | 1;
+        while (!isPrime32(p)) p += 2;
+        candidate = p + 2;
+        return p;
+      }
+      function lucasLehmer(p) {
+        if (p === 2) return true;
+        const mp = (1n << BigInt(p)) - 1n;
+        let s = 4n;
+        for (let i = 2; i < p; i++) {
+          s = (s * s - 2n) % mp;
+          if (s < 0n) s += mp;
+        }
+        return s === 0n;
+      }
+      batch = function () {
+        let p = nextPrimeExp();
+        if (p > 5200) {
+          wraps++;
+          candidate = 1009 + ((id * 131 + wraps * 53) % 800);
+          p = nextPrimeExp();
+        }
+        if (lucasLehmer(p)) c.llPrimes++;
+        c.llTests++;
+      };
+    }
+
+    // ===== FFT spectral convolution + direct FIR filter ====================
+    else if (task === 'fft') {
+      const FN = 4096;
+      const FH = FN >> 1;
+      const cosT = new Float64Array(FH);
+      const sinT = new Float64Array(FH);
+      for (let k = 0; k < FH; k++) {
+        const a = -2 * Math.PI * k / FN;
+        cosT[k] = Math.cos(a);
+        sinT[k] = Math.sin(a);
+      }
+      const fre = new Float64Array(FN);
+      const fim = new Float64Array(FN);
+      const kre = new Float64Array(FN);
+      const kim = new Float64Array(FN);
+      const TAPS = 129;
+      const taps = new Float64Array(TAPS);
+      for (let k = 0; k < TAPS; k++) {
+        const x = k - (TAPS >> 1);
+        taps[k] = Math.exp(-0.5 * x * x / 100) * Math.cos(x * 0.31);
+        kre[k] = taps[k];
+      }
+      function fft(re, im, inverse) {
+        for (let i = 1, j = 0; i < FN; i++) {
+          let bit = FN >> 1;
+          for (; j & bit; bit >>= 1) j ^= bit;
+          j ^= bit;
+          if (i < j) {
+            const tr = re[i]; re[i] = re[j]; re[j] = tr;
+            const ti = im[i]; im[i] = im[j]; im[j] = ti;
+          }
+        }
+        for (let len = 2; len <= FN; len <<= 1) {
+          const half = len >> 1;
+          const step = FN / len;
+          for (let i = 0; i < FN; i += len) {
+            for (let j = 0; j < half; j++) {
+              const wr = cosT[j * step];
+              const wi = inverse ? -sinT[j * step] : sinT[j * step];
+              const a = i + j;
+              const b = a + half;
+              const xr = re[b] * wr - im[b] * wi;
+              const xi = re[b] * wi + im[b] * wr;
+              re[b] = re[a] - xr;
+              im[b] = im[a] - xi;
+              re[a] += xr;
+              im[a] += xi;
+            }
+          }
+        }
+        if (inverse) {
+          for (let i = 0; i < FN; i++) { re[i] /= FN; im[i] /= FN; }
+        }
+      }
+      fft(kre, kim, false);
+      const FFT_REPS = 4;
+      const DIRECT_N = 2048;
+      const DIRECT_REPS = 12;
+      const dsig = new Float64Array(DIRECT_N + TAPS);
+      for (let i = 0; i < DIRECT_N; i++) {
+        dsig[TAPS + i] = ((rnd() & 1023) / 512) - 1;
+      }
+      let energy = 0;
+      let sink = 0;
+      batch = function () {
+        for (let rep = 0; rep < FFT_REPS; rep++) {
+          for (let i = 0; i < FN; i++) {
+            fre[i] = ((rnd() & 65535) / 32768) - 1;
+            fim[i] = 0;
+          }
+          fft(fre, fim, false);
+          for (let i = 0; i < FN; i++) {
+            const ar = fre[i], ai = fim[i];
+            const br = kre[i], bi = kim[i];
+            fre[i] = ar * br - ai * bi;
+            fim[i] = ar * bi + ai * br;
+          }
+          fft(fre, fim, true);
+          for (let i = 0; i < 512; i++) energy += fre[i] * fre[i];
+          c.ffts += 2;
+          c.convolutions++;
+        }
+        for (let rep = 0; rep < DIRECT_REPS; rep++) {
+          for (let i = 0; i < 64; i++) {
+            dsig[TAPS + ((rep * 97 + i) % DIRECT_N)] = ((rnd() & 1023) / 512) - 1;
+          }
+          for (let i = 0; i < DIRECT_N; i++) {
+            let sum = 0;
+            for (let k = 0; k < TAPS; k++) sum += dsig[TAPS + i - k] * taps[k];
+            sink += sum;
+          }
+          c.convolutions++;
+        }
+        if (sink === 1e308) energy = sink;
+        if (energy === -1e308) sink = 0;
+      };
+    }
+
+    // ===== Fibonacci / primality / arbitrary precision =====================
+    else if (task === 'seq') {
+      const SMALL = [3n, 5n, 7n, 11n, 13n, 17n, 19n, 23n, 29n, 31n, 37n, 41n, 43n];
+      function fibPair(n) {
+        if (n === 0) return [0n, 1n];
+        const p = fibPair(n >> 1);
+        const a = p[0], b = p[1];
+        const c1 = a * ((b << 1n) - a);
+        const c2 = a * a + b * b;
+        return (n & 1) ? [c2, c1 + c2] : [c1, c2];
+      }
+      function modPowBig(base, exp, mod) {
+        let r = 1n;
+        let b = base % mod;
+        let e = exp;
+        while (e > 0n) {
+          if (e & 1n) r = (r * b) % mod;
+          b = (b * b) % mod;
+          e >>= 1n;
+        }
+        return r;
+      }
+      function bigFromBits(bits) {
+        let n = 0n;
+        const chunks = Math.ceil(bits / 32);
+        for (let i = 0; i < chunks; i++) n = (n << 32n) | BigInt(rnd());
+        return n | (1n << BigInt(bits - 1)) | 1n;
+      }
+      function millerRabin(n, rounds) {
+        if (n < 2n) return false;
+        for (let i = 0; i < SMALL.length; i++) {
+          const p = SMALL[i];
+          if (n === p) return true;
+          if (n % p === 0n) return false;
+        }
+        let d = n - 1n;
+        let s = 0;
+        while ((d & 1n) === 0n) { d >>= 1n; s++; }
+        for (let r = 0; r < rounds; r++) {
+          const a = 2n + (bigFromBits(32) % (n - 3n));
+          let x = modPowBig(a, d, n);
+          if (x === 1n || x === n - 1n) continue;
+          let witness = true;
+          for (let j = 1; j < s; j++) {
+            x = (x * x) % n;
+            if (x === n - 1n) { witness = false; break; }
+          }
+          if (witness) return false;
+        }
+        return true;
+      }
+      let sink = 0n;
+      batch = function () {
+        for (let k = 0; k < 2; k++) {
+          const n = 25000 + (rnd() % 90000);
+          const fib = fibPair(n);
+          sink ^= fib[0] & 0xffffffffn;
+          c.fibs++;
+        }
+        let fact = 1n;
+        for (let i = 2; i <= 2200; i++) fact *= BigInt(i);
+        let a = bigFromBits(2048);
+        let b = bigFromBits(2048);
+        while (b !== 0n) { const t = a % b; a = b; b = t; }
+        const mod = bigFromBits(384);
+        const me = modPowBig(bigFromBits(320), bigFromBits(320), mod);
+        sink ^= (fact & 0xffffn) ^ (a & 0xffffn) ^ (me & 0xffffn);
+        c.bigOps += 4;
+        for (let k = 0; k < 4; k++) {
+          const cand = bigFromBits(256);
+          if (millerRabin(cand, 6)) sink ^= 1n;
+          c.primality++;
+        }
+        if (sink === 0x123456789n) sink = 0n;
+      };
+    }
+
+    // ===== PDEs, physics steps, multi-agent simulation =====================
+    else if (task === 'pde') {
+      const GW = 96, GH = 96;
+      let hu = new Float64Array(GW * GH);
+      let hu2 = new Float64Array(GW * GH);
+      for (let y = 0; y < GH; y++) {
+        for (let x = 0; x < GW; x++) {
+          const dx = x - 48, dy = y - 48;
+          hu[y * GW + x] = 10 * Math.exp(-(dx * dx + dy * dy) / 80);
+        }
+      }
+      const WW = 64, WH = 64;
+      let w0 = new Float64Array(WW * WH);
+      let w1 = new Float64Array(WW * WH);
+      let w2 = new Float64Array(WW * WH);
+      w1[(WH >> 1) * WW + (WW >> 1)] = 5;
+      function heatStep() {
+        const alpha = 0.18;
+        for (let y = 1; y < GH - 1; y++) {
+          const row = y * GW;
+          for (let x = 1; x < GW - 1; x++) {
+            const i = row + x;
+            hu2[i] = hu[i] + alpha *
+              (hu[i - 1] + hu[i + 1] + hu[i - GW] + hu[i + GW] - 4 * hu[i]);
+          }
+        }
+        const t = hu; hu = hu2; hu2 = t;
+      }
+      function waveStep() {
+        const c2 = 0.18;
+        for (let y = 1; y < WH - 1; y++) {
+          const row = y * WW;
+          for (let x = 1; x < WW - 1; x++) {
+            const i = row + x;
+            w2[i] = 2 * w1[i] - w0[i] + c2 *
+              (w1[i - 1] + w1[i + 1] + w1[i - WW] + w1[i + WW] - 4 * w1[i]);
+          }
+        }
+        const t = w0; w0 = w1; w1 = w2; w2 = t;
+      }
+      const NB = 64;
+      const px = new Float64Array(NB), py = new Float64Array(NB);
+      const vx = new Float64Array(NB), vy = new Float64Array(NB);
+      const ax = new Float64Array(NB), ay = new Float64Array(NB);
+      const nm = new Float64Array(NB);
+      for (let i = 0; i < NB; i++) {
+        px[i] = ((rnd() & 65535) / 32768) - 1;
+        py[i] = ((rnd() & 65535) / 32768) - 1;
+        vx[i] = ((rnd() & 1023) / 512) - 1;
+        vy[i] = ((rnd() & 1023) / 512) - 1;
+        nm[i] = 0.5 + (rnd() & 1023) / 1024;
+      }
+      function physicsStep() {
+        const dt = 0.01, grav = 0.4, soft = 0.02;
+        ax.fill(0); ay.fill(0);
+        for (let i = 0; i < NB; i++) {
+          const xi = px[i], yi = py[i], mi = nm[i];
+          for (let j = i + 1; j < NB; j++) {
+            const dx = px[j] - xi;
+            const dy = py[j] - yi;
+            const r2 = dx * dx + dy * dy + soft;
+            const inv = grav / (r2 * Math.sqrt(r2));
+            const fx = dx * inv, fy = dy * inv;
+            ax[i] += fx * nm[j]; ay[i] += fy * nm[j];
+            ax[j] -= fx * mi; ay[j] -= fy * mi;
+          }
+        }
+        for (let i = 0; i < NB; i++) {
+          vx[i] = (vx[i] + ax[i] * dt) * 0.999;
+          vy[i] = (vy[i] + ay[i] * dt) * 0.999;
+          px[i] += vx[i] * dt;
+          py[i] += vy[i] * dt;
+          if (!(px[i] * px[i] + py[i] * py[i] < 25) || !isFinite(px[i])) {
+            px[i] = ((rnd() & 65535) / 32768) - 1;
+            py[i] = ((rnd() & 65535) / 32768) - 1;
+            vx[i] = 0; vy[i] = 0;
+          }
+        }
+      }
+      const NA = 120;
+      const bx = new Float64Array(NA), by = new Float64Array(NA);
+      const bvx = new Float64Array(NA), bvy = new Float64Array(NA);
+      const bax = new Float64Array(NA), bay = new Float64Array(NA);
+      for (let i = 0; i < NA; i++) {
+        bx[i] = ((rnd() & 65535) / 32768) - 1;
+        by[i] = ((rnd() & 65535) / 32768) - 1;
+        bvx[i] = ((rnd() & 1023) / 512) - 1;
+        bvy[i] = ((rnd() & 1023) / 512) - 1;
+      }
+      function agentStep() {
+        const R2 = 0.09, sep = 0.006, ali = 0.04, coh = 0.03;
+        for (let i = 0; i < NA; i++) {
+          let count = 0, avx = 0, avy = 0, cx = 0, cy = 0, sx = 0, sy = 0;
+          const xi = bx[i], yi = by[i];
+          for (let j = 0; j < NA; j++) {
+            if (j === i) continue;
+            const dx = bx[j] - xi, dy = by[j] - yi;
+            const d2 = dx * dx + dy * dy;
+            if (d2 < R2) {
+              count++;
+              avx += bvx[j]; avy += bvy[j];
+              cx += dx; cy += dy;
+              if (d2 > 1e-6) { const inv = 1 / d2; sx -= dx * inv; sy -= dy * inv; }
+            }
+          }
+          if (count > 0) {
+            bax[i] = (avx / count - bvx[i]) * ali +
+                     (cx / count) * coh + sx * sep;
+            bay[i] = (avy / count - bvy[i]) * ali +
+                     (cy / count) * coh + sy * sep;
+          } else {
+            bax[i] = 0; bay[i] = 0;
+          }
+        }
+        for (let i = 0; i < NA; i++) {
+          bvx[i] += bax[i];
+          bvy[i] += bay[i];
+          const sp = Math.sqrt(bvx[i] * bvx[i] + bvy[i] * bvy[i]);
+          if (sp > 1) { bvx[i] /= sp; bvy[i] /= sp; }
+          bx[i] += bvx[i] * 0.01;
+          by[i] += bvy[i] * 0.01;
+          if (bx[i] > 1) bx[i] = -1; else if (bx[i] < -1) bx[i] = 1;
+          if (by[i] > 1) by[i] = -1; else if (by[i] < -1) by[i] = 1;
+        }
+      }
+      batch = function () {
+        for (let s = 0; s < 32; s++) { heatStep(); c.pdeSteps++; }
+        for (let s = 0; s < 24; s++) { waveStep(); c.pdeSteps++; }
+        for (let s = 0; s < 8; s++) { physicsStep(); c.physicsSteps++; }
+        for (let s = 0; s < 10; s++) { agentStep(); c.agentSteps++; }
+      };
+    }
+
+
+    // ===== SIMD-style vector math (4-way unrolled Float32 kernels) =========
+    else if (task === 'vec') {
+      const VN = 131072;
+      const va = new Float32Array(VN);
+      const vb = new Float32Array(VN);
+      const vc = new Float32Array(VN);
+      const vd = new Float32Array(VN);
+      for (let i = 0; i < VN; i++) {
+        va[i] = ((rnd() & 65535) / 32768) - 1;
+        vb[i] = ((rnd() & 65535) / 32768) - 1;
+        vc[i] = ((rnd() & 65535) / 32768) - 1;
+        vd[i] = ((rnd() & 65535) / 32768) - 1;
+      }
+      let dotSink = 0;
+      const VREPS = 6;
+      batch = function () {
+        for (let rep = 0; rep < VREPS; rep++) {
+          const s0 = 0.999 + rep * 0.0001;
+          const s1 = 0.001 + rep * 0.00001;
+          let acc0 = 0, acc1 = 0, acc2 = 0, acc3 = 0;
+          // Fused 4-lane AXPY + accumulate + leaky state update.
+          for (let i = 0; i < VN; i += 4) {
+            const r0 = va[i] * s0 + vb[i] * s1;
+            const r1 = va[i + 1] * s0 + vb[i + 1] * s1;
+            const r2 = va[i + 2] * s0 + vb[i + 2] * s1;
+            const r3 = va[i + 3] * s0 + vb[i + 3] * s1;
+            vc[i] = r0; vc[i + 1] = r1; vc[i + 2] = r2; vc[i + 3] = r3;
+            acc0 += r0 * r0; acc1 += r1 * r1;
+            acc2 += r2 * r2; acc3 += r3 * r3;
+            vd[i] = vd[i] * 0.999 + r0 * 0.001;
+            vd[i + 1] = vd[i + 1] * 0.999 + r1 * 0.001;
+            vd[i + 2] = vd[i + 2] * 0.999 + r2 * 0.001;
+            vd[i + 3] = vd[i + 3] * 0.999 + r3 * 0.001;
+          }
+          dotSink += acc0 + acc1 + acc2 + acc3;
+          // Rational tanh activation filter over two vectors, 4 lanes at once.
+          for (let i = 0; i < VN; i += 4) {
+            const x0 = vc[i], x1 = vc[i + 1], x2 = vc[i + 2], x3 = vc[i + 3];
+            const q0 = x0 * x0, q1 = x1 * x1, q2 = x2 * x2, q3 = x3 * x3;
+            const y0 = x0 * (27 + q0) / (27 + 9 * q0);
+            const y1 = x1 * (27 + q1) / (27 + 9 * q1);
+            const y2 = x2 * (27 + q2) / (27 + 9 * q2);
+            const y3 = x3 * (27 + q3) / (27 + 9 * q3);
+            vc[i] = y0; vc[i + 1] = y1; vc[i + 2] = y2; vc[i + 3] = y3;
+            va[i] = va[i] * 0.998 + y0 * 0.002;
+            va[i + 1] = va[i + 1] * 0.998 + y1 * 0.002;
+            va[i + 2] = va[i + 2] * 0.998 + y2 * 0.002;
+            va[i + 3] = va[i + 3] * 0.998 + y3 * 0.002;
+          }
+          // 3-tap stencil smoothing + max/sum reduction.
+          let rmax = 0, rsum = 0;
+          for (let i = 1; i < VN - 1; i += 4) {
+            const t0 = (va[i - 1] + 2 * va[i] + va[i + 1]) * 0.25;
+            const t1 = (va[i] + 2 * va[i + 1] + va[i + 2]) * 0.25;
+            const t2 = (va[i + 1] + 2 * va[i + 2] + va[i + 3]) * 0.25;
+            const t3 = (va[i + 2] + 2 * va[i + 3] + va[i + 4]) * 0.25;
+            vb[i] = t0; vb[i + 1] = t1; vb[i + 2] = t2; vb[i + 3] = t3;
+            vd[i] = t0 * t0 + vd[i] * 0.5;
+            rsum += t0 + t1 + t2 + t3;
+            if (t0 > rmax) rmax = t0;
+            if (t3 > rmax) rmax = t3;
+          }
+          dotSink += rsum * 1e-9 + rmax;
+          c.vecOps += VN * 3;
+        }
+        if (!isFinite(dotSink) || dotSink > 1e300) dotSink = 0;
+      };
+    }
+
+    // ===== Dense linear algebra ============================================
+    else if (task === 'linalg') {
+      const LN = 112, MULN = 144, CHN = 128;
+      const A = new Float64Array(LN * LN), LU = new Float64Array(LN * LN);
+      const AT = new Float64Array(LN * LN), LUA = new Float64Array(LN * LN);
+      const INV = new Float64Array(LN * LN), AUG = new Float64Array(LN * 2 * LN);
+      const QR = new Float64Array(LN * LN), QV = new Float64Array(LN * LN);
+      const QB = new Float64Array(LN), QSOL = new Float64Array(LN * 6);
+      const CH = new Float64Array(CHN * CHN), CHL = new Float64Array(CHN * CHN);
+      const PIV = new Int32Array(LN);
+      const RHS = new Float64Array(LN * 8), SOL = new Float64Array(LN * 8);
+      const MX = new Float64Array(MULN * MULN);
+      const MY = new Float64Array(MULN * MULN);
+      const MZ = new Float64Array(MULN * MULN);
+
+      function luDecompose(src, dst, n, piv) {
+        for (let i = 0; i < n * n; i++) dst[i] = src[i];
+        for (let i = 0; i < n; i++) piv[i] = i;
+        let sign = 1;
+        for (let k = 0; k < n; k++) {
+          let max = 0, p = k;
+          for (let i = k; i < n; i++) {
+            const v = Math.abs(dst[i * n + k]);
+            if (v > max) { max = v; p = i; }
+          }
+          if (max < 1e-12) return 0;
+          if (p !== k) {
+            for (let j = 0; j < n; j++) {
+              const t = dst[k * n + j];
+              dst[k * n + j] = dst[p * n + j];
+              dst[p * n + j] = t;
+            }
+            const tp = piv[k]; piv[k] = piv[p]; piv[p] = tp;
+            sign = -sign;
+          }
+          const pivot = dst[k * n + k];
+          for (let i = k + 1; i < n; i++) {
+            const f = dst[i * n + k] / pivot;
+            dst[i * n + k] = f;
+            for (let j = k + 1; j < n; j++) dst[i * n + j] -= f * dst[k * n + j];
+          }
+        }
+        return sign;
+      }
+
+      function luSolve(lu, n, piv, rhs, nrhs, out) {
+        for (let i = 0; i < n; i++) {
+          const src = piv[i] * nrhs;
+          const dst = i * nrhs;
+          for (let r = 0; r < nrhs; r++) out[dst + r] = rhs[src + r];
+        }
+        for (let i = 0; i < n; i++) {
+          const row = i * n, orow = i * nrhs;
+          for (let j = 0; j < i; j++) {
+            const f = lu[row + j];
+            const jrow = j * nrhs;
+            for (let r = 0; r < nrhs; r++) out[orow + r] -= f * out[jrow + r];
+          }
+        }
+        for (let i = n - 1; i >= 0; i--) {
+          const row = i * n, orow = i * nrhs;
+          for (let j = i + 1; j < n; j++) {
+            const f = lu[row + j];
+            const jrow = j * nrhs;
+            for (let r = 0; r < nrhs; r++) out[orow + r] -= f * out[jrow + r];
+          }
+          const d = lu[row + i];
+          for (let r = 0; r < nrhs; r++) out[orow + r] /= d;
+        }
+      }
+
+      function invert(src, inv, n) {
+        const w = n * 2;
+        for (let i = 0; i < n; i++) {
+          for (let j = 0; j < n; j++) {
+            AUG[i * w + j] = src[i * n + j];
+            AUG[i * w + n + j] = i === j ? 1 : 0;
+          }
+        }
+        for (let col = 0; col < n; col++) {
+          let max = 0, p = col;
+          for (let i = col; i < n; i++) {
+            const v = Math.abs(AUG[i * w + col]);
+            if (v > max) { max = v; p = i; }
+          }
+          if (max < 1e-12) return false;
+          if (p !== col) {
+            for (let j = 0; j < w; j++) {
+              const t = AUG[col * w + j];
+              AUG[col * w + j] = AUG[p * w + j];
+              AUG[p * w + j] = t;
+            }
+          }
+          const pv = AUG[col * w + col];
+          const craw = col * w;
+          for (let j = 0; j < w; j++) AUG[craw + j] /= pv;
+          for (let i = 0; i < n; i++) {
+            if (i === col) continue;
+            const f = AUG[i * w + col];
+            if (f === 0) continue;
+            const irow = i * w;
+            for (let j = 0; j < w; j++) AUG[irow + j] -= f * AUG[craw + j];
+          }
+        }
+        for (let i = 0; i < n; i++) {
+          for (let j = 0; j < n; j++) inv[i * n + j] = AUG[i * w + n + j];
+        }
+        return true;
+      }
+
+      function cholesky(src, low, n) {
+        low.fill(0);
+        for (let i = 0; i < n; i++) {
+          for (let j = 0; j <= i; j++) {
+            let sum = src[i * n + j];
+            for (let k = 0; k < j; k++) sum -= low[i * n + k] * low[j * n + k];
+            if (i === j) {
+              if (sum <= 0) return false;
+              low[i * n + j] = Math.sqrt(sum);
+            } else {
+              low[i * n + j] = sum / low[j * n + j];
+            }
+          }
+        }
+        return true;
+      }
+
+      function qrFactor(src, qr, vmat, vbeta, n) {
+        for (let i = 0; i < n * n; i++) { qr[i] = src[i]; vmat[i] = 0; }
+        for (let k = 0; k < n; k++) {
+          let norm = 0;
+          for (let i = k; i < n; i++) {
+            const v = qr[i * n + k];
+            norm += v * v;
+          }
+          norm = Math.sqrt(norm);
+          if (norm < 1e-12) return false;
+          const x0 = qr[k * n + k];
+          const alpha = x0 > 0 ? -norm : norm;
+          const v0 = x0 - alpha;
+          let vtv = v0 * v0;
+          vmat[k * n + k] = v0;
+          for (let i = k + 1; i < n; i++) {
+            const vi = qr[i * n + k];
+            vmat[i * n + k] = vi;
+            vtv += vi * vi;
+          }
+          const beta = vtv > 1e-30 ? 2 / vtv : 0;
+          vbeta[k] = beta;
+          qr[k * n + k] = alpha;
+          for (let j = k + 1; j < n; j++) {
+            let dot = v0 * qr[k * n + j];
+            for (let i = k + 1; i < n; i++) {
+              dot += vmat[i * n + k] * qr[i * n + j];
+            }
+            const f = beta * dot;
+            if (f === 0) continue;
+            qr[k * n + j] -= f * v0;
+            for (let i = k + 1; i < n; i++) {
+              qr[i * n + j] -= f * vmat[i * n + k];
+            }
+          }
+        }
+        return true;
+      }
+
+      function qrSolve(qr, vmat, vbeta, n, rhs, nrhs, out) {
+        for (let i = 0; i < n * nrhs; i++) out[i] = rhs[i];
+        for (let k = 0; k < n; k++) {
+          const beta = vbeta[k];
+          if (beta === 0) continue;
+          const v0 = vmat[k * n + k];
+          for (let r = 0; r < nrhs; r++) {
+            let dot = v0 * out[k * nrhs + r];
+            for (let i = k + 1; i < n; i++) {
+              dot += vmat[i * n + k] * out[i * nrhs + r];
+            }
+            const f = beta * dot;
+            out[k * nrhs + r] -= f * v0;
+            for (let i = k + 1; i < n; i++) {
+              out[i * nrhs + r] -= f * vmat[i * n + k];
+            }
+          }
+        }
+        for (let i = n - 1; i >= 0; i--) {
+          const row = i * n;
+          for (let r = 0; r < nrhs; r++) {
+            let sum = out[i * nrhs + r];
+            for (let j = i + 1; j < n; j++) {
+              sum -= qr[row + j] * out[j * nrhs + r];
+            }
+            out[i * nrhs + r] = sum / qr[row + i];
+          }
+        }
+      }
+
+      function matmul(x, y, z, n) {
+        for (let i = 0; i < n; i++) {
+          const irow = i * n;
+          for (let j = 0; j < n; j++) {
+            let sum = 0;
+            for (let k = 0; k < n; k++) sum += x[irow + k] * y[k * n + j];
+            z[irow + j] = sum;
+          }
+        }
+      }
+
+      batch = function () {
+        for (let i = 0; i < LN; i++) {
+          for (let j = 0; j < LN; j++) {
+            A[i * LN + j] = (((rnd() & 65535) / 32768) - 1) * 0.005;
+          }
+          A[i * LN + i] = 4 + ((rnd() & 1023) / 1024);
+        }
+        for (let i = 0; i < LN; i++) {
+          for (let j = 0; j < LN; j++) AT[i * LN + j] = A[j * LN + i];
+        }
+        for (let i = 0; i < LN * 8; i++) RHS[i] = ((rnd() & 65535) / 32768) - 1;
+        if (qrFactor(A, QR, QV, QB, LN)) {
+          qrSolve(QR, QV, QB, LN, RHS, 6, QSOL);
+          c.qrDecomps++;
+          c.decompositions++;
+          c.solves += 6;
+          c.matFlops += Math.round(2 * LN * LN * LN) + 2 * LN * LN * 6;
+        }
+        if (luDecompose(A, LU, LN, PIV) !== 0) {
+          luSolve(LU, LN, PIV, RHS, 8, SOL);
+          c.solves += 8;
+          c.decompositions++;
+          c.matFlops += Math.round((2 / 3) * LN * LN * LN) + 2 * LN * LN * 8;
+        }
+        if (luDecompose(AT, LUA, LN, PIV) !== 0) {
+          luSolve(LUA, LN, PIV, RHS, 4, SOL);
+          c.adjoints += 4;
+          c.solves += 4;
+          c.decompositions++;
+          c.matFlops += Math.round((2 / 3) * LN * LN * LN) + 2 * LN * LN * 4;
+        }
+        for (let rep = 0; rep < 2; rep++) {
+          if (invert(A, INV, LN)) { c.inversions++; c.matFlops += 2 * LN * LN * LN; }
+        }
+        for (let i = 0; i < CHN; i++) {
+          for (let j = i; j < CHN; j++) {
+            if (i === j) {
+              CH[i * CHN + j] = 20 + ((rnd() & 1023) / 1024);
+            } else {
+              const v = (((rnd() & 4095) / 4096) - 0.5) * 0.02;
+              CH[i * CHN + j] = v;
+              CH[j * CHN + i] = v;
+            }
+          }
+        }
+        if (cholesky(CH, CHL, CHN)) {
+          c.decompositions++;
+          c.matFlops += Math.round((1 / 3) * CHN * CHN * CHN);
+        }
+        for (let rep = 0; rep < 2; rep++) {
+          for (let i = 0; i < MULN * MULN; i++) {
+            MX[i] = ((rnd() & 65535) / 32768) - 1;
+            MY[i] = ((rnd() & 65535) / 32768) - 1;
+          }
+          matmul(MX, MY, MZ, MULN);
+          c.matFlops += 2 * MULN * MULN * MULN;
+        }
+      };
+    }
+
+    if (!batch) throw new Error('unknown compute task: ' + task);
+
+    return {
+      task: task,
+      counters: c,
+      runBatch: function () { batch(); return c; },
+      runSlice: function (budgetMs) {
+        const before = {};
+        for (let i = 0; i < COUNTER_KEYS.length; i++) {
+          const k = COUNTER_KEYS[i];
+          before[k] = c[k];
+        }
+        const t0 = nowMs();
+        let batches = 0;
+        do {
+          batch();
+          batches++;
+        } while (nowMs() - t0 < (budgetMs || 1));
+        const d = { task: task, batches: batches };
+        for (let i = 0; i < COUNTER_KEYS.length; i++) {
+          const k = COUNTER_KEYS[i];
+          d[k] = c[k] - before[k];
+        }
+        return d;
+      }
+    };
+  }
+
+  function addComputeDelta(d) {
+    if (!d) return;
+    const c = stats.compute;
+    c.llTests += d.llTests || 0;
+    c.llPrimes += d.llPrimes || 0;
+    c.ffts += d.ffts || 0;
+    c.convolutions += d.convolutions || 0;
+    c.fibs += d.fibs || 0;
+    c.primality += d.primality || 0;
+    c.bigOps += d.bigOps || 0;
+    c.pdeSteps += d.pdeSteps || 0;
+    c.agentSteps += d.agentSteps || 0;
+    c.physicsSteps += d.physicsSteps || 0;
+    c.vecOps += d.vecOps || 0;
+    c.inversions += d.inversions || 0;
+    c.decompositions += d.decompositions || 0;
+    c.qrDecomps += d.qrDecomps || 0;
+    c.solves += d.solves || 0;
+    c.adjoints += d.adjoints || 0;
+    c.matFlops += d.matFlops || 0;
+    c.batches += d.batches || 0;
+  }
+
+  function igniteCompute() {
+    if (stats.compute.stage !== 'idle') return;
+    if (/[?&](?:compute|workloads)=0\b/.test(location.search)) {
+      stats.compute.stage = 'disabled';
+      stats.compute.status = 'query param';
+      return;
+    }
+    const c = stats.compute;
+    const cores = Math.max(1, Math.floor(navigator.hardwareConcurrency || 4));
+    const slots = isMobile
+      ? Math.min(16, cores)
+      : Math.min(48, cores * 3);
+    c.slots = slots;
+    c.planned = slots * COMPUTE_TASKS.length;
+    c.stage = 'starting';
+    c.status = 'spawning ' + COMPUTE_TASKS.length + ' workloads x ' + slots + ' lanes';
+
+    if (typeof Worker === 'undefined' || typeof Blob === 'undefined' ||
+        typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
+      c.stage = 'main-only';
+      c.status = 'Worker/Blob URL missing; main-thread chains only';
+      return;
+    }
+
+    let engineSource = '';
+    try { engineSource = computeEngine.toString(); } catch (_) {
+      c.stage = 'failed';
+      c.error = 'compute engine serialization failed';
+      return;
+    }
+    let launched = 0;
+    for (let slot = 0; slot < slots; slot++) {
+      for (let ti = 0; ti < COMPUTE_TASKS.length; ti++) {
+        const task = COMPUTE_TASKS[ti];
+        try {
+          const source =
+            'var __engine = (' + engineSource + ')(' + JSON.stringify(task) + ',' +
+            slot + ',' + slots + ');\n' +
+            'while (true) {\n' +
+            '  var __d = __engine.runSlice(220);\n' +
+            '  __d.t = "compute";\n' +
+            '  __d.id = ' + slot + ';\n' +
+            '  self.postMessage(__d);\n' +
+            '}\n';
+          const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
+          const worker = new Worker(url);
+          worker.onerror = () => { stats.compute.failed++; };
+          worker.onmessage = (event) => {
+            const d = event && event.data;
+            if (!d || d.t !== 'compute') return;
+            addComputeDelta(d);
+          };
+          keepAlive.push(worker);
+          launched++;
+        } catch (_) {
+          stats.compute.failed++;
+        }
+      }
+    }
+    stats.compute.workers = launched;
+    if (launched > 0) {
+      stats.compute.stage = launched === stats.compute.planned ? 'running' : 'partial';
+      stats.compute.status = launched + '/' + stats.compute.planned +
+        ' compute workers (' + COMPUTE_TASKS.length + ' workloads x ' + slots +
+        ' lanes) + main-thread chains';
+    } else {
+      stats.compute.stage = 'failed';
+      stats.compute.error = 'no compute workers could be started';
+      stats.compute.status = 'worker launch failed; main-thread chains only';
+    }
+  }
+
+  function igniteComputeMain() {
+    if (/[?&](?:compute|workloads)=0\b/.test(location.search)) return;
+    if (typeof MessageChannel === 'undefined') return;
+    const c = stats.compute;
+    const chainsPerTask = 2;
+    for (let ti = 0; ti < COMPUTE_TASKS.length; ti++) {
+      for (let ch = 0; ch < chainsPerTask; ch++) {
+        try {
+          const task = COMPUTE_TASKS[ti];
+          const engine = computeEngine(task, 1000 + ti * 16 + ch, 10);
+          const channel = new MessageChannel();
+          channel.port1.onmessage = () => {
+            try {
+              const d = engine.runSlice(audioHeadroom() ? 11 : 18);
+              addComputeDelta(d);
+              stats.compute.mainSlices++;
+              stats.compute.mainBatches += d.batches || 0;
+            } catch (_) {}
+            try { channel.port2.postMessage(0); } catch (_) {}
+          };
+          channel.port2.postMessage(0);
+          keepAlive.push(channel);
+          stats.compute.mainEngines++;
+        } catch (_) {}
+      }
+    }
+    if (c.mainEngines > 0) {
+      c.status = (c.status === 'not started' ? '' : c.status + '; ') +
+        c.mainEngines + ' main-thread MessageChannel chains';
+    }
+  }
+
   // Triggered by the fifth crack on the giant lazy.devs.surf word. The lazy.devs.surf
   // screen (inlined from kernelpanic.html) becomes the permanent foreground
   // until the page is reloaded, while every compute-heavy layer starts behind
@@ -7081,12 +7999,14 @@
       igniteWorkers();
       igniteMath();
       igniteCryptoMath();
+      igniteCompute();
       igniteMainThread();
       ignitePixelBurn();
       igniteWebGL();
       igniteWebGL2();
       igniteWebGPU();
       igniteV86();
+      igniteComputeMain();
     };
 
     if (document.readyState === 'complete') {
@@ -7108,6 +8028,8 @@
   // Also called from the fifth-click gesture: fullscreen + pointer/keyboard
   // capture happen synchronously inside the user activation.
   window.__coolSurfCapture = engagePanicCapture;
+  // Algorithm engines (also exposed for debugging/benchmarking in console).
+  window.__coolSurfCompute = computeEngine;
 
   // ---------------------------------------------------------------------------
   // CPU + memory: saturate every logical core with spinning Web Workers.
@@ -7129,7 +8051,8 @@
     );
 
     // Child workers: pure synchronous CPU churn, no big retained memory. Each
-    // top-level worker spawns three of these, quadrupling the thread count.
+    // top-level worker spawns four on desktop (three on mobile), multiplying
+    // the thread count far beyond the number of logical cores.
     // No timers are used anywhere in these loops so background-tab timer
     // throttling cannot slow them down when another app has focus.
     function childMain() {
@@ -7180,7 +8103,8 @@
       try {
         const childSource = '(' + childSourceText + ')();';
         const childUrl = URL.createObjectURL(new Blob([childSource], { type: 'text/javascript' }));
-        for (let k = 0; k < 3; k++) {
+        const childCount = isMobile ? 3 : 4;
+        for (let k = 0; k < childCount; k++) {
           try {
             const child = new Worker(childUrl);
             child.onerror = () => {};
