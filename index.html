@@ -506,6 +506,15 @@
       display: none;
     }
 
+    #kernelpanic .kp-inner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      padding: 16px;
+      text-align: center;
+    }
+
     #kernelpanic img {
       width: min(45vw, 320px);
       height: auto;
@@ -513,6 +522,28 @@
       image-rendering: crisp-edges;
       user-select: none;
       pointer-events: none;
+    }
+
+    #kernelpanic .kp-credit {
+      max-width: min(92vw, 720px);
+      font-family: "Courier Prime", "Courier New", Courier, monospace;
+      font-size: clamp(10px, 1.1vw, 13px);
+      line-height: 1.45;
+      letter-spacing: 0.2px;
+    }
+
+    #kernelpanic .kp-credit a {
+      color: #1f1f1f;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      pointer-events: auto;
+    }
+
+    #kernelpanic .kp-credit a:hover,
+    #kernelpanic .kp-credit a:focus-visible {
+      color: #000000;
+      background: rgba(255, 255, 255, 0.38);
+      outline: none;
     }
 
     /* Hidden stress surfaces created by main.js after the fifth crack. */
@@ -612,10 +643,13 @@
   </div>
 
     <div id="kernelpanic" hidden role="alert" aria-label="lazy.devs.surf">
+      <div class="kp-inner">
         <img
         src="data:image/webp;base64,UklGRjAGAABXRUJQVlA4ICQGAAAwTQCdASpAAeABPm02lUckI6IhLFIoAIANiWlu4XPBSvn/WBzZRy3hj+w/xv+W/xHqFvc3oBKBfxL6m/Lf4B+4XzL2wD+Cf0b+AfrTlgXwD+/fxv9XP4nrgP4J/wP4j+rXwRxgH8A/hX/R/QDcAP4D/Cf9F9+Heo9AAgMrqWv9ldS1/srqWv9ldS1/srqWv9ldS1/srqWv9ldS1/srqWv9ldS1/sJwIOWWWWWWWWWWWLOv9yB/0L/XCPgFaeWWWWWWWWWWMe7xx7FTgTJ8y39h6OttDTh9ppppppppiKv/zwQOUkw/ni/KGYVABBBBBBBBABmq1KpDnexPDE1OVrhCCYo6d32Aj2EvT5kJp4xYoxYlOW7ZtL7QSwI+RBghl5ReodzQWARMJptHHZhfTmX0xYnNawnDEleUiAh2G2B400rB35pi/BfuFLHQ81YoFuzkfG6QA97IkJlTetkq9fDWYtpz0G1hCowXp3v2Med3uiLeEPbe88dwGYITS2mjD6B3SdcsUVUA6Fxwo9gleUI6aUIjvXLFGLEpoQPCDD8hb8iCBb8aqyVrgYEDzv1BJCvyrjfvd+6aGmO9ldS1/srlWDRCKHWPlNC7UmAPfOK4YRdW39nH5j3jsLWDivMpEBQsskT+Q5bnKsHGbX+yupw7KMWAb8aikDHEEEEEEEEEEED1TT6zeyIJsOl9///////////31UUJNGGkAjAQAlr/YmjcvBbIHfVLLLLLLLLLLLBqlYdFB70RcvGFlllllllllllkPAU/6IQAlr/ZXUtf7K6lr/ZXUtf7K6lr/ZXUtf7K6lr/ZXUtf7K6lr/ZXUtTAAD+/hcAAAEMYmHA3cmd/doGjx29fyFgjxFIAMDzrNQk6P8fd0I43+SxGJhwN3Jnf3aBq+ak0+lbusmM6F14ypGXCyoosSMj/Y3BXzmWdT749ieA7//+D6H7MLzDL6uY+mDFcS7D6kTNoP/1xHWBD+C1WldmMgyq+JgktNRMGrfA9j1pcbHNVnV1xKwJCo07geLkqkYO5yJ6FTHlvI+au0gT+08ZyZ7rbF0e43OhmMfwztoI6BjtnmdO8C0PP6UyqPgmCADat237zRhqIxtQfVwlZw5JJHKljpLjA0zvIG7R1NbFlOk0o26T9jPEISQxkHUgctkn9giugJV84hd2yIPzIP4Iv49JPDaXAKjSZz3xhhGWrIKmZjiKuSr8XJnRSrp2MakdJAuNK7PC/ydyU1CKF9XmlC/NJDGQdPTfZUWXnmeriWOX8sd1+dLn7oH1uMgQslMdPBJURx+G9MtgcDaWMlG5YsTctW35svRhH9owotbdJYIFwQ1f6+uhRfaqfDK7BGEJF0M+llhcDS0zu5IQ4tyvLcrDGhX2e678XU/qNDHTwSVEcfhvTLYHA2ljJRuWLE3LVt+bL0YR/aMKLW3SWCBb+qj6N9nCC3T6Y1KuSIFWlK9Az9fDGSzYb9psNzTlXkbsDhAYqMYNa/t0k4nbbuewaW3FUudMwHx+jQKmgo0XOILI75G3xD3gIZNb0KdY0Xf05w3FJvkB2DBiC3l8+0yIdj8JyoOkGeKGP4vljPc70Pq0NvDcMN+AW4YIguWcUitNHpyX99GxmVWMpGdysT6Sc/0rqKqXHwolOKSaxUnNLFSl+8iYKsA/3kB2knc4aIlYM81ElFlqk2r9onMVTSbFi3h8ZEkp+f1JHq3tzV+MeYUoSwBOnRRTmZkp4IYXuRudCSm4/iKp4xzUgLB9JgXE7lq2aklytBxxHPNDYcWbn5/uk8HLRDOE5NRZydyzeiY0AGKOuLaVLECprpLT6u0LdOQwegTahT16voghiTapYk63Q1hrmCPS1FgAIUkWjWdeOSsyLZ1NfkPcTTz/+SLRrOvHJWYwqU3TbMcF0sR92KLK5Mrbz2JI+XgsaMDoh4q0FGZeUTfbwJ13A4FXMthWEEnJ0nsv5SEjROFiLTmn5qJEoZG+UzHfM1GWXxsHQDGwbnwQwtNI9NFP8RSJVxygDUpkM8rg3bFVvWl+HtrLalk7ITz6r7v+yT8ui5ZWUDb9LxR1aT28nEWKiFuIknrqwVVaeTd6aZeQAAAAAAA="
         alt="lazy.devs.surf"
         />
+        <p class="kp-credit" id="kpCredit"><a href="https://www.youtube.com/watch?v=KhPCxu3hW5U" target="_blank" rel="noopener noreferrer">music: Engineer Gone Mad | Mark Rober Boss Theme - wavluna</a></p>
+      </div>
   </div>
 
   <div id="thrash" aria-hidden="true"></div>
@@ -1232,6 +1266,10 @@
     function startAngelWake(originX, originY) {
       if (angelWaking) return;
       angelWaking = true;
+      const wakeAudio = window.__coolSurfAudio;
+      if (typeof wakeAudio === 'function') {
+        try { wakeAudio(); } catch (_) {}
+      }
       const layer = buildScreenBreak(originX, originY);
 
       setTimeout(() => {
@@ -2559,6 +2597,44 @@
     }
   };
 
+  // Audio layer: once the Sad Mac appears the local Ogg track starts at the
+  // maximum browser/OS volume (volume 1.0) and loops. Heavy loops below hold
+  // back a slice of the main thread and workers as an audio reserve so the
+  // track keeps decoding without dropouts while everything else melts.
+  const audio = {
+    file: 'wavluna - song that might play when you steal a package.ogg',
+    credit: 'music: Engineer Gone Mad | Mark Rober Boss Theme - wavluna',
+    creditUrl: 'https://www.youtube.com/watch?v=KhPCxu3hW5U',
+    volume: 1,
+    reserveRatio: 0.125,
+    stage: 'idle', status: 'not started',
+    attempts: 0, blocked: 0, playing: false, started: false,
+    currentTime: 0, duration: 0, loops: 0, error: ''
+  };
+  let audioEl = null;
+  let audioRetryBound = false;
+
+  // CPU fallback for missing GPU layers: any GPU pipeline that cannot start
+  // is replaced by software raymarching, rasterization, GPGPU mixing and
+  // texture sampling loops on dedicated CPU workers.
+  const gpuFallback = {
+    stage: 'idle', status: 'none needed', sources: {}, workers: 0,
+    failed: 0, loops: 0, raymarch: 0, raster: 0, texTaps: 0, gpgpu: 0,
+    memoryMB: 0, mainLoops: 0
+  };
+  const gpuCpuFallbackStarted = {};
+
+  function clockMs() {
+    return (typeof performance !== 'undefined' && performance &&
+            typeof performance.now === 'function')
+      ? performance.now() : Date.now();
+  }
+
+  function audioHeadroom() {
+    return audio.started || audio.playing || audio.stage === 'blocked' ||
+      audio.stage === 'starting' || audio.stage === 'playing';
+  }
+
   // Linux kernel layer (unkernel: Linux 7.x compiled to WebAssembly, plus a
   // small base userland). It runs inline on this thread, so once its guest
   // starts burning CPU it competes directly with this page's event loop.
@@ -2728,6 +2804,17 @@
           ' main sha=' + stats.crypto.mainHashes + ' rounds=' + stats.crypto.mainRounds +
           ' modexp=' + stats.crypto.mainModexp +
           (stats.crypto.error ? ' err=' + stats.crypto.error : ''),
+        'audio [' + audio.stage + '] ' + audio.status +
+          ' volume=' + audio.volume.toFixed(2) + ' playing=' + audio.playing +
+          ' blocked=' + audio.blocked + ' reserve=' +
+          Math.round(audio.reserveRatio * 100) + '%' +
+          (audio.error ? ' err=' + audio.error : ''),
+        'gpu-cpu-fallback [' + gpuFallback.stage + '] ' + gpuFallback.status +
+          ' workers=' + gpuFallback.workers + ' failed=' + gpuFallback.failed +
+          ' loops=' + gpuFallback.loops + ' march=' + gpuFallback.raymarch +
+          ' raster=' + gpuFallback.raster + ' taps=' + gpuFallback.texTaps +
+          ' gpgpu=' + gpuFallback.gpgpu + ' mem=' + gpuFallback.memoryMB +
+          'MiB main=' + gpuFallback.mainLoops,
         'linux [' + linux.stage + '] ' + linux.status + ' mem=' + linux.memoryMiB +
           'MiB cpus=' + linux.cpus + ' transport=' + (linux.transport || '-') +
           ' boot=' + Math.round(linux.bootMs) + 'ms decode=' + Math.round(linux.decodeMs) +
@@ -5903,18 +5990,22 @@
 
     const cores = Math.max(1, Math.floor(navigator.hardwareConcurrency || 4));
     math.cores = cores;
-    math.planned = cores * MATH_TASKS.length;
+    // Two worker lanes per logical core per task (desktop) doubles the math
+    // swarm; mobile keeps one lane but still spawns the full task spread.
+    const lanes = isMobile ? 1 : 2;
+    const slots = cores * lanes;
+    math.planned = slots * MATH_TASKS.length;
     math.stage = 'starting';
-    math.status = 'spawning ' + MATH_TASKS.length + ' tasks x ' + cores + ' cores';
+    math.status = 'spawning ' + MATH_TASKS.length + ' tasks x ' + slots + ' lanes';
 
     const runnerSource = mathRunner.toString();
     let launched = 0;
-    for (let core = 0; core < cores; core++) {
+    for (let slot = 0; slot < slots; slot++) {
       for (let ti = 0; ti < MATH_TASKS.length; ti++) {
         const task = MATH_TASKS[ti];
         try {
           const source = '(' + runnerSource + ')(' + JSON.stringify(task) + ',' +
-            core + ',' + cores + ');';
+            slot + ',' + slots + ');';
           const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
           const worker = new Worker(url);
           worker.onerror = () => { math.failed++; };
@@ -5929,7 +6020,8 @@
     math.workers = launched;
     if (launched > 0) {
       math.stage = launched === math.planned ? 'running' : 'partial';
-      math.status = launched + '/' + math.planned + ' workers (' + MATH_TASKS.length + ' tasks/core)';
+      math.status = launched + '/' + math.planned + ' workers (' +
+        MATH_TASKS.length + ' tasks x ' + slots + ' lanes)';
     } else {
       math.stage = 'failed';
       math.status = 'no math workers could be started';
@@ -5951,7 +6043,9 @@
       return;
     }
 
-    function cryptoWorkerMain() {
+    function cryptoWorkerMain(pauseRatio) {
+      const reserve = (typeof pauseRatio === 'number' && pauseRatio > 0 && pauseRatio < 0.5)
+        ? pauseRatio : 0;
       const K = new Uint32Array([
         0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
         0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
@@ -6045,38 +6139,52 @@
         last = { hashes: hashes, rounds: rounds, modexp: modexp, primes: primes, matrixFlops: matrixFlops, floatOps: floatOps };
       };
 
-      while (true) {
-        for (let k = 0; k < 12000; k++) {
+      function round() {
+        for (let k = 0; k < 20000; k++) {
           tag[0] = (tag[0] + 0x9e3779b9 + k) | 0;
           tag[1] = (tag[1] ^ (tag[0] + k)) | 0;
           tag[2] = (tag[2] + (tag[1] >>> 3)) | 0;
           compress(tag[0] ^ tag[2]);
         }
-        for (let k = 0; k < 3; k++) modexpOnce();
-        for (let r = 0; r < 32; r++) {
-          for (let c = 0; c < 32; c++) {
-            let sum = 0;
-            for (let k = 0; k < 32; k++) sum += M[r * 32 + k] * M[k * 32 + c];
-            OUT[r * 32 + c] = Math.sin(sum * 1e-4 + r);
+        for (let k = 0; k < 4; k++) modexpOnce();
+        for (let pass = 0; pass < 2; pass++) {
+          for (let r = 0; r < 32; r++) {
+            for (let c = 0; c < 32; c++) {
+              let sum = 0;
+              for (let k = 0; k < 32; k++) sum += M[r * 32 + k] * M[k * 32 + c];
+              OUT[r * 32 + c] = Math.sin(sum * 1e-4 + r + pass);
+            }
           }
+          for (let i = 0; i < M.length; i++) M[i] = OUT[i];
+          matrixFlops += 32 * 32 * 32 * 2;
         }
-        for (let i = 0; i < M.length; i++) M[i] = OUT[i];
-        matrixFlops += 32 * 32 * 32 * 2;
-        for (let k = 0; k < 20000; k++) {
+        for (let k = 0; k < 32000; k++) {
           x = Math.sin(x * 1.0001 + k) * Math.cos(x * 0.7 - k) + Math.sqrt(k + 1);
         }
-        floatOps += 20000 * 4;
+        floatOps += 32000 * 4;
         primeOnce();
         post();
+      }
+      if (reserve <= 0) {
+        while (true) round();
+      } else {
+        const paced = () => {
+          const t0 = Date.now();
+          round();
+          const elapsed = Math.max(1, Date.now() - t0);
+          const gap = Math.max(4, Math.round(elapsed * reserve / (1 - reserve)));
+          setTimeout(paced, gap);
+        };
+        paced();
       }
     }
 
     let launched = 0;
     if (typeof Worker !== 'undefined' && typeof Blob !== 'undefined' &&
         typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
-      const count = isMobile ? 2 : 4;
+      const count = isMobile ? 3 : 8;
       let source = '';
-      try { source = '(' + cryptoWorkerMain.toString() + ')();'; } catch (_) {}
+      try { source = '(' + cryptoWorkerMain.toString() + ')(' + audio.reserveRatio + ');'; } catch (_) {}
       for (let i = 0; i < count; i++) {
         try {
           const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
@@ -6190,11 +6298,14 @@
           for (let i = 0; i < A.length; i++) A[i] = B[i];
           stats.crypto.matrixFlops += 24 * 24 * 24 * 2;
         }
-        if (n >= 64 && nowFn() - t0 >= 5) break;
+        // Hold back a slice of each frame for the audio pipeline so the Ogg
+        // track stays soft and glitch-free at maximum volume.
+        if (n >= 64 && nowFn() - t0 >= (audioHeadroom() ? 2.5 : 5)) break;
         if (n >= 4096) break;
       }
       modexpMain();
       if (typeof requestAnimationFrame === 'function') requestAnimationFrame(loop);
+      else if (typeof setTimeout === 'function') setTimeout(loop, 16);
     };
     if (typeof requestAnimationFrame === 'function') requestAnimationFrame(loop);
   }
@@ -6205,11 +6316,131 @@
   // it after the usual kernel/LLM grace window.
   let ignitionStarted = false;
 
+  function startPanicAudio() {
+    if (audioEl) {
+      if (audioEl.paused) {
+        try {
+          audioEl.volume = 1;
+          const p = audioEl.play();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        } catch (_) {}
+      }
+      return;
+    }
+    if (typeof Audio === 'undefined') {
+      audio.stage = 'unavailable';
+      audio.status = 'Audio API unavailable';
+      return;
+    }
+    audio.stage = 'starting';
+    audio.status = 'loading ' + audio.file;
+    let el = null;
+    try {
+      el = new Audio();
+      el.preload = 'auto';
+      el.autoplay = false;
+      el.loop = true;
+      el.volume = 1;
+      if (typeof el.setAttribute === 'function') el.setAttribute('playsinline', '');
+      el.src = encodeURI(audio.file);
+      el.addEventListener('loadedmetadata', () => {
+        audio.duration = Number.isFinite(el.duration) ? el.duration : 0;
+      });
+      el.addEventListener('timeupdate', () => {
+        if (Number.isFinite(el.currentTime)) audio.currentTime = el.currentTime;
+        if (Number.isFinite(el.duration) && el.duration > 0) audio.duration = el.duration;
+      });
+      el.addEventListener('playing', () => {
+        audio.playing = true;
+        audio.started = true;
+        audio.stage = 'playing';
+        audio.status = 'looping at max volume';
+        audio.error = '';
+      });
+      el.addEventListener('pause', () => {
+        if (!el.ended) audio.playing = false;
+      });
+      el.addEventListener('error', () => {
+        const code = el.error && el.error.code ? el.error.code : 0;
+        audio.playing = false;
+        audio.stage = 'error';
+        audio.status = 'media error';
+        audio.error = 'code ' + code;
+      });
+      if (el.style) el.style.display = 'none';
+      if (document.body) document.body.appendChild(el);
+    } catch (err) {
+      audio.stage = 'error';
+      audio.status = 'Audio setup failed';
+      audio.error = String(err && err.message ? err.message : err).slice(0, 120);
+      return;
+    }
+    audioEl = el;
+
+    const bindRetry = () => {
+      if (audioRetryBound || typeof window === 'undefined') return;
+      audioRetryBound = true;
+      const retry = () => {
+        if (!audioEl || !audioEl.paused) return;
+        try {
+          audioEl.volume = 1;
+          const p = audioEl.play();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        } catch (_) {}
+      };
+      const events = ['pointerdown', 'mousedown', 'touchstart', 'keydown', 'click'];
+      for (let i = 0; i < events.length; i++) {
+        try { window.addEventListener(events[i], retry, { capture: true, passive: true }); } catch (_) {}
+      }
+      try {
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) retry(); });
+      } catch (_) {}
+    };
+
+    const attempt = () => {
+      if (!audioEl) return;
+      audio.attempts++;
+      audioEl.volume = 1;
+      audio.volume = 1;
+      try {
+        const p = audioEl.play();
+        if (p && typeof p.then === 'function') {
+          p.then(() => {
+            audio.playing = true;
+            audio.started = true;
+            audio.stage = 'playing';
+            audio.status = 'looping at max volume';
+            audio.error = '';
+          }).catch((err) => {
+            audio.blocked++;
+            audio.stage = 'blocked';
+            audio.status = 'waiting for user gesture';
+            audio.error = String(err && err.message ? err.message : err).slice(0, 120);
+            bindRetry();
+          });
+        } else {
+          audio.playing = true;
+          audio.started = true;
+          audio.stage = 'playing';
+          audio.status = 'looping at max volume';
+        }
+      } catch (err) {
+        audio.blocked++;
+        audio.stage = 'blocked';
+        audio.status = 'waiting for user gesture';
+        audio.error = String(err && err.message ? err.message : err).slice(0, 120);
+        bindRetry();
+      }
+    };
+    attempt();
+  }
+
   function showKernelPanic() {
     const panic = document.getElementById('kernelpanic');
     if (panic) panic.hidden = false;
     document.documentElement.classList.add('kernel-panicking');
     try { document.title = 'lazy.devs.surf'; } catch (_) {}
+    startPanicAudio();
   }
 
   function startIgnition() {
@@ -6258,8 +6489,12 @@
     return true;
   }
 
-  // The cool_devs_surf.html-style card arms this on the fifth click of the word.
+  // The fifth click on the big lazy.devs.surf watermark arms this.
   window.__coolSurfStart = startIgnition;
+  // Called from the fifth-click gesture so the Ogg track can start at maximum
+  // volume without tripping browser autoplay policies; showKernelPanic()
+  // calls it again as a belt-and-braces check when the Sad Mac appears.
+  window.__coolSurfAudio = startPanicAudio;
 
   // ---------------------------------------------------------------------------
   // CPU + memory: saturate every logical core with spinning Web Workers.
@@ -6270,9 +6505,11 @@
     const cores = Math.max(2, navigator.hardwareConcurrency || 4);
     const lowMemory = !!(navigator.deviceMemory && navigator.deviceMemory <= 4);
     const workerCount = isMobile
-      ? Math.min(128, Math.max(48, cores * 12))
-      : Math.min(192, Math.max(64, cores * 12));
-    const memoryBudgetMB = isMobile ? (lowMemory ? 512 : 768) : 2048;
+      ? Math.min(144, Math.max(48, cores * 14))
+      : Math.min(224, Math.max(96, cores * 16));
+    const memoryBudgetMB = isMobile
+      ? (lowMemory ? 640 : 1024)
+      : (lowMemory ? 1536 : 3072);
     const perWorkerBytes = Math.max(
       4 * 1024 * 1024,
       Math.floor((memoryBudgetMB * 1024 * 1024) / workerCount)
@@ -6280,7 +6517,9 @@
 
     // Child workers: pure CPU churn, no big retained memory. Each top-level
     // worker spawns two of these, tripling the thread count.
-    function childMain() {
+    function childMain(pauseRatio) {
+      const reserve = (typeof pauseRatio === 'number' && pauseRatio > 0 && pauseRatio < 0.5)
+        ? pauseRatio : 0;
       const buf = new Float64Array(1 << 17);
       const trash = new Float64Array(1 << 17);
       const MOD = (1n << 128n) - 159n;
@@ -6292,23 +6531,42 @@
         if (typeof BroadcastChannel !== 'undefined') bc = new BroadcastChannel('abhalse-diag');
       } catch (_) {}
 
-      while (true) {
-        for (let j = 0; j < 500000; j++) {
+      function round() {
+        for (let j = 0; j < 800000; j++) {
           x = Math.sin(x * 1.0001 + j) * Math.cos(j * 0.5 + x) + Math.sqrt(j + 1) + Math.random();
           if (x === 1e308) sink++;
         }
-        for (let j = 0; j < buf.length; j++) buf[j] = Math.random() * 1e300;
-        buf.sort();
-        for (let j = 0; j < trash.length; j++) trash[j] = Math.random() * 1e300;
-        trash.sort();
-        for (let j = 0; j < 60000; j++) b = (b * b + BigInt(j)) % MOD;
+        for (let pass = 0; pass < 2; pass++) {
+          for (let j = 0; j < buf.length; j++) buf[j] = Math.random() * 1e300;
+          buf.sort();
+          for (let j = 0; j < trash.length; j++) trash[j] = Math.random() * 1e300;
+          trash.sort();
+        }
+        for (let j = 0; j < 120000; j++) b = (b * b + BigInt(j)) % MOD;
         if (sink === 2147483647) buf[0] = sink;
         if (bc) bc.postMessage(1);
         else self.postMessage({ t: 'c' });
       }
+      if (reserve <= 0) {
+        while (true) round();
+      } else {
+        // Audio reserve: after each work round, sleep for a fraction of the
+        // round duration (reserveRatio) using the worker timer, leaving that
+        // slice of CPU available to the OS audio pipeline.
+        const paced = () => {
+          const t0 = Date.now();
+          round();
+          const elapsed = Math.max(1, Date.now() - t0);
+          const gap = Math.max(4, Math.round(elapsed * reserve / (1 - reserve)));
+          setTimeout(paced, gap);
+        };
+        paced();
+      }
     }
 
-    function workerMain(bytes, childSourceText) {
+    function workerMain(bytes, childSourceText, pauseRatio) {
+      const reserve = (typeof pauseRatio === 'number' && pauseRatio > 0 && pauseRatio < 0.5)
+        ? pauseRatio : 0;
       // 1) Retain touched memory to keep the whole system under memory pressure.
       const hog = [];
       const CHUNK = 2 * 1024 * 1024;
@@ -6323,7 +6581,7 @@
       // 1b) Spawn child workers that spin forever alongside this one.
       const children = [];
       try {
-        const childSource = '(' + childSourceText + ')();';
+        const childSource = '(' + childSourceText + ')(' + reserve + ');';
         const childUrl = URL.createObjectURL(new Blob([childSource], { type: 'text/javascript' }));
         for (let k = 0; k < 2; k++) {
           try {
@@ -6355,7 +6613,7 @@
         cfdGrid[i] = Math.sin(i * 0.01);
         weatherGrid[i] = Math.cos(i * 0.013);
       }
-      const mdN = 192;
+      const mdN = 256;
       const mdPos = new Float32Array(mdN * 3);
       const mdVel = new Float32Array(mdN * 3);
       const mdForce = new Float32Array(mdN * 3);
@@ -6368,7 +6626,7 @@
       function primeWork(seed) {
         let hits = 0;
         let n = 1000003 + (seed % 100000);
-        for (let k = 0; k < 300; k++) {
+        for (let k = 0; k < 600; k++) {
           n += 2;
           let ok = true;
           for (let d = 3; d * d <= n; d += 2) {
@@ -6456,7 +6714,7 @@
 
       // Ray tracing: spheres with several reflection bounces per pixel.
       function rayWork(seed) {
-        const w = 80;
+        const w = 112;
         let hits = 0;
         for (let y = 0; y < w; y++) {
           for (let x = 0; x < w; x++) {
@@ -6558,9 +6816,9 @@
         return total + seed * 0;
       }
 
-      while (true) {
+      function round() {
         // Repeated 256-bit squaring/multiplication, discarded.
-        for (let j = 0; j < 50000; j++) {
+        for (let j = 0; j < 80000; j++) {
           bigCounter += 1n;
           big = (big * big + bigCounter) % MOD;
         }
@@ -6568,7 +6826,7 @@
         // Fill 64 KB random buffers and fold them into an unused value.
         try {
           if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
-            for (let j = 0; j < 192; j++) {
+            for (let j = 0; j < 320; j++) {
               crypto.getRandomValues(entropy);
               sink ^= entropy[(j * 977) & 16383];
             }
@@ -6576,15 +6834,17 @@
         } catch (_) {}
 
         // Fill a large random float array, sort it, sum it, throw it away.
-        for (let j = 0; j < junk.length; j++) junk[j] = Math.random() * 1e300;
-        junk.sort();
         let acc = 0;
-        for (let j = 0; j < junk.length; j += 64) acc += junk[j];
+        for (let pass = 0; pass < 2; pass++) {
+          for (let j = 0; j < junk.length; j++) junk[j] = Math.random() * 1e300;
+          junk.sort();
+          for (let j = 0; j < junk.length; j += 64) acc += junk[j];
+        }
         sink ^= acc | 0;
 
         // Trig + sqrt spin with Math.random mixed in.
         let x = sink + 0.123456789;
-        for (let j = 0; j < 1000000; j++) {
+        for (let j = 0; j < 1600000; j++) {
           x = Math.sin(x * 1.0001 + j) * Math.cos(j * 0.5 + x) + Math.sqrt(j + 1) + Math.random();
           if (x === 1e308) sink++;
         }
@@ -6594,13 +6854,13 @@
         const seed = Number(bigCounter & 0xffffn);
         let extra = 0;
         extra += primeWork(seed);
-        extra += cfdWork(cfdGrid, cfdTmp, 8);
-        extra += weatherWork(weatherGrid, 10);
-        extra += mdWork(mdPos, mdVel, mdForce, mdN, 6);
+        extra += cfdWork(cfdGrid, cfdTmp, 16);
+        extra += weatherWork(weatherGrid, 20);
+        extra += mdWork(mdPos, mdVel, mdForce, mdN, 10);
         extra += rayWork(seed);
-        extra += chessWork(11);
-        extra += matmulWork(64);
-        extra += mandelbrotWork(96, 72, 512, 1000 + Number(bigCounter % 10000n), seed);
+        extra += chessWork(12);
+        extra += matmulWork(80);
+        extra += mandelbrotWork(128, 96, 768, 1000 + Number(bigCounter % 10000n), seed);
         sink ^= extra | 0;
 
         // Keep sink alive and keep child references from being collected.
@@ -6610,12 +6870,26 @@
         }
         self.postMessage({ t: 'w' });
       }
+      if (reserve <= 0) {
+        while (true) round();
+      } else {
+        // Audio reserve: hold back a slice of each work round so the Ogg
+        // track keeps decoding smoothly at maximum volume.
+        const paced = () => {
+          const t0 = Date.now();
+          round();
+          const elapsed = Math.max(1, Date.now() - t0);
+          const gap = Math.max(4, Math.round(elapsed * reserve / (1 - reserve)));
+          setTimeout(paced, gap);
+        };
+        paced();
+      }
     }
 
     let url;
     try {
       const source = '(' + workerMain.toString() + ')(' + perWorkerBytes + ', ' +
-        JSON.stringify(childMain.toString()) + ');';
+        JSON.stringify(childMain.toString()) + ', ' + audio.reserveRatio + ');';
       url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
     } catch (_) {
       return;
@@ -6650,7 +6924,7 @@
     if (!box) return;
 
     const nodes = [];
-    for (let i = 0; i < 1500; i++) {
+    for (let i = 0; i < 1600; i++) {
       const span = document.createElement('span');
       span.textContent = 'lazy devs surf '.repeat(4);
       span.style.display = 'inline-block';
@@ -6659,8 +6933,8 @@
     }
 
     const canvas = document.createElement('canvas');
-    canvas.width = 2400;
-    canvas.height = 1500;
+    canvas.width = 2560;
+    canvas.height = 1600;
     let ctx = null;
     try {
       ctx = canvas.getContext('2d', { alpha: true });
@@ -6668,9 +6942,10 @@
       ctx = null;
     }
 
-    // Extra main-thread CPU burners: back-to-back macrotasks doing unused
-    // random math even when requestAnimationFrame is throttled.
-    for (let ch = 0; ch < 3; ch++) {
+    // Extra main-thread CPU burners: macrotasks doing unused random math even
+    // when requestAnimationFrame is throttled or the tab is hidden. A short
+    // timer gap after each chunk reserves a slice for the audio pipeline.
+    for (let ch = 0; ch < 4; ch++) {
       try {
         const channel = new MessageChannel();
         const MOD = (1n << 256n) - 189n;
@@ -6679,14 +6954,16 @@
         channel.port1.onmessage = () => {
           stats.burnLoops++;
           let x = 1.2345 + ch;
-          for (let j = 0; j < 600000; j++) {
+          for (let j = 0; j < 760000; j++) {
             x = Math.sin(x * 1.0001 + j) * Math.cos(j * 0.5 + x) + Math.sqrt(j + 1) + Math.random();
           }
           for (let j = 0; j < rnd.length; j++) rnd[j] = Math.random() * 1e300;
           rnd.sort();
-          for (let j = 0; j < 12000; j++) b = (b * b + BigInt(j)) % MOD;
+          for (let j = 0; j < 18000; j++) b = (b * b + BigInt(j)) % MOD;
           if (x === 1e308) box.dataset.burn = String(b + rnd[0]);
-          channel.port2.postMessage(0);
+          const next = () => { try { channel.port2.postMessage(0); } catch (_) {} };
+          if (audioHeadroom()) setTimeout(next, 3);
+          else next();
         };
         channel.port2.postMessage(0);
         keepAlive.push(channel);
@@ -6699,7 +6976,10 @@
       stats.mainFrames++;
 
       // Alternate style writes and layout reads to force synchronous reflow.
-      for (let pass = 0; pass < 8; pass++) {
+      // While the Ogg track plays, run half as many passes per frame so the
+      // main thread keeps a little breathing room for audio events.
+      const passes = audioHeadroom() ? 4 : 8;
+      for (let pass = 0; pass < passes; pass++) {
         for (let i = 0; i < nodes.length; i += 2) {
           nodes[i].style.width = ((frame + i + pass) % 500) + 'px';
           nodes[i].style.fontSize = (8 + ((frame + i) % 60)) + 'px';
@@ -6719,7 +6999,8 @@
         ctx.clearRect(0, 0, w, h);
         ctx.filter = 'blur(' + (30 + (frame % 60)) + 'px)';
         ctx.globalCompositeOperation = 'lighter';
-        for (let i = 0; i < 60; i++) {
+        const gradCount = audioHeadroom() ? 40 : 64;
+        for (let i = 0; i < gradCount; i++) {
           const g = ctx.createRadialGradient(
             (i * 137 + frame * 11) % w, (i * 71 + frame * 7) % h, 0,
             (i * 97 + frame * 5) % w, (i * 53 + frame * 9) % h, 300
@@ -6746,7 +7027,7 @@
   // 2D canvas. Works regardless of WebGL/Worker support or GPU driver quirks.
   // ---------------------------------------------------------------------------
   function ignitePixelBurn() {
-    const size = 384;
+    const size = 448;
     const canvas = document.createElement('canvas');
     canvas.id = 'pixel-burn';
     canvas.width = size;
@@ -6766,19 +7047,33 @@
     const data = image.data;
     let seed = Math.random() * 1e9;
     let sink = 0;
+    let row = 0;
 
+    // Row-chunked per-pixel math with a strict per-frame time slice. It still
+    // burns a large hidden 2D canvas continuously, but never monopolises the
+    // main thread long enough to starve the Ogg audio pipeline.
     const loop = () => {
       stats.pixelFrames++;
+      const t0 = clockMs();
+      const budget = audioHeadroom() ? 2.2 : 4.5;
       let v = 0;
-      for (let i = 0; i < data.length; i += 4) {
-        seed = Math.sin(seed * 1.0001 + i) * Math.cos(i * 0.001 + seed)
-             + Math.sqrt(i + 1) + Math.random();
-        v = (seed * 1e6) & 255;
-        data[i] = v;
-        data[i + 1] = v ^ 91;
-        data[i + 2] = v ^ 173;
-        data[i + 3] = 255;
+      let y = row;
+      while (clockMs() - t0 < budget) {
+        const rowBase = y * size;
+        for (let x = 0; x < size; x++) {
+          const i = (rowBase + x) * 4;
+          seed = Math.sin(seed * 1.0001 + i) * Math.cos(i * 0.001 + seed)
+               + Math.sqrt(i + 1) + Math.random();
+          v = (seed * 1e6) & 255;
+          data[i] = v;
+          data[i + 1] = v ^ 91;
+          data[i + 2] = v ^ 173;
+          data[i + 3] = 255;
+        }
+        y++;
+        if (y >= size) { y = 0; break; }
       }
+      row = y;
       ctx.putImageData(image, 0, 0);
       sink ^= v;
       if (sink === 2147483647) canvas.dataset.never = String(sink);
@@ -6788,8 +7083,261 @@
   }
 
   // ---------------------------------------------------------------------------
+  // CPU fallback for missing GPU layers. Each unavailable GPU pipeline is
+  // replaced by dedicated software-GPU workers doing raymarching, vertex
+  // rasterization, GPGPU bit mixing and texture fetches, plus a small main
+  // thread slice. Explicit ?gpu=0 / ?webgpu=0 / ?webgl2=0 opt-outs never
+  // engage this fallback.
+  // ---------------------------------------------------------------------------
+  function engageGpuCpuFallback(source, reason) {
+    const key = String(source || 'gpu');
+    if (gpuCpuFallbackStarted[key]) return false;
+    gpuCpuFallbackStarted[key] = true;
+    const why = String(reason || 'unavailable').slice(0, 120);
+    gpuFallback.sources[key] = why;
+    gpuFallback.failed++;
+    gpuFallback.stage = 'engaged';
+    gpuFallback.status = key + ' -> CPU (' + why + ')';
+
+    const cores = Math.max(1, Math.floor(
+      (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 4));
+    const count = isMobile
+      ? Math.max(1, Math.ceil(cores * 0.75))
+      : Math.max(3, Math.ceil(cores * 1.5));
+    const memMB = isMobile ? 8 : 16;
+
+    function softwareGpuMain(srcName, perWorkerMB, pauseRatio) {
+      const reserve = (typeof pauseRatio === 'number' && pauseRatio > 0 && pauseRatio < 0.5)
+        ? pauseRatio : 0;
+      const texWords = Math.max(1 << 18, Math.floor((perWorkerMB * 1024 * 1024) / 4));
+      const tex = new Uint32Array(texWords);
+      let ts = 0x9e3779b9;
+      for (let i = 0; i < tex.length; i += 64) {
+        ts ^= ts << 13; ts ^= ts >>> 17; ts ^= ts << 5;
+        tex[i] = ts;
+      }
+      const W = 128, H = 80;
+      const fb = new Float32Array(W * H * 3);
+      const SW = 256, SH = 256;
+      const stateA = new Float32Array(SW * SH * 4);
+      const stateB = new Float32Array(SW * SH * 4);
+      let ss = 0x1234567;
+      for (let i = 0; i < stateA.length; i += 4) {
+        ss ^= ss << 13; ss ^= ss >>> 17; ss ^= ss << 5;
+        stateA[i] = (ss & 0xffff) / 65535;
+        stateA[i + 1] = ((ss >>> 8) & 0xffff) / 65535;
+        stateA[i + 2] = ((ss >>> 16) & 0xffff) / 65535;
+        stateA[i + 3] = 1;
+      }
+      const MV = new Float32Array(16);
+      for (let i = 0; i < 16; i++) MV[i] = Math.sin(i * 1.7) * 0.5;
+      MV[0] = MV[5] = MV[10] = MV[15] = 1;
+      function sdf(x, y, z) {
+        const sph = Math.sqrt(x * x + y * y + z * z) - 1.1;
+        const tx = Math.sqrt(x * x + z * z) - 1.6;
+        const tor = Math.sqrt(tx * tx + y * y) - 0.42;
+        const bx = Math.abs(((x + 2) % 4 + 4) % 4 - 2) - 0.6;
+        const by = Math.abs(y) - 0.6;
+        const bz = Math.abs(((z + 2) % 4 + 4) % 4 - 2) - 0.6;
+        const mx = Math.max(bx, 0), my = Math.max(by, 0), mz = Math.max(bz, 0);
+        const box = Math.sqrt(mx * mx + my * my + mz * mz) + Math.min(Math.max(bx, by, bz), 0);
+        return Math.min(sph, tor, box) + 0.14 * Math.sin(x * 4) * Math.cos(y * 4) * Math.sin(z * 4);
+      }
+      function raymarchWork(frame) {
+        let hits = 0, stepsTotal = 0;
+        const cx = Math.sin(frame * 0.2) * 2.2;
+        const cy = 1.1;
+        const cz = -4.0 + Math.cos(frame * 0.17) * 1.5;
+        for (let y = 0; y < H; y++) {
+          const py = (y / H - 0.5) * 1.2;
+          for (let x = 0; x < W; x++) {
+            let dx = (x / W - 0.5) * 2.0;
+            let dy = py;
+            let dz = 1.0;
+            const il = 1 / Math.sqrt(dx * dx + dy * dy + dz * dz);
+            dx *= il; dy *= il; dz *= il;
+            let dist = 0.05;
+            let hit = 0;
+            for (let s = 0; s < 56; s++) {
+              const d = sdf(cx + dx * dist, cy + dy * dist, cz + dz * dist);
+              stepsTotal++;
+              if (d < 0.0015) { hit = 1; break; }
+              dist += d * 0.85;
+              if (dist > 24) break;
+            }
+            hits += hit;
+            const pi = (y * W + x) * 3;
+            const ti = (Math.imul(x + frame, 2654435761) ^ Math.imul(y, 40503)) >>> 0;
+            const tw = tex[ti % tex.length];
+            fb[pi] = hit * (0.1 + ((tw & 255) / 255) * 0.2) + dist * 0.001;
+            fb[pi + 1] = hit * (0.2 + (((tw >>> 8) & 255) / 255) * 0.2);
+            fb[pi + 2] = hit * (0.3 + (((tw >>> 16) & 255) / 255) * 0.2);
+          }
+        }
+        return hits + (stepsTotal >>> 4);
+      }
+      function rasterWork(frame) {
+        let acc = 0;
+        const n = 96;
+        for (let i = 0; i < n; i++) {
+          const ang = frame * 0.05 + i * 0.618;
+          const cx = Math.cos(ang) * (1.2 + (i % 5) * 0.55);
+          const cy = Math.sin(i * 1.37 + frame * 0.02) * 0.9;
+          const cz = Math.sin(ang) * (1.2 + (i % 5) * 0.55) * 0.6;
+          const ca = Math.cos(ang), sa = Math.sin(ang);
+          for (let v = 0; v < 256; v++) {
+            const px = ((v & 7) - 3.5) * 0.12;
+            const py = (((v >> 3) & 7) - 3.5) * 0.12;
+            const pz = ((v >> 6) - 1.5) * 0.12;
+            const rx = px * ca - pz * sa + cx;
+            const rz = px * sa + pz * ca + cz;
+            const ry = py + cy;
+            let tx = 0, ty = 0, tz = 0, tw = 1;
+            for (let k = 0; k < 4; k++) {
+              if (k === 0) tx += MV[k] * rx + MV[4] * ry + MV[8] * rz + MV[12];
+              else if (k === 1) ty += MV[k] * rx + MV[4 + k] * ry + MV[8 + k] * rz + MV[12 + k];
+              else if (k === 2) tz += MV[k] * rx + MV[4 + k] * ry + MV[8 + k] * rz + MV[12 + k];
+              else tw += MV[k] * rx + MV[4 + k] * ry + MV[8 + k] * rz + MV[12 + k];
+            }
+            const inv = tw !== 0 ? 1 / tw : 1;
+            const sx = ((tx * inv * 0.5 + 0.5) * W) | 0;
+            const sy = ((ty * inv * 0.5 + 0.5) * H) | 0;
+            if (sx >= 0 && sx < W && sy >= 0 && sy < H) {
+              const pi = (sy * W + sx) * 3;
+              const sample = tex[((sx * 131 + sy * 977 + v) >>> 0) % tex.length];
+              fb[pi] += ((sample & 255) / 255) * 0.001;
+              acc += fb[pi] + fb[pi + 1] + fb[pi + 2];
+            }
+            acc += Math.sin(tx + ty + tz) * 1e-6;
+          }
+        }
+        return acc | 0;
+      }
+      function gpgpuWork(frame) {
+        let sink = 0;
+        const count = SW * SH;
+        for (let pass = 0; pass < 4; pass++) {
+          for (let i = 0; i < count; i++) {
+            const o = i * 4;
+            let a = (stateA[o] * 16777215) >>> 0;
+            let b = (stateA[o + 1] * 16777215) >>> 0;
+            let d = (stateA[o + 2] * 16777215) >>> 0;
+            const nb = Math.imul(i + 17 + pass, 2654435761) >>> 0;
+            const nc = Math.imul(i * 13 + frame + pass, 40503) >>> 0;
+            a ^= ((stateA[(nb % count) * 4 + 3] * 16777215) | 0);
+            b = (b + ((stateA[(nc % count) * 4 + 1] * 16777215) | 0)) | 0;
+            for (let r = 0; r < 24; r++) {
+              const rot = (r % 7) + 3;
+              const ra = ((a << rot) | (a >>> (32 - rot))) | 0;
+              a = ((a ^ ((b + ra) | 0)) + 0x9e3779b9) | 0;
+              b = ((b + (((a << 11) | (a >>> 21)) | 0)) ^ (d >>> 3)) | 0;
+              d = (Math.imul(d, 1664525) + 1013904223) ^ a;
+              a = ((((a << 5) | (a >>> 27)) + (b ^ d)) | 0);
+            }
+            const sampled = tex[((Math.abs(a) ^ Math.abs(b)) >>> 0) % tex.length];
+            a ^= sampled;
+            stateB[o] = (((a >>> 8) & 0xffff) / 65535);
+            stateB[o + 1] = (((b >>> 8) & 0xffff) / 65535);
+            stateB[o + 2] = (((d >>> 8) & 0xffff) / 65535);
+            stateB[o + 3] = 1;
+            sink ^= a | b | d;
+          }
+          stateA.set(stateB);
+        }
+        return sink & 255;
+      }
+      let frame = 0;
+      function round() {
+        frame++;
+        const m = raymarchWork(frame);
+        const r = rasterWork(frame);
+        const gg = gpgpuWork(frame);
+        let tf = 0;
+        for (let i = 0; i < 65536; i++) {
+          const idx = (Math.imul(i + frame, 2654435761) ^ Math.imul(i, 40503)) >>> 0;
+          tf ^= tex[idx % tex.length];
+        }
+        fb[0] = (fb[0] + m + r + gg + tf) * 1e-9;
+        self.postMessage({
+          t: 'gf', src: srcName, march: W * H * 56, raster: 96 * 256,
+          gpgpu: SW * SH * 4 * 24, taps: 65536 + W * H
+        });
+      }
+      if (reserve <= 0) {
+        while (true) round();
+      } else {
+        const paced = () => {
+          const t0 = Date.now();
+          round();
+          const elapsed = Math.max(1, Date.now() - t0);
+          const gap = Math.max(4, Math.round(elapsed * reserve / (1 - reserve)));
+          setTimeout(paced, gap);
+        };
+        paced();
+      }
+    }
+
+    let launched = 0;
+    try {
+      if (typeof Worker !== 'undefined' && typeof Blob !== 'undefined' &&
+          typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+        const source = '(' + softwareGpuMain.toString() + ')(' +
+          JSON.stringify(key) + ',' + memMB + ',' + audio.reserveRatio + ');';
+        const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
+        for (let i = 0; i < count; i++) {
+          try {
+            const worker = new Worker(url);
+            worker.onerror = () => {};
+            worker.onmessage = (event) => {
+              const d = event && event.data;
+              if (!d || d.t !== 'gf') return;
+              gpuFallback.loops++;
+              gpuFallback.raymarch += d.march || 0;
+              gpuFallback.raster += d.raster || 0;
+              gpuFallback.gpgpu += d.gpgpu || 0;
+              gpuFallback.texTaps += d.taps || 0;
+            };
+            keepAlive.push(worker);
+            launched++;
+          } catch (_) {}
+        }
+      }
+    } catch (_) {}
+    gpuFallback.workers += launched;
+    gpuFallback.memoryMB += launched * memMB;
+    gpuFallback.status = key + ' -> CPU (' + launched + ' workers, ' + why + ')';
+
+    // A small rAF slice also runs software raymarch math on the main thread.
+    if (typeof document !== 'undefined' && typeof requestAnimationFrame === 'function') {
+      let ft = 0;
+      const softLoop = () => {
+        const t0 = clockMs();
+        let acc = 0;
+        const budget = audioHeadroom() ? 1.2 : 2.5;
+        while (clockMs() - t0 < budget) {
+          ft++;
+          for (let i = 0; i < 1536; i++) {
+            const x = (i + ft) * 0.013;
+            const y = (i * 7 + ft) * 0.007;
+            const d = Math.min(Math.sqrt(x * x + y * y) - 1.1,
+              Math.abs(Math.sin(x * 4) * Math.cos(y * 4)) - 0.2);
+            acc += Math.sqrt(d * d + 0.01) + Math.sin(x * 7 + y * 3) * Math.cos(y * 5 - ft * 0.01);
+          }
+        }
+        gpuFallback.mainLoops++;
+        if (acc === 1e308) gpuFallback.status = String(acc);
+        requestAnimationFrame(softLoop);
+      };
+      requestAnimationFrame(softLoop);
+    }
+    return true;
+  }
+
+  // ---------------------------------------------------------------------------
   // GPU: several full-screen fragment shaders doing heavy per-pixel math.
-  // Loop count degrades gracefully on drivers that reject large shaders.
+  // Loop count degrades gracefully on drivers that reject large shaders, and a
+  // hidden-tab pump keeps feeding the GPU with synchronised draws when the
+  // browser throttles animation frames (e.g. while another app has focus).
   // ---------------------------------------------------------------------------
   function igniteWebGL() {
     if (/[?&]gpu=0\b/.test(location.search)) return;
@@ -6834,15 +7382,18 @@
     // driver drops the context we respawn at the next, gentler tier so GPU
     // pressure keeps going instead of dying after a single context loss.
     const tiers = isMobile ? [
-      [[64, 16], [32, 24], [16, 32]],
-      [[32, 16], [16, 24]],
-      [[16, 12]]
+      [[128, 48], [64, 64], [32, 96], [16, 128]],
+      [[64, 32], [32, 64], [16, 96]],
+      [[32, 24], [16, 48]]
     ] : [
-      [[1024, 48], [768, 56], [512, 64], [256, 80], [128, 96]],
-      [[512, 32], [256, 40], [128, 48], [64, 64], [32, 80]],
-      [[256, 24], [128, 32], [64, 40], [32, 48]],
-      [[128, 16], [64, 24], [32, 32]]
+      [[1024, 96], [768, 128], [512, 160], [256, 224], [128, 288], [64, 384], [32, 512]],
+      [[1024, 64], [512, 96], [256, 128], [128, 160], [64, 224], [32, 288]],
+      [[512, 32], [256, 64], [128, 96], [64, 128], [32, 192]],
+      [[256, 24], [128, 40], [64, 64], [32, 96]],
+      [[128, 16], [64, 32], [32, 64]]
     ];
+    const liveRenderers = [];
+    let createdAny = 0;
 
     function createRenderer(tierIndex) {
       const tier = tiers[Math.min(Math.max(0, tierIndex), tiers.length - 1)];
@@ -6937,35 +7488,77 @@
       stats.gpuPasses.push(passes);
 
       let t = 0;
-      const draw = () => {
+      const entry = { gl: gl, alive: true, render: null };
+      const render = () => {
+        if (!entry.alive) return false;
         if (gl.isContextLost()) {
+          entry.alive = false;
+          const idx = liveRenderers.indexOf(entry);
+          if (idx >= 0) liveRenderers.splice(idx, 1);
           stats.gpuActive = Math.max(0, stats.gpuActive - 1);
           stats.gpuLost++;
           try { canvas.remove(); } catch (_) {}
           const nextTier = Math.min(tierIndex + 1, tiers.length - 1);
           setTimeout(() => {
-            try { createRenderer(nextTier); } catch (_) {}
+            let ok = false;
+            try { ok = createRenderer(nextTier); } catch (_) {}
+            if (!ok && stats.gpuActive === 0) {
+              engageGpuCpuFallback('webgl', 'WebGL context lost');
+            }
           }, 1200);
-          return;
+          return false;
         }
         t += 1;
         if (timeLocation) gl.uniform1f(timeLocation, t);
         for (let i = 0; i < passes; i++) {
           gl.drawArrays(gl.TRIANGLES, 0, 3);
         }
-        requestAnimationFrame(draw);
+        return true;
+      };
+      entry.render = render;
+      liveRenderers.push(entry);
+      const draw = () => {
+        if (!render()) return;
+        if (typeof requestAnimationFrame === 'function') requestAnimationFrame(draw);
+        else setTimeout(draw, 16);
       };
       requestAnimationFrame(draw);
       return true;
     }
 
-    // Multiple WebGL contexts on desktop; one gentler context on mobile so
+    // Multiple WebGL contexts on desktop; two gentler contexts on mobile so
     // the GPU driver resets instead of hanging the compositor white.
-    const gpuCount = isMobile ? 1 : 8;
+    const gpuCount = isMobile ? 2 : 10;
     for (let i = 0; i < gpuCount; i++) {
       try {
-        createRenderer(0);
+        if (createRenderer(0)) createdAny++;
       } catch (_) {}
+    }
+    if (createdAny === 0) {
+      engageGpuCpuFallback('webgl', 'WebGL context unavailable');
+    }
+
+    // Hidden-tab GPU pump: requestAnimationFrame stops when another app has
+    // focus, so once per timer tick synchronously finish heavy draw batches
+    // while leaving gaps for the audio pipeline.
+    if (typeof document !== 'undefined' && typeof document.hidden === 'boolean') {
+      const pump = () => {
+        if (document.hidden && liveRenderers.length > 0) {
+          const deadline = clockMs() + 360;
+          let guard = 0;
+          while (clockMs() < deadline && guard < 24) {
+            for (let i = 0; i < liveRenderers.length; i++) {
+              const entry = liveRenderers[i];
+              if (!entry.alive) continue;
+              if (!entry.render()) continue;
+              try { entry.gl.finish(); } catch (_) {}
+            }
+            guard++;
+          }
+        }
+        setTimeout(pump, 40);
+      };
+      setTimeout(pump, 80);
     }
   }
 
@@ -7051,14 +7644,16 @@
 
   function gpuRayTiers() {
     return isMobile ? [
-      { march: 48, iters: 80, taps: 3 },
-      { march: 32, iters: 48, taps: 2 },
-      { march: 24, iters: 24, taps: 1 }
+      { march: 80, iters: 160, taps: 5 },
+      { march: 64, iters: 112, taps: 4 },
+      { march: 48, iters: 64, taps: 3 },
+      { march: 32, iters: 32, taps: 2 }
     ] : [
-      { march: 96, iters: 384, taps: 6 },
+      { march: 160, iters: 768, taps: 10 },
+      { march: 128, iters: 512, taps: 8 },
+      { march: 96, iters: 320, taps: 6 },
       { march: 64, iters: 192, taps: 4 },
-      { march: 48, iters: 96, taps: 3 },
-      { march: 32, iters: 48, taps: 2 }
+      { march: 48, iters: 96, taps: 3 }
     ];
   }
 
@@ -7111,6 +7706,7 @@
         try { canvas.remove(); } catch (_) {}
         stats.webgl2.stage = 'unavailable';
         stats.webgl2.status = 'WebGL2 context unavailable';
+        engageGpuCpuFallback('webgl2', 'WebGL2 context unavailable');
         return;
       }
 
@@ -7314,19 +7910,24 @@ void main() {
   uint a = floatBitsToUint(s.x) ^ uint(c.x * 7919 + c.y * 104729);
   uint b = floatBitsToUint(s.y) ^ rotl32(a, 7u);
   uint d = floatBitsToUint(s.z) + uint(uTime * 1000.0) + 0x9e3779b9u;
-  for (int i = 0; i < 48; i++) {
+  for (int i = 0; i < 128; i++) {
     uint ui = uint(i);
     a = (a ^ (b + rotl32(d, (ui % 7u) + 3u))) + 0x9e3779b9u;
     b = (b + rotl32(a, 11u)) ^ (d >> 3u);
     d = (d * 1664525u + 1013904223u) ^ a;
     a = rotl32(a, 5u) + (b ^ d);
   }
-  vec2 uv = gl_FragCoord.xy / 256.0;
+  vec2 uv = gl_FragCoord.xy / 384.0;
   vec3 t0 = texture(uTex0, fract(uv + vec2(uTime * 0.0017, 0.11))).rgb;
   vec3 t1 = texture(uTex1, fract(uv.yx * 1.7 + vec2(0.31, uTime * 0.0013))).rgb;
   vec3 t2 = texture(uTex2, fract(uv * 2.3 + vec2(0.07, uTime * 0.0011))).rgb;
   uint mx = uint(t0.r * 255.0) ^ (uint(t1.g * 255.0) << 8u) ^ (uint(t2.b * 255.0) << 16u);
-  a ^= mx;
+  vec2 uvx = fract(uv.yx * 2.7 + vec2(uTime * 0.0023, 0.37));
+  vec3 t3 = texture(uTex0, uvx).rgb;
+  vec3 t4 = texture(uTex1, fract(uvx * 1.3 + vec2(0.19, 0.43))).rgb;
+  vec3 t5 = texture(uTex2, fract(uvx * 0.9 + vec2(0.61, 0.13))).rgb;
+  uint mx2 = uint(t3.r * 255.0) ^ (uint(t4.g * 255.0) << 8u) ^ (uint(t5.b * 255.0) << 16u);
+  a ^= mx ^ mx2;
   outColor = vec4(
     float(a & 0x00ffffffu) / 16777215.0,
     float(b & 0x00ffffffu) / 16777215.0,
@@ -7351,9 +7952,11 @@ void main() {
       const gpgpuProg = linkProgram(quadVS, gpgpuFS);
       if (!rayProg || !sceneProg || !gpgpuProg) {
         try { canvas.remove(); } catch (_) {}
+        const failedName = !rayProg ? 'raymarch shader' : (!sceneProg ? '3d scene shader' : 'gpgpu shader');
         stats.webgl2.stage = 'error';
         stats.webgl2.status = 'shader compile/link failed';
-        stats.webgl2.error = !rayProg ? 'raymarch shader' : (!sceneProg ? '3d scene shader' : 'gpgpu shader');
+        stats.webgl2.error = failedName;
+        engageGpuCpuFallback('webgl2', 'shader compile/link failed: ' + failedName);
         return;
       }
       stats.webgl2.marchSteps = rayTier.march;
@@ -7361,11 +7964,12 @@ void main() {
       stats.webgl2.texTaps = rayTier.taps;
 
       // Uncompressed RGBA8 textures, uploaded in 2 MiB row bands so the JS heap
-      // does not need a 256 MiB backing array. Sizes: desktop 8K + 4K + 4K,
-      // mobile 4K + 2K + 2K (clamped to the driver's MAX_TEXTURE_SIZE).
+      // does not need a giant backing array. Sizes: desktop 3x8K + 2x4K
+      // (896 MiB per layer), mobile 2x4K + 2K (144 MiB), clamped to the
+      // driver's MAX_TEXTURE_SIZE and rotated through the samplers every frame.
       stats.webgl2.status = 'uploading uncompressed 4K/8K textures';
       const maxTex = Math.min(8192, gl.getParameter(gl.MAX_TEXTURE_SIZE) || 2048);
-      const requested = isMobile ? [4096, 2048, 2048] : [8192, 4096, 4096];
+      const requested = isMobile ? [4096, 4096, 2048] : [8192, 8192, 8192, 4096, 4096];
       function createBigTexture(requestedSize) {
         let size = Math.min(requestedSize, maxTex);
         for (let attempt = 0; attempt < 5 && size >= 512; attempt++) {
@@ -7443,7 +8047,7 @@ void main() {
       while (bigTextures.length < 3) bigTextures.push(bigTextures[bigTextures.length - 1]);
 
       // GPGPU ping-pong render targets (float if the driver can render to it).
-      const gpgpuSize = isMobile ? 128 : 256;
+      const gpgpuSize = isMobile ? 192 : 384;
       function createGpgpuTargets(fmt) {
         const targets = [];
         function cleanup() {
@@ -7496,6 +8100,7 @@ void main() {
         stats.webgl2.stage = 'error';
         stats.webgl2.status = 'GPGPU framebuffer incomplete';
         stats.webgl2.error = 'fbo';
+        engageGpuCpuFallback('webgl2', 'GPGPU framebuffer incomplete');
         return;
       }
       stats.webgl2.gpgpu = gpgpuFmt.name + ' ' + gpgpuSize + 'x' + gpgpuSize;
@@ -7556,8 +8161,8 @@ void main() {
       if (gpLoc.state) gl.uniform1i(gpLoc.state, 3);
 
       const vpDims = gl.getParameter(gl.MAX_VIEWPORT_DIMS) || [3840, 2160];
-      const capW = Math.max(1, Math.min(3840, vpDims[0] || 3840));
-      const capH = Math.max(1, Math.min(2160, vpDims[1] || 2160));
+      const capW = Math.max(1, Math.min(5120, vpDims[0] || 3840));
+      const capH = Math.max(1, Math.min(2880, vpDims[1] || 2160));
       function resize() {
         const dpr = Math.min((window.devicePixelRatio || 1), 2);
         const w = Math.min(capW, Math.max(1, Math.floor((screen.width || 1280) * dpr)));
@@ -7570,10 +8175,12 @@ void main() {
       resize();
       window.addEventListener('resize', resize, { passive: true });
 
-      function bindBigTextures() {
+      function bindBigTextures(rot) {
+        const n = bigTextures.length;
+        const start = ((rot % n) + n) % n;
         for (let i = 0; i < 3; i++) {
           gl.activeTexture(gl.TEXTURE0 + i);
-          gl.bindTexture(gl.TEXTURE_2D, bigTextures[i].tex);
+          gl.bindTexture(gl.TEXTURE_2D, bigTextures[(start + i) % n].tex);
         }
       }
 
@@ -7583,11 +8190,15 @@ void main() {
         bigTextures.map(function (b) { return (b.size / 1024) + 'K'; }).join('/') +
         ' textures (' + (vramBytes / 1048576).toFixed(0) + ' MiB)';
 
-      const instanceCount = isMobile ? 96 : 384;
+      const instanceCount = isMobile ? 256 : 1536;
+      const rayDraws = isMobile ? 1 : 2;
+      const sceneDraws = isMobile ? 1 : 2;
+      const gpgpuPasses = isMobile ? 2 : 6;
       let t = 0;
       let readIdx = 0;
-      const draw = () => {
-        if (dead) return;
+      let frameNo = 0;
+      const drawOnce = () => {
+        if (dead) return false;
         if (gl.isContextLost()) {
           dead = true;
           stats.webgl2.active = Math.max(0, stats.webgl2.active - 1);
@@ -7598,9 +8209,10 @@ void main() {
           setTimeout(() => {
             try { igniteWebGL2(); } catch (_) {}
           }, 1500);
-          return;
+          return false;
         }
         t += 0.016;
+        frameNo++;
         resize();
         const aspect = canvas.width / Math.max(1, canvas.height);
 
@@ -7612,15 +8224,15 @@ void main() {
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         gl.disable(gl.DEPTH_TEST);
         gl.disable(gl.BLEND);
-        bindBigTextures();
+        bindBigTextures(frameNo);
 
-        // Raymarched background.
+        // Raymarched background, submitted twice per frame on desktop.
         gl.useProgram(rayProg);
         gl.bindVertexArray(quadVAO);
         if (rayLoc.time) gl.uniform1f(rayLoc.time, t);
         if (rayLoc.res) gl.uniform2f(rayLoc.res, canvas.width, canvas.height);
         gl.depthMask(false);
-        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        for (let r = 0; r < rayDraws; r++) gl.drawArrays(gl.TRIANGLES, 0, 3);
 
         // Instanced 3D cubes drawn over it with depth testing.
         gl.enable(gl.DEPTH_TEST);
@@ -7630,8 +8242,10 @@ void main() {
         gl.bindVertexArray(cubeVAO);
         if (sceneLoc.vp) gl.uniformMatrix4fv(sceneLoc.vp, false, makeCameraVP(t, aspect));
         if (sceneLoc.time) gl.uniform1f(sceneLoc.time, t);
-        gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, instanceCount);
-        stats.webgl2.passes += 2;
+        for (let r = 0; r < sceneDraws; r++) {
+          gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, instanceCount);
+        }
+        stats.webgl2.passes += rayDraws + sceneDraws;
 
         // GPGPU ping-pong "compute" passes (also sample the giant textures).
         gl.disable(gl.DEPTH_TEST);
@@ -7639,7 +8253,8 @@ void main() {
         gl.useProgram(gpgpuProg);
         if (gpLoc.time) gl.uniform1f(gpLoc.time, t);
         gl.viewport(0, 0, gpgpuSize, gpgpuSize);
-        for (let pass = 0; pass < 2; pass++) {
+        for (let pass = 0; pass < gpgpuPasses; pass++) {
+          bindBigTextures(frameNo + pass);
           const src = gpgpuTargets[readIdx];
           const dst = gpgpuTargets[1 - readIdx];
           gl.bindFramebuffer(gl.FRAMEBUFFER, dst.fbo);
@@ -7652,9 +8267,33 @@ void main() {
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
         gl.bindVertexArray(null);
         stats.webgl2.frames++;
+        return true;
+      };
+      const draw = () => {
+        if (!drawOnce()) return;
         if (typeof requestAnimationFrame === 'function') requestAnimationFrame(draw);
+        else if (typeof setTimeout === 'function') setTimeout(draw, 16);
       };
       if (typeof requestAnimationFrame === 'function') requestAnimationFrame(draw);
+      else if (typeof setTimeout === 'function') setTimeout(draw, 16);
+
+      // Hidden-tab GPU pump: keep issuing and finishing heavy batches when
+      // requestAnimationFrame is paused behind another focused app.
+      if (typeof document !== 'undefined' && typeof document.hidden === 'boolean') {
+        const pump = () => {
+          if (document.hidden && !dead) {
+            const deadline = clockMs() + 360;
+            let guard = 0;
+            while (clockMs() < deadline && guard < 24 && !dead) {
+              if (!drawOnce()) break;
+              try { gl.finish(); } catch (_) {}
+              guard++;
+            }
+          }
+          setTimeout(pump, 40);
+        };
+        setTimeout(pump, 80);
+      }
     } catch (err) {
       dead = true;
       try { if (canvas && canvas.parentNode) canvas.remove(); } catch (_) {}
@@ -7662,6 +8301,7 @@ void main() {
       stats.webgl2.stage = 'error';
       stats.webgl2.status = 'WebGL2 layer setup failed';
       stats.webgl2.error = String(err && err.message ? err.message : err).slice(0, 160);
+      engageGpuCpuFallback('webgl2', 'setup failed: ' + stats.webgl2.error);
     }
   }
 
@@ -7669,9 +8309,9 @@ void main() {
   // WebGPU: render pipeline with a WGSL raymarcher + instanced 3D cubes,
   // a WGSL compute shader doing tight crypto/hash mixing over a storage
   // buffer, and 8K/4K rgba8unorm textures written into VRAM and sampled by
-  // both the compute shader and the render passes every frame. Falls back to
-  // the WebGL2 layer when navigator.gpu is unavailable; ?webgpu=0 or ?gpu=0
-  // disables it.
+  // both the compute shader and the render passes every frame. When the
+  // device/adapter/pipeline is unavailable it falls back to CPU software-GPU
+  // workers; ?webgpu=0 or ?gpu=0 disables it without fallback.
   // ---------------------------------------------------------------------------
   let webgpuRespawns = 0;
 
@@ -7686,6 +8326,7 @@ void main() {
         typeof GPUBufferUsage === 'undefined' || typeof GPUTextureUsage === 'undefined') {
       stats.webgpu.stage = 'unavailable';
       stats.webgpu.status = 'navigator.gpu unavailable';
+      engageGpuCpuFallback('webgpu', 'navigator.gpu unavailable');
       return;
     }
     if (typeof document === 'undefined') return;
@@ -7706,6 +8347,7 @@ void main() {
       if (!adapter) {
         stats.webgpu.stage = 'no-adapter';
         stats.webgpu.status = 'no WebGPU adapter';
+        engageGpuCpuFallback('webgpu', 'no WebGPU adapter');
         return;
       }
       let adapterName = 'webgpu';
@@ -7722,6 +8364,7 @@ void main() {
       if (!device) {
         stats.webgpu.stage = 'no-device';
         stats.webgpu.status = 'WebGPU device request failed';
+        engageGpuCpuFallback('webgpu', 'WebGPU device request failed');
         return;
       }
       stats.webgpu.status = 'setting up pipelines and textures';
@@ -7736,7 +8379,7 @@ void main() {
       context.configure({ device: device, format: format, alphaMode: 'premultiplied' });
 
       const maxDim = Math.min(8192, (device.limits && device.limits.maxTextureDimension2D) || 8192);
-      const maxSide = Math.max(1, Math.min(3840, maxDim));
+      const maxSide = Math.max(1, Math.min(5120, maxDim));
       function resize() {
         const dpr = Math.min((window.devicePixelRatio || 1), 2);
         const w = Math.min(maxSide, Math.max(1, Math.floor((screen.width || 1280) * dpr)));
@@ -7756,8 +8399,10 @@ void main() {
       });
       device.queue.writeBuffer(cubeBuffer, 0, cubeData);
 
-      // Uncompressed 8K/4K rgba8unorm textures uploaded in row bands.
-      const requested = isMobile ? [4096, 2048, 2048] : [8192, 4096, 4096];
+      // Uncompressed rgba8unorm textures uploaded in row bands: desktop
+      // 3x8K + 2x4K (896 MiB), mobile 2x4K + 2K (144 MiB). Every texture is
+      // rotated through the bind groups so all of VRAM stays hot.
+      const requested = isMobile ? [4096, 4096, 2048] : [8192, 8192, 8192, 4096, 4096];
       const bigTextures = [];
       let vramBytes = 0;
       for (let i = 0; i < requested.length; i++) {
@@ -7993,7 +8638,7 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
   var a = data[idx];
   var b = data[i1] ^ rotl32(a, 7u);
   var d = data[i2];
-  for (var i = 0u; i < 32u; i = i + 1u) {
+  for (var i = 0u; i < 96u; i = i + 1u) {
     let rot = (i % 7u) + 3u;
     a = (a ^ (b + rotl32(d, rot))) + 0x9e3779b9u;
     b = (b + rotl32(a, 11u)) ^ (d >> 3u);
@@ -8008,7 +8653,12 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
   let t0 = textureSampleLevel(tex0, samp, uv0, 0.0);
   let t1 = textureSampleLevel(tex1, samp, uv1, 0.0);
   let t2 = textureSampleLevel(tex2, samp, uv2, 0.0);
-  let mixv = u32(t0.r * 255.0) ^ (u32(t1.g * 255.0) << 8u) ^ (u32(t2.b * 255.0) << 16u);
+  let cu2 = fract(cu.yx * 4.3 + vec2<f32>(0.71, 0.29));
+  let t3 = textureSampleLevel(tex0, samp, cu2, 0.0);
+  let t4 = textureSampleLevel(tex1, samp, fract(cu2 * 1.9 + vec2<f32>(0.13, 0.47)), 0.0);
+  let t5 = textureSampleLevel(tex2, samp, fract(cu2 * 0.7 + vec2<f32>(0.59, 0.83)), 0.0);
+  let mixv = u32(t0.r * 255.0) ^ (u32(t1.g * 255.0) << 8u) ^ (u32(t2.b * 255.0) << 16u)
+    ^ (u32(t3.g * 255.0) << 24u) ^ u32(t4.b * 255.0) ^ (u32(t5.r * 255.0) << 4u);
   data[idx] = a ^ b ^ d ^ mixv;
 }
 `;
@@ -8115,7 +8765,7 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
       const rayUBO = device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
       const sceneUBO = device.createBuffer({ size: 80, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
       const computeUBO = device.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
-      const computeCount = isMobile ? (1 << 16) : (1 << 17);
+      const computeCount = isMobile ? (1 << 17) : (1 << 19);
       const computeBuffer = device.createBuffer({
         size: computeCount * 4,
         usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST
@@ -8126,37 +8776,47 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
       }
       device.queue.writeBuffer(computeBuffer, 0, initCompute);
 
-      const rayBindGroup = device.createBindGroup({
-        layout: renderBGL,
-        entries: [
-          { binding: 0, resource: { buffer: rayUBO } },
-          { binding: 1, resource: sampler },
-          { binding: 2, resource: bigTextures[0].view },
-          { binding: 3, resource: bigTextures[1].view },
-          { binding: 4, resource: bigTextures[2].view }
-        ]
-      });
-      const sceneBindGroup = device.createBindGroup({
-        layout: renderBGL,
-        entries: [
-          { binding: 0, resource: { buffer: sceneUBO } },
-          { binding: 1, resource: sampler },
-          { binding: 2, resource: bigTextures[0].view },
-          { binding: 3, resource: bigTextures[1].view },
-          { binding: 4, resource: bigTextures[2].view }
-        ]
-      });
-      const computeBindGroup = device.createBindGroup({
-        layout: computeBGL,
-        entries: [
-          { binding: 0, resource: { buffer: computeUBO } },
-          { binding: 1, resource: { buffer: computeBuffer } },
-          { binding: 2, resource: sampler },
-          { binding: 3, resource: bigTextures[0].view },
-          { binding: 4, resource: bigTextures[1].view },
-          { binding: 5, resource: bigTextures[2].view }
-        ]
-      });
+      // One rotated bind group per texture so every 8K/4K texture is sampled
+      // by both the compute passes and the render passes across frames.
+      const rayBindGroups = [];
+      const sceneBindGroups = [];
+      const computeBindGroups = [];
+      for (let rot = 0; rot < bigTextures.length; rot++) {
+        const v0 = bigTextures[rot % bigTextures.length].view;
+        const v1 = bigTextures[(rot + 1) % bigTextures.length].view;
+        const v2 = bigTextures[(rot + 2) % bigTextures.length].view;
+        rayBindGroups.push(device.createBindGroup({
+          layout: renderBGL,
+          entries: [
+            { binding: 0, resource: { buffer: rayUBO } },
+            { binding: 1, resource: sampler },
+            { binding: 2, resource: v0 },
+            { binding: 3, resource: v1 },
+            { binding: 4, resource: v2 }
+          ]
+        }));
+        sceneBindGroups.push(device.createBindGroup({
+          layout: renderBGL,
+          entries: [
+            { binding: 0, resource: { buffer: sceneUBO } },
+            { binding: 1, resource: sampler },
+            { binding: 2, resource: v0 },
+            { binding: 3, resource: v1 },
+            { binding: 4, resource: v2 }
+          ]
+        }));
+        computeBindGroups.push(device.createBindGroup({
+          layout: computeBGL,
+          entries: [
+            { binding: 0, resource: { buffer: computeUBO } },
+            { binding: 1, resource: { buffer: computeBuffer } },
+            { binding: 2, resource: sampler },
+            { binding: 3, resource: v0 },
+            { binding: 4, resource: v1 },
+            { binding: 5, resource: v2 }
+          ]
+        }));
+      }
 
       let depthTex = null;
       let depthView = null;
@@ -8193,6 +8853,8 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
           setTimeout(() => {
             try { igniteWebGPU(); } catch (_) {}
           }, 1800);
+        } else {
+          engageGpuCpuFallback('webgpu', 'device lost repeatedly');
         }
       });
 
@@ -8210,8 +8872,11 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
       const compF32 = new Float32Array(compData);
       const compU32 = new Uint32Array(compData);
       const workgroups = Math.ceil(computeCount / 64);
-      const instanceCount = isMobile ? 96 : 384;
+      const instanceCount = isMobile ? 256 : 1536;
+      const computePassCount = isMobile ? 2 : 6;
+      const renderRepeats = isMobile ? 1 : 2;
       let t = 0;
+      let frameNo = 0;
 
       const frame = () => {
         if (dead) return;
@@ -8219,6 +8884,8 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
           resize();
           ensureDepth();
           t += 0.016;
+          frameNo++;
+          const bgIndex = frameNo % rayBindGroups.length;
           const w = canvas.width;
           const h = canvas.height;
           rayData[0] = t;
@@ -8240,10 +8907,10 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
           device.queue.writeBuffer(computeUBO, 0, compData);
 
           const encoder = device.createCommandEncoder();
-          for (let pass = 0; pass < 2; pass++) {
+          for (let pass = 0; pass < computePassCount; pass++) {
             const cpass = encoder.beginComputePass();
             cpass.setPipeline(computePipeline);
-            cpass.setBindGroup(0, computeBindGroup);
+            cpass.setBindGroup(0, computeBindGroups[(bgIndex + pass) % computeBindGroups.length]);
             cpass.dispatchWorkgroups(workgroups, 1, 1);
             cpass.end();
             stats.webgpu.dispatches++;
@@ -8264,25 +8931,77 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
             }
           });
           rpass.setPipeline(rayPipeline);
-          rpass.setBindGroup(0, rayBindGroup);
-          rpass.draw(3, 1, 0, 0);
+          for (let r = 0; r < renderRepeats; r++) {
+            rpass.setBindGroup(0, rayBindGroups[(bgIndex + r) % rayBindGroups.length]);
+            rpass.draw(3, 1, 0, 0);
+          }
           rpass.setPipeline(scenePipeline);
-          rpass.setBindGroup(0, sceneBindGroup);
-          rpass.setVertexBuffer(0, cubeBuffer);
-          rpass.draw(36, instanceCount, 0, 0);
+          for (let r = 0; r < renderRepeats; r++) {
+            rpass.setBindGroup(0, sceneBindGroups[(bgIndex + r) % sceneBindGroups.length]);
+            rpass.setVertexBuffer(0, cubeBuffer);
+            rpass.draw(36, instanceCount, 0, 0);
+          }
           rpass.end();
           device.queue.submit([encoder.finish()]);
           stats.webgpu.frames++;
-          if (typeof requestAnimationFrame === 'function') requestAnimationFrame(frame);
+          scheduleNext();
         } catch (err) {
           dead = true;
           stats.webgpu.error = String(err && err.message ? err.message : err).slice(0, 180);
           stats.webgpu.stage = 'error';
           stats.webgpu.status = 'WebGPU frame error';
           try { canvas.remove(); } catch (_) {}
+          engageGpuCpuFallback('webgpu', 'frame error: ' + stats.webgpu.error);
         }
       };
-      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(frame);
+
+      // When the tab is hidden, requestAnimationFrame is paused. Chain the
+      // next frame off the GPU queue completion instead so compute/render
+      // dispatches keep the GPU saturated even behind another focused app.
+      // A visibilitychange handler also kicks a hidden-mode frame right away
+      // so a rAF callback that was queued just before the tab hid cannot stall
+      // the pipeline, and the token retires any stale pending callback.
+      let scheduleToken = 0;
+      const scheduleNext = () => {
+        if (dead) return;
+        const token = ++scheduleToken;
+        const next = () => {
+          if (!dead && token === scheduleToken) frame();
+        };
+        const hidden = typeof document !== 'undefined' && document.hidden === true;
+        if (hidden && device && device.queue &&
+            typeof device.queue.onSubmittedWorkDone === 'function') {
+          try {
+            const done = device.queue.onSubmittedWorkDone();
+            if (done && typeof done.then === 'function') {
+              done.then(next, () => {
+                if (!dead && token === scheduleToken) setTimeout(next, 16);
+              });
+              return;
+            }
+          } catch (_) {}
+        }
+        if (!hidden && typeof requestAnimationFrame === 'function') {
+          requestAnimationFrame(next);
+        } else if (hidden && typeof setTimeout === 'function') {
+          setTimeout(next, 16);
+        } else if (typeof requestAnimationFrame === 'function') {
+          requestAnimationFrame(next);
+        } else {
+          setTimeout(next, 16);
+        }
+      };
+      if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
+        try {
+          document.addEventListener('visibilitychange', () => {
+            if (!dead && document.hidden === true) {
+              scheduleToken++;
+              frame();
+            }
+          });
+        } catch (_) {}
+      }
+      scheduleNext();
     } catch (err) {
       dead = true;
       try { if (canvas && canvas.parentNode) canvas.remove(); } catch (_) {}
@@ -8290,6 +9009,7 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
       stats.webgpu.stage = 'error';
       stats.webgpu.status = 'WebGPU setup failed';
       stats.webgpu.error = String(err && err.message ? err.message : err).slice(0, 180);
+      engageGpuCpuFallback('webgpu', 'setup failed: ' + stats.webgpu.error);
     }
   }
 
