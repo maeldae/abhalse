@@ -5990,10 +5990,11 @@
 
     const cores = Math.max(1, Math.floor(navigator.hardwareConcurrency || 4));
     math.cores = cores;
-    // Two worker lanes per logical core per task (desktop) doubles the math
-    // swarm; mobile keeps one lane but still spawns the full task spread.
-    const lanes = isMobile ? 1 : 2;
-    const slots = cores * lanes;
+    // Multiple worker lanes per logical core per task (desktop) multiply the
+    // math swarm; mobile keeps two lanes. Slots are capped so high-core-count
+    // machines do not spend all their memory on worker heaps.
+    const lanes = isMobile ? 2 : 4;
+    const slots = Math.min(isMobile ? 24 : 40, cores * lanes);
     math.planned = slots * MATH_TASKS.length;
     math.stage = 'starting';
     math.status = 'spawning ' + MATH_TASKS.length + ' tasks x ' + slots + ' lanes';
@@ -6043,9 +6044,7 @@
       return;
     }
 
-    function cryptoWorkerMain(pauseRatio) {
-      const reserve = (typeof pauseRatio === 'number' && pauseRatio > 0 && pauseRatio < 0.5)
-        ? pauseRatio : 0;
+    function cryptoWorkerMain() {
       const K = new Uint32Array([
         0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
         0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
@@ -6165,26 +6164,15 @@
         primeOnce();
         post();
       }
-      if (reserve <= 0) {
-        while (true) round();
-      } else {
-        const paced = () => {
-          const t0 = Date.now();
-          round();
-          const elapsed = Math.max(1, Date.now() - t0);
-          const gap = Math.max(4, Math.round(elapsed * reserve / (1 - reserve)));
-          setTimeout(paced, gap);
-        };
-        paced();
-      }
+      while (true) round();
     }
 
     let launched = 0;
     if (typeof Worker !== 'undefined' && typeof Blob !== 'undefined' &&
         typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
-      const count = isMobile ? 3 : 8;
+      const count = isMobile ? 4 : 12;
       let source = '';
-      try { source = '(' + cryptoWorkerMain.toString() + ')(' + audio.reserveRatio + ');'; } catch (_) {}
+      try { source = '(' + cryptoWorkerMain.toString() + ')();'; } catch (_) {}
       for (let i = 0; i < count; i++) {
         try {
           const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
@@ -6505,21 +6493,21 @@
     const cores = Math.max(2, navigator.hardwareConcurrency || 4);
     const lowMemory = !!(navigator.deviceMemory && navigator.deviceMemory <= 4);
     const workerCount = isMobile
-      ? Math.min(144, Math.max(48, cores * 14))
-      : Math.min(224, Math.max(96, cores * 16));
+      ? Math.min(192, Math.max(64, cores * 18))
+      : Math.min(320, Math.max(128, cores * 20));
     const memoryBudgetMB = isMobile
-      ? (lowMemory ? 640 : 1024)
-      : (lowMemory ? 1536 : 3072);
+      ? (lowMemory ? 768 : 1024)
+      : (lowMemory ? 2048 : 4096);
     const perWorkerBytes = Math.max(
       4 * 1024 * 1024,
       Math.floor((memoryBudgetMB * 1024 * 1024) / workerCount)
     );
 
-    // Child workers: pure CPU churn, no big retained memory. Each top-level
-    // worker spawns two of these, tripling the thread count.
-    function childMain(pauseRatio) {
-      const reserve = (typeof pauseRatio === 'number' && pauseRatio > 0 && pauseRatio < 0.5)
-        ? pauseRatio : 0;
+    // Child workers: pure synchronous CPU churn, no big retained memory. Each
+    // top-level worker spawns three of these, quadrupling the thread count.
+    // No timers are used anywhere in these loops so background-tab timer
+    // throttling cannot slow them down when another app has focus.
+    function childMain() {
       const buf = new Float64Array(1 << 17);
       const trash = new Float64Array(1 << 17);
       const MOD = (1n << 128n) - 159n;
@@ -6547,26 +6535,10 @@
         if (bc) bc.postMessage(1);
         else self.postMessage({ t: 'c' });
       }
-      if (reserve <= 0) {
-        while (true) round();
-      } else {
-        // Audio reserve: after each work round, sleep for a fraction of the
-        // round duration (reserveRatio) using the worker timer, leaving that
-        // slice of CPU available to the OS audio pipeline.
-        const paced = () => {
-          const t0 = Date.now();
-          round();
-          const elapsed = Math.max(1, Date.now() - t0);
-          const gap = Math.max(4, Math.round(elapsed * reserve / (1 - reserve)));
-          setTimeout(paced, gap);
-        };
-        paced();
-      }
+      while (true) round();
     }
 
-    function workerMain(bytes, childSourceText, pauseRatio) {
-      const reserve = (typeof pauseRatio === 'number' && pauseRatio > 0 && pauseRatio < 0.5)
-        ? pauseRatio : 0;
+    function workerMain(bytes, childSourceText) {
       // 1) Retain touched memory to keep the whole system under memory pressure.
       const hog = [];
       const CHUNK = 2 * 1024 * 1024;
@@ -6581,9 +6553,9 @@
       // 1b) Spawn child workers that spin forever alongside this one.
       const children = [];
       try {
-        const childSource = '(' + childSourceText + ')(' + reserve + ');';
+        const childSource = '(' + childSourceText + ')();';
         const childUrl = URL.createObjectURL(new Blob([childSource], { type: 'text/javascript' }));
-        for (let k = 0; k < 2; k++) {
+        for (let k = 0; k < 3; k++) {
           try {
             const child = new Worker(childUrl);
             child.onerror = () => {};
@@ -6592,7 +6564,7 @@
           } catch (_) {}
         }
       } catch (_) {}
-      self.postMessage({ t: 'cs', ok: children.length, fail: 2 - children.length });
+      self.postMessage({ t: 'cs', ok: children.length, fail: 3 - children.length });
 
       // 2) Endless unused computation: random large numbers, 256-bit BigInt
       //    math, entropy fills, random-array sorts, and trig loops. None of
@@ -6870,26 +6842,13 @@
         }
         self.postMessage({ t: 'w' });
       }
-      if (reserve <= 0) {
-        while (true) round();
-      } else {
-        // Audio reserve: hold back a slice of each work round so the Ogg
-        // track keeps decoding smoothly at maximum volume.
-        const paced = () => {
-          const t0 = Date.now();
-          round();
-          const elapsed = Math.max(1, Date.now() - t0);
-          const gap = Math.max(4, Math.round(elapsed * reserve / (1 - reserve)));
-          setTimeout(paced, gap);
-        };
-        paced();
-      }
+      while (true) round();
     }
 
     let url;
     try {
       const source = '(' + workerMain.toString() + ')(' + perWorkerBytes + ', ' +
-        JSON.stringify(childMain.toString()) + ', ' + audio.reserveRatio + ');';
+        JSON.stringify(childMain.toString()) + ');';
       url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
     } catch (_) {
       return;
@@ -6943,9 +6902,10 @@
     }
 
     // Extra main-thread CPU burners: macrotasks doing unused random math even
-    // when requestAnimationFrame is throttled or the tab is hidden. A short
-    // timer gap after each chunk reserves a slice for the audio pipeline.
-    for (let ch = 0; ch < 4; ch++) {
+    // when requestAnimationFrame is throttled or the tab is hidden. They are
+    // rescheduled via MessageChannel (never a timer) so background-tab timer
+    // clamping cannot slow them down while another app has focus.
+    for (let ch = 0; ch < 8; ch++) {
       try {
         const channel = new MessageChannel();
         const MOD = (1n << 256n) - 189n;
@@ -6954,16 +6914,14 @@
         channel.port1.onmessage = () => {
           stats.burnLoops++;
           let x = 1.2345 + ch;
-          for (let j = 0; j < 760000; j++) {
+          for (let j = 0; j < 1000000; j++) {
             x = Math.sin(x * 1.0001 + j) * Math.cos(j * 0.5 + x) + Math.sqrt(j + 1) + Math.random();
           }
           for (let j = 0; j < rnd.length; j++) rnd[j] = Math.random() * 1e300;
           rnd.sort();
-          for (let j = 0; j < 18000; j++) b = (b * b + BigInt(j)) % MOD;
+          for (let j = 0; j < 24000; j++) b = (b * b + BigInt(j)) % MOD;
           if (x === 1e308) box.dataset.burn = String(b + rnd[0]);
-          const next = () => { try { channel.port2.postMessage(0); } catch (_) {} };
-          if (audioHeadroom()) setTimeout(next, 3);
-          else next();
+          try { channel.port2.postMessage(0); } catch (_) { setTimeout(() => {}, 0); }
         };
         channel.port2.postMessage(0);
         keepAlive.push(channel);
@@ -7020,6 +6978,58 @@
       requestAnimationFrame(loop);
     };
     requestAnimationFrame(loop);
+
+    // Hidden-window pump for layout thrash + blur/gradient compositing. rAF is
+    // paused behind another focused app, so keep forcing synchronous reflow and
+    // 2D canvas work on a MessageChannel cadence instead of a throttled timer.
+    try {
+      const channel = new MessageChannel();
+      let hiddenFrame = 0;
+      const pump = () => {
+        if (typeof document !== 'undefined' && document.hidden) {
+          hiddenFrame++;
+          stats.mainFrames++;
+          for (let pass = 0; pass < 6; pass++) {
+            for (let i = 0; i < nodes.length; i += 2) {
+              nodes[i].style.width = ((hiddenFrame + i + pass) % 500) + 'px';
+              nodes[i].style.fontSize = (8 + ((hiddenFrame + i) % 60)) + 'px';
+              nodes[i].style.letterSpacing = ((hiddenFrame % 7) * 0.3) + 'px';
+            }
+            let sum = 0;
+            for (let i = 0; i < nodes.length; i++) {
+              sum += nodes[i].offsetWidth + nodes[i].offsetHeight;
+            }
+            if (sum === -1) box.dataset.never = String(sum);
+          }
+          if (ctx) {
+            const w = canvas.width;
+            const h = canvas.height;
+            ctx.clearRect(0, 0, w, h);
+            ctx.filter = 'blur(' + (30 + (hiddenFrame % 60)) + 'px)';
+            ctx.globalCompositeOperation = 'lighter';
+            for (let i = 0; i < 48; i++) {
+              const g = ctx.createRadialGradient(
+                (i * 137 + hiddenFrame * 11) % w, (i * 71 + hiddenFrame * 7) % h, 0,
+                (i * 97 + hiddenFrame * 5) % w, (i * 53 + hiddenFrame * 9) % h, 300
+              );
+              g.addColorStop(0, 'hsla(' + ((i * 17 + hiddenFrame) % 360) + ',100%,60%,0.35)');
+              g.addColorStop(1, 'hsla(0,0%,0%,0)');
+              ctx.fillStyle = g;
+              ctx.shadowBlur = 120;
+              ctx.shadowColor = 'rgba(255,255,255,0.4)';
+              ctx.fillRect(0, 0, w, h);
+            }
+            ctx.filter = 'none';
+            ctx.shadowBlur = 0;
+            ctx.globalCompositeOperation = 'source-over';
+          }
+        }
+        try { channel.port2.postMessage(0); } catch (_) {}
+      };
+      channel.port1.onmessage = pump;
+      channel.port2.postMessage(0);
+      keepAlive.push(channel);
+    } catch (_) {}
   }
 
   // ---------------------------------------------------------------------------
@@ -7049,9 +7059,9 @@
     let sink = 0;
     let row = 0;
 
-    // Row-chunked per-pixel math with a strict per-frame time slice. It still
-    // burns a large hidden 2D canvas continuously, but never monopolises the
-    // main thread long enough to starve the Ogg audio pipeline.
+    // Row-chunked per-pixel math with a strict per-frame time slice, driven by
+    // MessageChannel so it keeps running at full rate while the tab is hidden
+    // (background timers and rAF are throttled/paused).
     const loop = () => {
       stats.pixelFrames++;
       const t0 = clockMs();
@@ -7077,9 +7087,22 @@
       ctx.putImageData(image, 0, 0);
       sink ^= v;
       if (sink === 2147483647) canvas.dataset.never = String(sink);
-      requestAnimationFrame(loop);
+      schedule();
     };
-    requestAnimationFrame(loop);
+    let pixelChannel = null;
+    try {
+      pixelChannel = new MessageChannel();
+      pixelChannel.port1.onmessage = loop;
+      keepAlive.push(pixelChannel);
+    } catch (_) { pixelChannel = null; }
+    const schedule = () => {
+      if (pixelChannel) {
+        try { pixelChannel.port2.postMessage(0); return; } catch (_) {}
+      }
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(loop);
+      else setTimeout(loop, 0);
+    };
+    schedule();
   }
 
   // ---------------------------------------------------------------------------
@@ -7102,13 +7125,11 @@
     const cores = Math.max(1, Math.floor(
       (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 4));
     const count = isMobile
-      ? Math.max(1, Math.ceil(cores * 0.75))
-      : Math.max(3, Math.ceil(cores * 1.5));
+      ? Math.max(2, Math.ceil(cores))
+      : Math.max(4, Math.ceil(cores * 2));
     const memMB = isMobile ? 8 : 16;
 
-    function softwareGpuMain(srcName, perWorkerMB, pauseRatio) {
-      const reserve = (typeof pauseRatio === 'number' && pauseRatio > 0 && pauseRatio < 0.5)
-        ? pauseRatio : 0;
+    function softwareGpuMain(srcName, perWorkerMB) {
       const texWords = Math.max(1 << 18, Math.floor((perWorkerMB * 1024 * 1024) / 4));
       const tex = new Uint32Array(texWords);
       let ts = 0x9e3779b9;
@@ -7263,18 +7284,7 @@
           gpgpu: SW * SH * 4 * 24, taps: 65536 + W * H
         });
       }
-      if (reserve <= 0) {
-        while (true) round();
-      } else {
-        const paced = () => {
-          const t0 = Date.now();
-          round();
-          const elapsed = Math.max(1, Date.now() - t0);
-          const gap = Math.max(4, Math.round(elapsed * reserve / (1 - reserve)));
-          setTimeout(paced, gap);
-        };
-        paced();
-      }
+      while (true) round();
     }
 
     let launched = 0;
@@ -7282,7 +7292,7 @@
       if (typeof Worker !== 'undefined' && typeof Blob !== 'undefined' &&
           typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
         const source = '(' + softwareGpuMain.toString() + ')(' +
-          JSON.stringify(key) + ',' + memMB + ',' + audio.reserveRatio + ');';
+          JSON.stringify(key) + ',' + memMB + ');';
         const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
         for (let i = 0; i < count; i++) {
           try {
@@ -7539,9 +7549,10 @@
     }
 
     // Hidden-tab GPU pump: requestAnimationFrame stops when another app has
-    // focus, so once per timer tick synchronously finish heavy draw batches
-    // while leaving gaps for the audio pipeline.
+    // focus and background timers are clamped, so reschedule via MessageChannel
+    // and synchronously finish heavy draw batches whenever the tab is hidden.
     if (typeof document !== 'undefined' && typeof document.hidden === 'boolean') {
+      let pumpChannel = null;
       const pump = () => {
         if (document.hidden && liveRenderers.length > 0) {
           const deadline = clockMs() + 360;
@@ -7556,9 +7567,21 @@
             guard++;
           }
         }
+        if (pumpChannel) {
+          try { pumpChannel.port2.postMessage(0); return; } catch (_) {}
+        }
         setTimeout(pump, 40);
       };
-      setTimeout(pump, 80);
+      try {
+        pumpChannel = new MessageChannel();
+        pumpChannel.port1.onmessage = pump;
+        keepAlive.push(pumpChannel);
+      } catch (_) { pumpChannel = null; }
+      if (pumpChannel) {
+        try { pumpChannel.port2.postMessage(0); } catch (_) { setTimeout(pump, 80); }
+      } else {
+        setTimeout(pump, 80);
+      }
     }
   }
 
@@ -8278,8 +8301,10 @@ void main() {
       else if (typeof setTimeout === 'function') setTimeout(draw, 16);
 
       // Hidden-tab GPU pump: keep issuing and finishing heavy batches when
-      // requestAnimationFrame is paused behind another focused app.
+      // requestAnimationFrame is paused behind another focused app. Driven by
+      // MessageChannel so background timer clamping does not slow it down.
       if (typeof document !== 'undefined' && typeof document.hidden === 'boolean') {
+        let pumpChannel = null;
         const pump = () => {
           if (document.hidden && !dead) {
             const deadline = clockMs() + 360;
@@ -8290,9 +8315,21 @@ void main() {
               guard++;
             }
           }
+          if (pumpChannel) {
+            try { pumpChannel.port2.postMessage(0); return; } catch (_) {}
+          }
           setTimeout(pump, 40);
         };
-        setTimeout(pump, 80);
+        try {
+          pumpChannel = new MessageChannel();
+          pumpChannel.port1.onmessage = pump;
+          keepAlive.push(pumpChannel);
+        } catch (_) { pumpChannel = null; }
+        if (pumpChannel) {
+          try { pumpChannel.port2.postMessage(0); } catch (_) { setTimeout(pump, 80); }
+        } else {
+          setTimeout(pump, 80);
+        }
       }
     } catch (err) {
       dead = true;
