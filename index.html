@@ -617,9 +617,9 @@
       id="crackWatermark"
       role="button"
       tabindex="0"
-      aria-label="a sleeping angel? — click to crack"
+      aria-label="a sleeping engineer? — click to crack"
     >
-      <span class="crack-text" id="crackText">a sleeping angel?</span>
+      <span class="crack-text" id="crackText">a sleeping engineer?</span>
       <svg
         id="crackOverlay"
         class="crack-overlay"
@@ -697,7 +697,7 @@
          ====================================================================== */
       if (tipLine) {
         const NORMAL_TIP = "Tip: calm waters, zero bloat — move your cursor across the glass";
-        const RARE_TIP = "Don't wake up the angel";
+        const RARE_TIP = "Tip: Don't wake up the engineer. Don't you wanna think like one?";
         if (Math.random() < 1 / 367) {
           tipLine.textContent = RARE_TIP;
           setTimeout(() => {
@@ -1354,7 +1354,7 @@
       void mark.offsetWidth;
       mark.classList.add('crack-hit');
       mark.setAttribute('aria-label',
-        'a sleeping angel? — crack ' + cracks + ' of ' + MAX_CRACKS);
+        'a sleeping engineer? — crack ' + cracks + ' of ' + MAX_CRACKS);
 
       addCracks(ox, oy, cracks);
       addBurst(px, py);
