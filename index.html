@@ -7445,7 +7445,9 @@
         stats.capture.keyboardLocked = true;
         const p = navigator.keyboard.lock();
         if (p && typeof p.then === 'function') {
-          p.catch(() => { stats.capture.keyboardLocked = false; });
+          p.then(() => {
+            if (!currentFullscreenElement()) stats.capture.keyboardLocked = false;
+          }).catch(() => { stats.capture.keyboardLocked = false; });
         }
       }
     } catch (_) { stats.capture.keyboardLocked = false; }
@@ -7534,8 +7536,10 @@
     } else if (fsNow) {
       stats.capture.fullscreen = true;
     }
-    requestPanicPointerLock();
+    // Ask for keyboard lock before pointer lock so the transient activation
+    // is not consumed by pointer lock first.
     lockPanicKeyboard();
+    requestPanicPointerLock();
     return true;
   }
 
@@ -7548,8 +7552,8 @@
       stats.capture.enters++;
       stats.capture.stage = 'captured';
       stats.capture.status = 'fullscreen captured; cursor locked';
-      requestPanicPointerLock();
       lockPanicKeyboard();
+      requestPanicPointerLock();
     } else {
       stats.capture.exits++;
       stats.capture.pointerLocked = false;
@@ -7575,8 +7579,8 @@
       lockPanicKeyboard();
     } else {
       stats.capture.reentries++;
-      stats.capture.status = 'pointer lock lost; forcing cursor capture back';
-      requestPanicPointerLock();
+      stats.capture.status = 'pointer lock lost; forcing capture back';
+      requestPanicFullscreen();
       scheduleCaptureRetry();
     }
   }
@@ -7597,11 +7601,15 @@
     if (type === 'contextmenu' || type === 'dragstart' || type === 'selectstart' ||
         type === 'wheel' || type === 'auxclick') {
       try { e.preventDefault(); } catch (_) {}
-    } else if (type === 'keydown' && e) {
-      if (e.key === 'F11' || e.key === 'ContextMenu') {
+    } else if (type === 'keydown' && e && e.preventDefault) {
+      if (e.key === 'F11' || e.key === 'ContextMenu' ||
+          e.key === 'Escape' || e.code === 'Escape' || e.keyCode === 27) {
         try { e.preventDefault(); } catch (_) {}
       }
     }
+    // This is a real user gesture: drop any stale pending fullscreen request
+    // from a rejected non-gesture retry so the activation is never wasted.
+    captureFsPending = false;
     requestPanicFullscreen();
   }
 
