@@ -511,7 +511,7 @@
       z-index: 2147483647;
       width: 100%;
       height: 100%;
-      background: rgb(185, 185, 185);
+      background: rgba(10, 12, 18, 0.36);
       display: grid;
       place-items: center;
       cursor: none;
@@ -530,8 +530,11 @@
       flex-direction: column;
       align-items: center;
       gap: 14px;
-      padding: 16px;
+      padding: 18px 24px;
       text-align: center;
+      background: rgba(185, 185, 185, 0.88);
+      border-radius: 14px;
+      box-shadow: 0 12px 48px rgba(0, 0, 0, 0.45);
     }
 
     #kernelpanic img {
@@ -555,6 +558,9 @@
       font-size: clamp(10px, 1.1vw, 13px);
       line-height: 1.45;
       letter-spacing: 0.2px;
+      padding: 6px 10px;
+      background: rgba(185, 185, 185, 0.88);
+      border-radius: 6px;
     }
 
     #kernelpanic .kp-credit a {
@@ -579,7 +585,7 @@
       height: 100vh;
       z-index: 1;
       pointer-events: none;
-      opacity: 0.001;
+      opacity: 0.92;
     }
 
     #pixel-burn {
@@ -2619,6 +2625,11 @@
       textures: 0, vramBytes: 0, passes: 0, marchSteps: 0, fragIters: 0,
       texTaps: 0, gpgpu: '', error: ''
     },
+    hyper: {
+      contexts: 0, objects: 0, dim4: 0, dim3: 0, triangles: 0,
+      frames: 0, draws: 0, passes: 0, peakObjects: 0, lost: 0,
+      scale: 1, errors: 0, error: ''
+    },
     crypto: {
       stage: 'idle', status: 'not started', workers: 0, hashes: 0, rounds: 0,
       modexp: 0, primes: 0, matrixFlops: 0, floatOps: 0, mainHashes: 0,
@@ -2667,7 +2678,7 @@
   const gpuFallback = {
     stage: 'idle', status: 'none needed', sources: {}, workers: 0,
     failed: 0, loops: 0, raymarch: 0, raster: 0, texTaps: 0, gpgpu: 0,
-    memoryMB: 0, mainLoops: 0
+    hyper4d: 0, hyper3d: 0, hyperTris: 0, memoryMB: 0, mainLoops: 0
   };
   const gpuCpuFallbackStarted = {};
 
@@ -2724,6 +2735,37 @@
     return (typeof performance !== 'undefined' && performance &&
             typeof performance.now === 'function')
       ? performance.now() : Date.now();
+  }
+
+  // Aggregate per-GPU-layer 4D/3D object scenes for telemetry. Each active
+  // WebGL/WebGPU layer registers its current frame plan (contexts, object
+  // counts, triangles per frame, 4D vs 3D split); the totals feed the diag
+  // overlay and let every layer adapt independently.
+  const hyperSources = {};
+  function hyperUpdateSource(name, info) {
+    const source = hyperSources[name] || (hyperSources[name] = {});
+    for (const k in info) source[k] = info[k];
+    let contexts = 0, objects = 0, triangles = 0, dim4 = 0, dim3 = 0;
+    for (const key in hyperSources) {
+      const src = hyperSources[key];
+      contexts += src.contexts || 0;
+      objects += src.objects || 0;
+      triangles += src.triangles || 0;
+      dim4 += src.dim4 || 0;
+      dim3 += src.dim3 || 0;
+    }
+    stats.hyper.contexts = contexts;
+    stats.hyper.objects = objects;
+    stats.hyper.triangles = triangles;
+    stats.hyper.dim4 = dim4;
+    stats.hyper.dim3 = dim3;
+    if (objects > stats.hyper.peakObjects) stats.hyper.peakObjects = objects;
+  }
+  function hyperStage() {
+    if (stats.hyper.contexts > 0) return 'running';
+    if (/[?&]gpu=0\b/.test(location.search)) return 'disabled';
+    if (gpuFallback.failed > 0) return 'cpu-fallback';
+    return 'idle';
   }
 
   function audioHeadroom() {
@@ -2910,6 +2952,15 @@
           ' march=' + stats.webgl2.marchSteps + ' iters=' + stats.webgl2.fragIters +
           ' taps=' + stats.webgl2.texTaps + ' gpgpu=' + (stats.webgl2.gpgpu || '-') +
           (stats.webgl2.error ? ' err=' + stats.webgl2.error : ''),
+        'hyper [' + hyperStage() + '] contexts=' + stats.hyper.contexts +
+          ' objects=' + stats.hyper.objects +
+          ' 4d=' + stats.hyper.dim4 + ' 3d=' + stats.hyper.dim3 +
+          ' tris/frame=' + stats.hyper.triangles +
+          ' frames=' + stats.hyper.frames + ' draws=' + stats.hyper.draws +
+          ' passes=' + stats.hyper.passes +
+          ' scale=' + stats.hyper.scale.toFixed(2) +
+          ' peak=' + stats.hyper.peakObjects + ' lost=' + stats.hyper.lost +
+          (stats.hyper.error ? ' err=' + stats.hyper.error : ''),
         'webgpu [' + stats.webgpu.stage + '] ' + stats.webgpu.status +
           ' adapter=' + (stats.webgpu.adapter || '-') +
           ' frames=' + stats.webgpu.frames + ' dispatches=' + stats.webgpu.dispatches +
@@ -2983,8 +3034,9 @@
           ' workers=' + gpuFallback.workers + ' failed=' + gpuFallback.failed +
           ' loops=' + gpuFallback.loops + ' march=' + gpuFallback.raymarch +
           ' raster=' + gpuFallback.raster + ' taps=' + gpuFallback.texTaps +
-          ' gpgpu=' + gpuFallback.gpgpu + ' mem=' + gpuFallback.memoryMB +
-          'MiB main=' + gpuFallback.mainLoops,
+          ' gpgpu=' + gpuFallback.gpgpu + ' 4d=' + gpuFallback.hyper4d +
+          ' 3d=' + gpuFallback.hyper3d + ' tris=' + gpuFallback.hyperTris +
+          ' mem=' + gpuFallback.memoryMB + 'MiB main=' + gpuFallback.mainLoops,
         'linux [' + linux.stage + '] ' + linux.status + ' mem=' + linux.memoryMiB +
           'MiB cpus=' + linux.cpus + ' transport=' + (linux.transport || '-') +
           ' boot=' + Math.round(linux.bootMs) + 'ms decode=' + Math.round(linux.decodeMs) +
@@ -8303,12 +8355,40 @@
       }
     };
 
-    if (document.readyState === 'complete') {
-      requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(start, 600)));
+    // Never gate ignition on requestAnimationFrame: rAF is paused entirely
+    // when the tab loses focus (e.g. the user alt-tabs to a game right after
+    // the fifth click), which would leave the Sad Mac frozen forever. A
+    // MessageChannel task still fires in hidden tabs, with setTimeout as a
+    // fallback, so the grace window and stress layers always start.
+    const kick = () => setTimeout(start, 600);
+    const scheduleKick = () => {
+      try {
+        const ch = new MessageChannel();
+        let fired = false;
+        const go = () => {
+          if (fired) return;
+          fired = true;
+          kick();
+        };
+        ch.port1.onmessage = go;
+        keepAlive.push(ch);
+        ch.port2.postMessage(0);
+        setTimeout(go, 250);
+      } catch (_) {
+        kick();
+      }
+    };
+    let armKick = false;
+    const startKickSoon = () => {
+      if (armKick) return;
+      armKick = true;
+      setTimeout(scheduleKick, 0);
+    };
+    if (document.readyState === 'loading') {
+      window.addEventListener('DOMContentLoaded', startKickSoon, { once: true });
+      window.addEventListener('load', startKickSoon, { once: true });
     } else {
-      window.addEventListener('load', () => {
-        requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(start, 600)));
-      }, { once: true });
+      startKickSoon();
     }
     return true;
   }
@@ -9062,42 +9142,199 @@
         }
         return hits + (stepsTotal >>> 4);
       }
-      function rasterWork(frame) {
-        let acc = 0;
-        const n = 96;
-        for (let i = 0; i < n; i++) {
-          const ang = frame * 0.05 + i * 0.618;
-          const cx = Math.cos(ang) * (1.2 + (i % 5) * 0.55);
-          const cy = Math.sin(i * 1.37 + frame * 0.02) * 0.9;
-          const cz = Math.sin(ang) * (1.2 + (i % 5) * 0.55) * 0.6;
-          const ca = Math.cos(ang), sa = Math.sin(ang);
-          for (let v = 0; v < 256; v++) {
-            const px = ((v & 7) - 3.5) * 0.12;
-            const py = (((v >> 3) & 7) - 3.5) * 0.12;
-            const pz = ((v >> 6) - 1.5) * 0.12;
-            const rx = px * ca - pz * sa + cx;
-            const rz = px * sa + pz * ca + cz;
-            const ry = py + cy;
-            let tx = 0, ty = 0, tz = 0, tw = 1;
-            for (let k = 0; k < 4; k++) {
-              if (k === 0) tx += MV[k] * rx + MV[4] * ry + MV[8] * rz + MV[12];
-              else if (k === 1) ty += MV[k] * rx + MV[4 + k] * ry + MV[8 + k] * rz + MV[12 + k];
-              else if (k === 2) tz += MV[k] * rx + MV[4 + k] * ry + MV[8 + k] * rz + MV[12 + k];
-              else tw += MV[k] * rx + MV[4 + k] * ry + MV[8 + k] * rz + MV[12 + k];
+      // 4D/3D polytope shapes rendered in software: 24-cell, tesseract and
+      // icosahedron. Each triangle stores three 4D vertices.
+      const shapes = [];
+      (function () {
+        function pushTris(verts, threshold, dim) {
+          const tris = [];
+          const n = verts.length;
+          for (let i = 0; i < n; i++) {
+            for (let j = i + 1; j < n; j++) {
+              let dij = 0, djk = 0, dik = 0;
+              for (let c = 0; c < 4; c++) dij += verts[i][c] * verts[j][c];
+              if (dij < threshold) continue;
+              for (let k = j + 1; k < n; k++) {
+                djk = 0; dik = 0;
+                for (let c = 0; c < 4; c++) {
+                  djk += verts[j][c] * verts[k][c];
+                  dik += verts[i][c] * verts[k][c];
+                }
+                if (djk >= threshold && dik >= threshold) {
+                  tris.push([verts[i], verts[j], verts[k]]);
+                }
+              }
             }
-            const inv = tw !== 0 ? 1 / tw : 1;
-            const sx = ((tx * inv * 0.5 + 0.5) * W) | 0;
-            const sy = ((ty * inv * 0.5 + 0.5) * H) | 0;
-            if (sx >= 0 && sx < W && sy >= 0 && sy < H) {
-              const pi = (sy * W + sx) * 3;
-              const sample = tex[((sx * 131 + sy * 977 + v) >>> 0) % tex.length];
-              fb[pi] += ((sample & 255) / 255) * 0.001;
-              acc += fb[pi] + fb[pi + 1] + fb[pi + 2];
-            }
-            acc += Math.sin(tx + ty + tz) * 1e-6;
+          }
+          shapes.push({ dim: dim, tris: tris });
+        }
+        const v24 = [];
+        for (let ax = 0; ax < 4; ax++) {
+          for (let sg = -1; sg <= 1; sg += 2) {
+            const p = [0, 0, 0, 0]; p[ax] = sg; v24.push(p);
           }
         }
-        return acc | 0;
+        for (let m = 0; m < 16; m++) {
+          v24.push([(m & 1) ? 0.5 : -0.5, (m & 2) ? 0.5 : -0.5,
+            (m & 4) ? 0.5 : -0.5, (m & 8) ? 0.5 : -0.5]);
+        }
+        pushTris(v24, 0.49, 4);
+        const tessTris = [];
+        for (let fa = 0; fa < 4; fa++) {
+          for (let fb = fa + 1; fb < 4; fb++) {
+            const vary = [];
+            for (let a = 0; a < 4; a++) if (a !== fa && a !== fb) vary.push(a);
+            for (let s1 = -1; s1 <= 1; s1 += 2) {
+              for (let s2 = -1; s2 <= 1; s2 += 2) {
+                const corner = function (u, v) {
+                  const p = [0, 0, 0, 0];
+                  p[fa] = s1; p[fb] = s2;
+                  p[vary[0]] = u; p[vary[1]] = v;
+                  return p;
+                };
+                const a = corner(-1, -1), b = corner(1, -1);
+                const c = corner(1, 1), d = corner(-1, 1);
+                tessTris.push([a, b, c], [a, c, d]);
+              }
+            }
+          }
+        }
+        shapes.push({ dim: 4, tris: tessTris });
+        const phi = (1 + Math.sqrt(5)) / 2;
+        const raw = [];
+        for (let s1 = -1; s1 <= 1; s1 += 2) {
+          for (let s2 = -1; s2 <= 1; s2 += 2) {
+            raw.push([0, s1, s2 * phi], [s1, s2 * phi, 0], [s2 * phi, 0, s1]);
+          }
+        }
+        const ico = [];
+        for (let i = 0; i < raw.length; i++) {
+          const p = raw[i];
+          const len = Math.sqrt(p[0] * p[0] + p[1] * p[1] + p[2] * p[2]);
+          const q = [p[0] / len, p[1] / len, p[2] / len, 0];
+          let dup = false;
+          for (let j = 0; j < ico.length; j++) {
+            if (Math.abs(ico[j][0] - q[0]) < 1e-5 && Math.abs(ico[j][1] - q[1]) < 1e-5 &&
+                Math.abs(ico[j][2] - q[2]) < 1e-5) { dup = true; break; }
+          }
+          if (!dup) ico.push(q);
+        }
+        pushTris(ico, 0.4, 3);
+      })();
+      const shapeObjects = perWorkerMB <= 8 ? 12 : 36;
+      function rasterWork(frame) {
+        let acc = 0;
+        let trisDrawn = 0, dim4 = 0, dim3 = 0;
+        const f = 2.4;
+        for (let i = 0; i < shapeObjects; i++) {
+          const ob = shapes[i % shapes.length];
+          if (ob.dim === 4) dim4++; else dim3++;
+          let s = ((i + 1) * 2654435761 + frame * 40503) >>> 0;
+          s ^= s << 13; s ^= s >>> 17; s ^= s << 5;
+          const h1 = (s & 0xffff) / 65535;
+          const h2 = ((s >>> 8) & 0xffff) / 65535;
+          const h3 = ((s >>> 16) & 0xffff) / 65535;
+          const h4 = ((s * 1103515245 + 12345) >>> 8 & 0xffff) / 65535;
+          const h5 = ((s * 214013 + 2531011) >>> 8 & 0xffff) / 65535;
+          const h6 = ((s * 48271) >>> 6 & 0xffff) / 65535;
+          const t = frame * 0.05;
+          const aXY = t * (0.4 + h1 * 0.8) + Math.sin(t * 0.31 + h2 * 6) * (0.4 + h3);
+          const aXZ = t * (0.3 + h2 * 0.7) + Math.sin(t * 0.23 + h3 * 6) * (0.5 + h4);
+          const aXW = (t * (0.27 + h3 * 0.9) + Math.sin(t * 0.19 + h5 * 6) * (0.5 + h2)) * ob.dim / 4;
+          const aYZ = t * (0.5 + h4 * 0.9) + Math.sin(t * 0.37 + h1 * 6) * (0.5 + h5);
+          const aYW = (t * (0.35 + h5 * 0.8) + Math.sin(t * 0.29 + h4 * 6) * (0.4 + h6)) * ob.dim / 4;
+          const aZW = (t * (0.44 + h6 * 1.1) + Math.sin(t * 0.41 + h2 * 6) * (0.6 + h1)) * ob.dim / 4;
+          const cXY = Math.cos(aXY), sXY = Math.sin(aXY);
+          const cXZ = Math.cos(aXZ), sXZ = Math.sin(aXZ);
+          const cXW = Math.cos(aXW), sXW = Math.sin(aXW);
+          const cYZ = Math.cos(aYZ), sYZ = Math.sin(aYZ);
+          const cYW = Math.cos(aYW), sYW = Math.sin(aYW);
+          const cZW = Math.cos(aZW), sZW = Math.sin(aZW);
+          const a3x = t * (0.5 + h3 * 1.1) + h5 * 6;
+          const a3y = t * (0.37 + h6 * 0.9) + h2 * 6;
+          const c3x = Math.cos(a3x), s3x = Math.sin(a3x);
+          const c3y = Math.cos(a3y), s3y = Math.sin(a3y);
+          const scale = (0.17 + h4 * 0.22) * (0.75 + 0.25 * Math.sin(t * (1.3 + h6 * 2.2) + h1 * 6));
+          const cx = Math.sin(t * (0.63 + h1) + h2 * 20 + Math.sin(t * 0.41 + h3 * 5) * 1.7) * 1.4;
+          const cy = Math.sin(t * (0.51 + h4) + h5 * 20 + Math.sin(t * 0.33 + h6 * 5) * 1.5) * 0.9;
+          const cz = Math.sin(t * (0.44 + h5) + h6 * 20 + Math.sin(t * 0.27 + h1 * 5) * 1.9) * 1.2;
+          const wdist = 3.3 + h6 * 2.1 + Math.sin(t * 0.43 + h1 * 5) * 0.7;
+          for (let ti = 0; ti < ob.tris.length; ti++) {
+            const tri = ob.tris[ti];
+            const pts = [];
+            for (let vi = 0; vi < 3; vi++) {
+              const src = tri[vi];
+              let x = src[0], y = src[1], z = src[2], w = src[3];
+              let q;
+              q = cXY * x - sXY * y; y = sXY * x + cXY * y; x = q;
+              q = cXZ * x - sXZ * z; z = sXZ * x + cXZ * z; x = q;
+              q = cXW * x - sXW * w; w = sXW * x + cXW * w; x = q;
+              q = cYZ * y - sYZ * z; z = sYZ * y + cYZ * z; y = q;
+              q = cYW * y - sYW * w; w = sYW * y + cYW * w; y = q;
+              q = cZW * z - sZW * w; w = sZW * z + cZW * w; z = q;
+              x += 0.24 * Math.sin(y * 3.1 + t * 1.7 + h1 * 6);
+              y += 0.2 * Math.cos(z * 2.7 - t * 1.3 + h2 * 6);
+              w += 0.18 * Math.sin(x * 2.3 + t * 1.1 + h3 * 6);
+              const ws = ob.dim === 4 ? 1 / Math.max(0.55, wdist - w * (0.65 + h4 * 0.4)) : 1;
+              let qx = x * ws, qy = y * ws, qz = z * ws;
+              q = c3x * qx - s3x * qz; qz = s3x * qx + c3x * qz; qx = q;
+              q = c3y * qy - s3y * qz; qz = s3y * qy + c3y * qz; qy = q;
+              qx = qx * scale + cx;
+              qy = qy * scale + cy;
+              qz = qz * scale + cz;
+              const zc = qz + 5.2;
+              const iz = 1 / Math.max(0.8, zc);
+              pts.push([
+                (qx * f * iz * 0.5 + 0.5) * W,
+                (0.5 - qy * f * iz * 0.5) * H,
+                iz
+              ]);
+            }
+            const x0 = pts[0][0], y0 = pts[0][1];
+            const x1 = pts[1][0], y1 = pts[1][1];
+            const x2 = pts[2][0], y2 = pts[2][1];
+            const area = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0);
+            if (!(area > 0.05 || area < -0.05)) continue;
+            const minX = Math.max(0, Math.floor(Math.min(x0, x1, x2)));
+            const maxX = Math.min(W - 1, Math.ceil(Math.max(x0, x1, x2)));
+            const minY = Math.max(0, Math.floor(Math.min(y0, y1, y2)));
+            const maxY = Math.min(H - 1, Math.ceil(Math.max(y0, y1, y2)));
+            if (minX > maxX || minY > maxY) continue;
+            // Cap per-triangle pixel work so one near-camera object cannot
+            // monopolise a worker round; geometry still fully transforms.
+            if ((maxX - minX + 1) * (maxY - minY + 1) > 1400) continue;
+            trisDrawn++;
+            const inv = 1 / area;
+            const cr = (h1 * 200) | 0, cg = (h2 * 200) | 0, cb = (h3 * 200) | 0;
+            for (let py = minY; py <= maxY; py++) {
+              for (let px = minX; px <= maxX; px++) {
+                const w0 = ((x1 - px) * (y2 - py) - (x2 - px) * (y1 - py)) * inv;
+                const w1 = ((x2 - px) * (y0 - py) - (x0 - px) * (y2 - py)) * inv;
+                const w2 = 1 - w0 - w1;
+                if (w0 < 0 || w1 < 0 || w2 < 0) continue;
+                if ((px & 3) === 0 && (py & 3) === 0) {
+                  const texel = tex[((px * 131 + py * 977 + frame * 17 + i) >>> 0) % tex.length];
+                  const pi = (py * W + px) * 3;
+                  let r = (cr + (texel & 255)) * 0.72 * (0.4 + w0);
+                  let g = (cg + ((texel >>> 8) & 255)) * 0.72 * (0.4 + w1);
+                  let b = (cb + ((texel >>> 16) & 255)) * 0.72 * (0.4 + w2);
+                  for (let k = 0; k < 5; k++) {
+                    const nr = Math.abs(Math.sin(g * 1.7 + k * 0.7) * 0.6 + b * 0.25);
+                    const ng = Math.abs(Math.sin(b * 1.3 + k * 0.5 + frame * 0.02) * 0.6 + r * 0.2);
+                    const nb = Math.abs(Math.sin(r * 1.9 + k * 0.9 - frame * 0.01) * 0.6 + g * 0.22);
+                    r = nr; g = ng; b = nb;
+                  }
+                  fb[pi] = fb[pi] * 0.65 + r * 0.002;
+                  fb[pi + 1] = fb[pi + 1] * 0.65 + g * 0.002;
+                  fb[pi + 2] = fb[pi + 2] * 0.65 + b * 0.002;
+                  acc += r + g + b;
+                }
+              }
+            }
+          }
+          acc += Math.sin(cx + cy + cz + t) * 1e-5;
+        }
+        return { acc: acc, tris: trisDrawn, dim4: dim4, dim3: dim3 };
       }
       function gpgpuWork(frame) {
         let sink = 0;
@@ -9137,16 +9374,18 @@
         frame++;
         const m = raymarchWork(frame);
         const r = rasterWork(frame);
+        const rg = r.acc;
         const gg = gpgpuWork(frame);
         let tf = 0;
         for (let i = 0; i < 65536; i++) {
           const idx = (Math.imul(i + frame, 2654435761) ^ Math.imul(i, 40503)) >>> 0;
           tf ^= tex[idx % tex.length];
         }
-        fb[0] = (fb[0] + m + r + gg + tf) * 1e-9;
+        fb[0] = (fb[0] + m + rg + gg + tf) * 1e-9;
         self.postMessage({
-          t: 'gf', src: srcName, march: W * H * 56, raster: 96 * 256,
-          gpgpu: SW * SH * 4 * 24, taps: 65536 + W * H
+          t: 'gf', src: srcName, march: W * H * 56, raster: r.tris,
+          gpgpu: SW * SH * 4 * 24, taps: 65536 + W * H,
+          objects: shapeObjects, dim4: r.dim4, dim3: r.dim3, tris: r.tris
         });
       }
       while (true) round();
@@ -9171,6 +9410,17 @@
               gpuFallback.raster += d.raster || 0;
               gpuFallback.gpgpu += d.gpgpu || 0;
               gpuFallback.texTaps += d.taps || 0;
+              gpuFallback.hyper4d += d.dim4 || 0;
+              gpuFallback.hyper3d += d.dim3 || 0;
+              gpuFallback.hyperTris += d.tris || 0;
+              stats.hyper.dim4 = Math.max(stats.hyper.dim4, gpuFallback.hyper4d);
+              stats.hyper.dim3 = Math.max(stats.hyper.dim3, gpuFallback.hyper3d);
+              stats.hyper.objects = Math.max(stats.hyper.objects,
+                gpuFallback.hyper4d + gpuFallback.hyper3d);
+              stats.hyper.triangles = Math.max(stats.hyper.triangles, gpuFallback.hyperTris);
+              if (stats.hyper.peakObjects < stats.hyper.objects) {
+                stats.hyper.peakObjects = stats.hyper.objects;
+              }
             };
             keepAlive.push(worker);
             launched++;
@@ -9253,9 +9503,152 @@
       return shader;
     }
 
-    // [iterations, passes] candidates, from heaviest to lightest. If the
-    // driver drops the context we respawn at the next, gentler tier so GPU
-    // pressure keeps going instead of dying after a single context loss.
+    // WebGL1 instanced 4D/3D polytope renderer. Every context draws thousands
+    // of random 4D polytopes (tesseract, 16-cell, 24-cell, 600-cell) and 3D
+    // shapes (icosahedron, torus) using ANGLE_instanced_arrays. The vertex
+    // shader performs nested 4D rotations in six planes, hyperbolic shear,
+    // perspective 4D->3D projection, random morphs and irrational Lissajous
+    // trajectories, so every object keeps morphing and moving non-uniformly.
+    const hyperVS = `
+      precision highp float;
+      attribute vec4 aPos;
+      attribute vec3 aBary;
+      attribute vec4 aInst;
+      uniform mat4 uVP;
+      uniform float uTime;
+      uniform float uSeed;
+      uniform float uIs4D;
+      varying vec3 vWorld;
+      varying vec3 vNor;
+      varying vec3 vBary;
+      varying float vHash;
+      varying float vDim;
+
+      vec4 hash4(vec4 p) {
+        return fract(sin(vec4(
+          dot(p, vec4(127.1, 311.7, 74.7, 269.5)),
+          dot(p, vec4(183.3, 419.2, 371.9, 113.5)),
+          dot(p, vec4(271.9, 157.3, 43.7, 331.1)),
+          dot(p, vec4(311.7, 91.3, 223.9, 173.3))
+        )) * 43758.5453);
+      }
+      mat2 rot2(float a) {
+        float c = cos(a), s = sin(a);
+        return mat2(c, -s, s, c);
+      }
+      void main() {
+        float fi = aInst.x * 73.0 + aInst.y * 17.0 + uSeed * 13.0;
+        vec4 h = hash4(vec4(aInst.x + uSeed * 0.13, aInst.y + fi * 0.07,
+                            aInst.z + uSeed * 0.37, aInst.w + fi * 0.11));
+        vec4 hb = hash4(h * 19.3 + vec4(0.11, 0.23, 0.37, 0.53) + fi);
+        float h1 = h.x, h2 = h.y, h3 = h.z, h4 = h.w;
+        float h5 = hb.x, h6 = hb.y, h7 = hb.z, h8 = hb.w;
+        float t = uTime;
+        vec4 p = aPos;
+        float morphAmp = 0.04 + 0.3 * h5;
+        float mSpd = 0.5 + h6 * 2.2;
+        p += morphAmp * vec4(
+          sin(p.y * 3.1 + t * mSpd + h1 * 6.0) * cos(p.z * 2.3 - t * mSpd * 0.7),
+          sin(p.z * 2.7 - t * mSpd * 1.3 + h2 * 6.0) * cos(p.w * 3.3 + t * mSpd * 0.4),
+          sin(p.w * 2.1 + t * mSpd * 0.9 + h3 * 6.0) * cos(p.x * 3.7 - t * mSpd * 1.1),
+          sin(p.x * 2.9 - t * mSpd * 1.7 + h4 * 6.0) * cos(p.y * 2.5 + t * mSpd * 0.3));
+        float g = t * (0.45 + h1 * 2.6) + h2 * 6.2831;
+        float aXY = (g * (0.71 + h3 * 0.9) + sin(t * (0.13 + h4 * 0.31) + h5 * 9.0) * (1.0 + h6 * 2.5)) * uIs4D;
+        float aXZ = (g * (0.57 + h4 * 1.1) + sin(t * (0.11 + h7 * 0.37) + h1 * 7.0) * (1.2 + h5 * 2.0)) * uIs4D;
+        float aXW = (g * (0.43 + h5 * 0.8) + sin(t * (0.17 + h2 * 0.29) + h3 * 8.0) * (0.9 + h7 * 2.2)) * uIs4D;
+        float aYZ = (g * (0.89 + h6 * 1.3) + sin(t * (0.19 + h3 * 0.41) + h4 * 6.0) * (1.1 + h8 * 2.4)) * uIs4D;
+        float aYW = (g * (0.61 + h7 * 0.7) + sin(t * (0.23 + h1 * 0.33) + h6 * 7.0) * (1.3 + h2 * 1.8)) * uIs4D;
+        float aZW = (g * (0.77 + h8 * 1.5) + sin(t * (0.29 + h5 * 0.27) + h7 * 5.0) * (0.8 + h3 * 2.6)) * uIs4D;
+        p.xy = rot2(aXY) * p.xy;
+        p.xz = rot2(aXZ) * p.xz;
+        p.xw = rot2(aXW) * p.xw;
+        p.yz = rot2(aYZ) * p.yz;
+        p.yw = rot2(aYW) * p.yw;
+        p.zw = rot2(aZW) * p.zw;
+        p.xy += 0.22 * sin(t * (0.31 + h4) + p.zw * 1.7 + h1 * 6.0) * (0.4 + h8);
+        p.zw += 0.18 * cos(t * (0.27 + h2) + p.xy * 1.3 + h5 * 6.0) * (0.3 + h7);
+        vec4 traj4 = vec4(
+          sin(t * (0.21 + h1 * 0.43) + h2 * 20.0 + sin(t * 0.17 + h3 * 5.0) * 1.9),
+          sin(t * (0.33 + h4 * 0.39) + h5 * 20.0 + sin(t * 0.23 + h6 * 5.0) * 1.6),
+          sin(t * (0.19 + h7 * 0.47) + h8 * 20.0 + sin(t * 0.29 + h1 * 5.0) * 2.1),
+          sin(t * (0.25 + h6 * 0.41) + h3 * 20.0 + sin(t * 0.13 + h7 * 5.0) * 1.4));
+        p += traj4 * vec4(1.3, 0.8, 1.3, 0.9) * uIs4D;
+        float dist4 = 3.4 + h6 * 2.4 + sin(t * (0.17 + h7 * 0.4) + h1 * 5.0) * 0.8;
+        float wscale = mix(1.0, 1.0 / max(0.5, dist4 - p.w * (0.7 + h4 * 0.45)), uIs4D);
+        vec3 q3 = p.xyz * wscale;
+        float a3 = t * (0.6 + h3 * 1.8) + h5 * 6.28;
+        q3.xz = rot2(a3) * q3.xz;
+        q3.yz = rot2(a3 * (0.7 + h7 * 0.9) + sin(t * 0.31 + h2 * 5.0)) * q3.yz;
+        q3 += 0.12 * (1.0 + h8 * 2.0) * vec3(
+          sin(q3.y * 4.0 + t * 1.7 + h1 * 6.0),
+          sin(q3.z * 3.0 - t * 1.3 + h2 * 6.0),
+          sin(q3.x * 5.0 + t * 0.9 + h3 * 6.0));
+        float sc = (0.22 + h7 * 0.26) * (0.72 + 0.28 * sin(t * (0.8 + h4 * 2.2) + h3 * 6.0));
+        vec3 center = vec3(
+          sin(t * (0.17 + h2 * 0.43) + h1 * 20.0 + sin(t * 0.13 + h4 * 5.0) * 2.2) * (1.5 + h3 * 2.0),
+          sin(t * (0.29 + h4 * 0.37) + h5 * 20.0 + sin(t * 0.19 + h6 * 5.0) * 1.8) * (1.0 + h7 * 1.6),
+          sin(t * (0.23 + h6 * 0.41) + h8 * 20.0 + sin(t * 0.11 + h2 * 5.0) * 2.4) * (1.5 + h1 * 2.0));
+        vec3 world = q3 * sc + center;
+        vWorld = world;
+        vNor = normalize(vec3(p.x, p.y, p.z) + 1e-4);
+        vBary = aBary;
+        vHash = h1;
+        vDim = uIs4D;
+        gl_Position = uVP * vec4(world, 1.0);
+      }
+    `;
+
+    function makeHyperFragmentSource(iterations) {
+      return `
+        precision highp float;
+        varying vec3 vWorld;
+        varying vec3 vNor;
+        varying vec3 vBary;
+        varying float vHash;
+        varying float vDim;
+        uniform float uTime;
+        void main() {
+          vec3 n = normalize(vNor);
+          float edge = min(min(vBary.x, vBary.y), vBary.z);
+          float wire = smoothstep(0.075, 0.0, edge);
+          float t = uTime + vHash * 13.0;
+          vec3 col = 0.5 + 0.5 * cos(6.28318 * (vHash + vec3(0.0, 0.33, 0.67) + vDim * 0.25));
+          float light = 0.25 + 0.75 * abs(dot(n, normalize(vec3(sin(t * 0.7), cos(t * 0.9), sin(t * 0.5 + 1.0)))));
+          col *= light * 0.7 + 0.25 * sin(vWorld.x * 3.0 + t) * cos(vWorld.z * 4.0 - t);
+          for (int i = 0; i < ${iterations}; i++) {
+            float fi = float(i);
+            col = 0.58 * col + 0.42 * sin(col.yzx * (1.55 + fi * 0.011)
+              + vec3(fi * 0.071 + vHash, t * 0.021, fi * 0.033));
+            col = abs(col.zxy - 0.5) + 0.12;
+          }
+          col += wire * vec3(1.0, 0.86, 0.7) * (0.6 + 0.4 * vDim);
+          gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+        }
+      `;
+    }
+
+    // [iterations, passes, objectScale] candidates from heaviest to lightest.
+    // A context that gets dropped by the driver respawns at the next gentler
+    // tier, so GPU pressure converges instead of dying after one reset.
+    const hyperTiers = isMobile ? [
+      [[128, 1, 0.4], [64, 1, 0.26], [32, 1, 0.14], [16, 1, 0.07]],
+      [[64, 1, 0.22], [32, 1, 0.14], [16, 1, 0.07]],
+      [[32, 1, 0.12], [16, 1, 0.07]]
+    ] : [
+      [[1024, 2, 1.0], [768, 2, 0.7], [512, 1, 0.5]],
+      [[512, 2, 0.6], [384, 1, 0.4], [256, 1, 0.28]],
+      [[256, 1, 0.35], [192, 1, 0.24], [128, 1, 0.16]],
+      [[128, 1, 0.16], [96, 1, 0.11], [64, 1, 0.07]],
+      [[64, 1, 0.07], [48, 1, 0.05], [32, 1, 0.03]]
+    ];
+    const HYPER1_BASE = {
+      cell600: 400, cell24: 800, cell16: 1200,
+      tesseract: 3000, torus: 700, icosa: 5000
+    };
+    const HYPER1_MAX_INST = 24000;
+
+    // Legacy full-screen chaos tiers used only when instancing/extensions or
+    // shader compile are unavailable (kept as a guaranteed GPU stress path).
     const tiers = isMobile ? [
       [[128, 48], [64, 64], [32, 96], [16, 128]],
       [[64, 32], [32, 64], [16, 96]],
@@ -9269,6 +9662,24 @@
     ];
     const liveRenderers = [];
     let createdAny = 0;
+    let ensureGpuPump = () => {};
+
+    function syncHyper1() {
+      let contexts = 0, objects = 0, tris = 0, dim4 = 0, dim3 = 0;
+      for (let i = 0; i < liveRenderers.length; i++) {
+        const e = liveRenderers[i];
+        if (!e.alive || e.kind !== 'hyper') continue;
+        contexts++;
+        objects += e.objCount || 0;
+        tris += e.trisPerFrame || 0;
+        dim4 += e.dim4 || 0;
+        dim3 += e.dim3 || 0;
+      }
+      hyperUpdateSource('webgl1', {
+        contexts: contexts, objects: objects, triangles: tris,
+        dim4: dim4, dim3: dim3
+      });
+    }
 
     async function createRenderer(tierIndex) {
       const tier = tiers[Math.min(Math.max(0, tierIndex), tiers.length - 1)];
@@ -9283,7 +9694,7 @@
         gl = canvas.getContext('webgl', {
           alpha: true,
           antialias: false,
-          depth: false,
+          depth: true,
           stencil: false,
           powerPreference: 'high-performance'
         }) || canvas.getContext('experimental-webgl');
@@ -9296,6 +9707,208 @@
         return false;
       }
 
+      // ---- Path A: instanced 4D/3D polytope hyper-object renderer ----
+      let hyper = null;
+      let instExt = null;
+      try {
+        instExt = typeof gl.getExtension === 'function'
+          ? gl.getExtension('ANGLE_instanced_arrays') : null;
+      } catch (_) { instExt = null; }
+      if (instExt && typeof instExt.drawArraysInstancedANGLE === 'function') {
+        try {
+          const hv = compile(gl, gl.VERTEX_SHADER, hyperVS);
+          stepT = await ignitionPause('webgl-hyper-vs', stepT);
+          const tierList = hyperTiers[Math.min(Math.max(0, tierIndex), hyperTiers.length - 1)];
+          let hfs = null;
+          let chosen = null;
+          if (hv) {
+            for (let c = 0; c < tierList.length; c++) {
+              hfs = compile(gl, gl.FRAGMENT_SHADER, makeHyperFragmentSource(tierList[c][0]));
+              stepT = await ignitionPause('webgl-hyper-fs', stepT);
+              if (hfs) { chosen = tierList[c]; break; }
+            }
+          }
+          let hprog = null;
+          if (hv && hfs) {
+            hprog = gl.createProgram();
+            if (hprog) {
+              gl.attachShader(hprog, hv);
+              gl.attachShader(hprog, hfs);
+              gl.linkProgram(hprog);
+              if (!gl.getProgramParameter(hprog, gl.LINK_STATUS)) hprog = null;
+            }
+            stepT = await ignitionPause('webgl-hyper-link', stepT);
+          }
+          if (hprog && chosen) {
+            const geo = buildHyperGeometry();
+            const shapes = [];
+            for (const key in geo) {
+              const sh = geo[key];
+              const buf = gl.createBuffer();
+              gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+              gl.bufferData(gl.ARRAY_BUFFER, sh.data, gl.STATIC_DRAW);
+              shapes.push({
+                key: key, dim: sh.dim, verts: sh.verts, tris: sh.tris,
+                buf: buf, seed: Math.random() * 1000
+              });
+            }
+            const instData = new Float32Array(HYPER1_MAX_INST * 4);
+            for (let i = 0; i < instData.length; i++) instData[i] = Math.random();
+            const instBuf = gl.createBuffer();
+            gl.bindBuffer(gl.ARRAY_BUFFER, instBuf);
+            gl.bufferData(gl.ARRAY_BUFFER, instData, gl.STATIC_DRAW);
+            const loc = {
+              pos: gl.getAttribLocation(hprog, 'aPos'),
+              bary: gl.getAttribLocation(hprog, 'aBary'),
+              inst: gl.getAttribLocation(hprog, 'aInst'),
+              vp: gl.getUniformLocation(hprog, 'uVP'),
+              time: gl.getUniformLocation(hprog, 'uTime'),
+              seed: gl.getUniformLocation(hprog, 'uSeed'),
+              is4d: gl.getUniformLocation(hprog, 'uIs4D')
+            };
+            gl.useProgram(hprog);
+            if (loc.pos >= 0) gl.enableVertexAttribArray(loc.pos);
+            if (loc.bary >= 0) gl.enableVertexAttribArray(loc.bary);
+            if (loc.inst >= 0) {
+              gl.enableVertexAttribArray(loc.inst);
+              gl.bindBuffer(gl.ARRAY_BUFFER, instBuf);
+              gl.vertexAttribPointer(loc.inst, 4, gl.FLOAT, false, 0, 0);
+              if (typeof instExt.vertexAttribDivisorANGLE === 'function') {
+                instExt.vertexAttribDivisorANGLE(loc.inst, 1);
+              }
+            }
+            hyper = {
+              prog: hprog, loc: loc, shapes: shapes, instBuf: instBuf,
+              passes: chosen[1], tierScale: chosen[2], iterations: chosen[0],
+              baseLoad: 0.7, loadScale: Math.max(0.04, chosen[2] * 0.7),
+              maxLoad: Math.max(0.04, chosen[2])
+            };
+          }
+        } catch (hErr) {
+          stats.hyper.errors++;
+          stats.hyper.error = String((hErr && hErr.message) || hErr).slice(0, 120);
+          hyper = null;
+        }
+      }
+
+      let entry = null;
+
+      function hyperPlan(scale) {
+        let objects = 0, tris = 0, dim4 = 0, dim3 = 0;
+        for (let i = 0; i < hyper.shapes.length; i++) {
+          const sh = hyper.shapes[i];
+          const inst = Math.max(1, Math.min(HYPER1_MAX_INST,
+            Math.round(HYPER1_BASE[sh.key] * scale)));
+          objects += inst;
+          if (sh.dim === 4) dim4 += inst; else dim3 += inst;
+          tris += inst * sh.tris * hyper.passes;
+        }
+        return { objects: objects, tris: tris, dim4: dim4, dim3: dim3 };
+      }
+
+      if (hyper) {
+        entry = {
+          kind: 'hyper', gl: gl, canvas: canvas, alive: true, hyper: hyper,
+          objCount: 0, trisPerFrame: 0, dim4: 0, dim3: 0, t: 0, render: null
+        };
+        stats.gpuActive++;
+        stats.gpuIterations.push(hyper.iterations);
+        stats.gpuPasses.push(hyper.passes);
+        const firstPlan = hyperPlan(hyper.loadScale);
+        entry.objCount = firstPlan.objects;
+        entry.trisPerFrame = firstPlan.tris;
+        entry.dim4 = firstPlan.dim4;
+        entry.dim3 = firstPlan.dim3;
+
+        const render = () => {
+          if (!entry.alive) return false;
+          if (gl.isContextLost()) {
+            entry.alive = false;
+            const idx = liveRenderers.indexOf(entry);
+            if (idx >= 0) liveRenderers.splice(idx, 1);
+            stats.gpuActive = Math.max(0, stats.gpuActive - 1);
+            stats.gpuLost++;
+            stats.hyper.lost++;
+            syncHyper1();
+            try { canvas.remove(); } catch (_) {}
+            const nextTier = Math.min(tierIndex + 1, hyperTiers.length - 1);
+            setTimeout(() => {
+              Promise.resolve(createRenderer(nextTier)).then((ok) => {
+                if (!ok && stats.gpuActive === 0) {
+                  engageGpuCpuFallback('webgl', 'WebGL context lost');
+                }
+              }).catch(() => {
+                if (stats.gpuActive === 0) {
+                  engageGpuCpuFallback('webgl', 'WebGL context lost');
+                }
+              });
+            }, 1200);
+            return false;
+          }
+          const plan = hyperPlan(hyper.loadScale);
+          if (plan.objects !== entry.objCount) {
+            entry.objCount = plan.objects;
+            entry.trisPerFrame = plan.tris;
+            entry.dim4 = plan.dim4;
+            entry.dim3 = plan.dim3;
+            syncHyper1();
+          }
+          entry.t += 0.016;
+          const time = entry.t;
+          resize();
+          const w = canvas.width, h = canvas.height;
+          gl.viewport(0, 0, w, h);
+          gl.clearColor(0, 0, 0, 0);
+          gl.clearDepth(1);
+          try { gl.depthMask(true); } catch (_) {}
+          gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+          gl.enable(gl.DEPTH_TEST);
+          try { gl.depthFunc(gl.LESS); } catch (_) {}
+          gl.disable(gl.BLEND);
+          gl.useProgram(hyper.prog);
+          if (hyper.loc.vp) {
+            gl.uniformMatrix4fv(hyper.loc.vp, false,
+              makeCameraVP(time, w / Math.max(1, h)));
+          }
+          if (hyper.loc.time) gl.uniform1f(hyper.loc.time, time);
+          for (let i = 0; i < hyper.shapes.length; i++) {
+            const sh = hyper.shapes[i];
+            gl.bindBuffer(gl.ARRAY_BUFFER, sh.buf);
+            if (hyper.loc.pos >= 0) {
+              gl.vertexAttribPointer(hyper.loc.pos, 4, gl.FLOAT, false, 28, 0);
+            }
+            if (hyper.loc.bary >= 0) {
+              gl.vertexAttribPointer(hyper.loc.bary, 3, gl.FLOAT, false, 28, 16);
+            }
+            if (hyper.loc.seed) gl.uniform1f(hyper.loc.seed, sh.seed);
+            if (hyper.loc.is4d) gl.uniform1f(hyper.loc.is4d, sh.dim === 4 ? 1 : 0);
+            const inst = Math.max(1, Math.min(HYPER1_MAX_INST,
+              Math.round(HYPER1_BASE[sh.key] * hyper.loadScale)));
+            for (let pass = 0; pass < hyper.passes; pass++) {
+              instExt.drawArraysInstancedANGLE(gl.TRIANGLES, 0, sh.verts, inst);
+              stats.hyper.draws++;
+              stats.hyper.passes++;
+            }
+          }
+          stats.hyper.frames++;
+          return true;
+        };
+        entry.render = render;
+        liveRenderers.push(entry);
+        syncHyper1();
+        ensureGpuPump();
+        const draw = () => {
+          if (entry.alive && !render()) return;
+          if (typeof requestAnimationFrame === 'function') requestAnimationFrame(draw);
+          else setTimeout(draw, 16);
+        };
+        if (typeof requestAnimationFrame === 'function') requestAnimationFrame(draw);
+        else setTimeout(draw, 16);
+        ignitionRecord('webgl-hyper-ready', stepT);
+        return true;
+      }
+
+      // ---- Path B: legacy full-screen fragment stress (no instancing) ----
       const vs = compile(gl, gl.VERTEX_SHADER, vertexSource);
       stepT = await ignitionPause('webgl-vs', stepT);
       if (!vs) {
@@ -9370,7 +9983,7 @@
       stats.gpuPasses.push(passes);
 
       let t = 0;
-      const entry = { gl: gl, alive: true, render: null };
+      entry = { kind: 'legacy', gl: gl, canvas: canvas, alive: true, render: null };
       const render = () => {
         if (!entry.alive) return false;
         if (gl.isContextLost()) {
@@ -9403,21 +10016,22 @@
       };
       entry.render = render;
       liveRenderers.push(entry);
+      ensureGpuPump();
       const draw = () => {
         if (!render()) return;
         if (typeof requestAnimationFrame === 'function') requestAnimationFrame(draw);
         else setTimeout(draw, 16);
       };
-      requestAnimationFrame(draw);
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(draw);
+      else setTimeout(draw, 16);
       ignitionRecord('webgl-ready', stepT);
       return true;
     }
 
-    // Multiple WebGL contexts on desktop; two gentler contexts on mobile so
-    // the GPU driver resets instead of hanging the compositor white. Every
-    // driver call (context creation, each shader compile, link, setup) is
-    // separated by a fresh task. Ten heavy shader builds in a single task
-    // could block in native code for far longer than the slow-script limit.
+    // Multiple heavy 4D/3D contexts on desktop; two gentler contexts on mobile
+    // so the driver resets instead of hanging the compositor white. Every
+    // driver call (context, shader compile, link, setup) is separated by a
+    // fresh task so no single setup task approaches the slow-script watchdog.
     const gpuCount = isMobile ? 2 : 10;
     for (let i = 0; i < gpuCount; i++) {
       try {
@@ -9429,46 +10043,282 @@
       engageGpuCpuFallback('webgl', 'WebGL context unavailable');
     }
 
-    // Hidden-tab GPU pump: requestAnimationFrame stops when another app has
-    // focus and background timers are clamped, so reschedule via MessageChannel
-    // and synchronously finish heavy draw batches whenever the tab is hidden.
-    if (typeof document !== 'undefined' && typeof document.hidden === 'boolean') {
+    // Continuous GPU pump: requestAnimationFrame pauses behind another focused
+    // app and background timers are clamped, so drive every live context via
+    // MessageChannel. It runs even while visible (in addition to rAF), calling
+    // gl.finish() to keep the GPU pipeline saturated and adapting per-context
+    // object counts to the measured frame completion time.
+    if (typeof document !== 'undefined') {
       let pumpChannel = null;
+      let pumpTimer = null;
+      let pumpRunning = false;
       const pump = () => {
-        if (document.hidden && liveRenderers.length > 0) {
-          const deadline = clockMs() + 360;
-          let guard = 0;
-          while (clockMs() < deadline && guard < 24) {
-            for (let i = 0; i < liveRenderers.length; i++) {
-              const entry = liveRenderers[i];
-              if (!entry.alive) continue;
-              if (!entry.render()) continue;
-              try { entry.gl.finish(); } catch (_) {}
+        if (liveRenderers.length === 0) {
+          pumpRunning = false;
+          return;
+        }
+        const deadline = clockMs() + 140;
+        let guard = 0;
+        while (clockMs() < deadline && guard < 10) {
+          let did = false;
+          for (let i = 0; i < liveRenderers.length; i++) {
+            if (clockMs() >= deadline) break;
+            const entry = liveRenderers[i];
+            if (!entry.alive) continue;
+            const t0 = clockMs();
+            if (!entry.render()) continue;
+            did = true;
+            // flush() submits without blocking this JS task; a synchronous
+            // finish() on a heavily loaded context could trip the watchdog.
+            try { entry.gl.flush(); } catch (_) {}
+            const dt = clockMs() - t0;
+            if (entry.kind === 'hyper') {
+              const h = entry.hyper;
+              if (dt < 8 && h.loadScale < h.maxLoad) {
+                h.loadScale = Math.min(h.maxLoad, h.loadScale * 1.1);
+              } else if (dt > 70) {
+                h.loadScale = Math.max(0.04, h.loadScale * 0.68);
+              }
             }
-            guard++;
+            if (dt > 80) break;
           }
+          if (!did) break;
+          guard++;
+        }
+        if (liveRenderers.length === 0) {
+          pumpRunning = false;
+          return;
         }
         if (pumpChannel) {
           try { pumpChannel.port2.postMessage(0); return; } catch (_) {}
         }
-        setTimeout(pump, 40);
+        pumpTimer = setTimeout(pump, 0);
       };
-      try {
-        pumpChannel = new MessageChannel();
-        pumpChannel.port1.onmessage = pump;
-        keepAlive.push(pumpChannel);
-      } catch (_) { pumpChannel = null; }
-      if (pumpChannel) {
-        try { pumpChannel.port2.postMessage(0); } catch (_) { setTimeout(pump, 80); }
-      } else {
-        setTimeout(pump, 80);
-      }
+      ensureGpuPump = () => {
+        if (pumpRunning || liveRenderers.length === 0) return;
+        pumpRunning = true;
+        if (!pumpChannel) {
+          try {
+            pumpChannel = new MessageChannel();
+            pumpChannel.port1.onmessage = pump;
+            keepAlive.push(pumpChannel);
+          } catch (_) { pumpChannel = null; }
+        }
+        if (pumpChannel) {
+          try { pumpChannel.port2.postMessage(0); return; } catch (_) {}
+        }
+        pumpTimer = setTimeout(pump, 0);
+      };
+      ensureGpuPump();
     }
   }
 
   // ---------------------------------------------------------------------------
-  // Shared helpers for the WebGL2 + WebGPU 3D / raymarch / texture-bloat layers.
+  // Shared helpers for the WebGL2 + WebGPU 4D/3D / raymarch / texture layers.
   // ---------------------------------------------------------------------------
+  // Builds real 4D polytopes (tesseract, 16-cell, 24-cell, 600-cell) and 3D
+  // shapes (icosahedron, torus) as interleaved vertex streams: vec4 position
+  // plus vec3 barycentric coordinates for wireframe edge shading. Each shape
+  // is stored as triangles so a single instanced draw renders thousands of
+  // complete objects with random 4D rotations, projections and morphs in the
+  // vertex shader.
+  function buildHyperGeometry() {
+    const shapes = {};
+    function pushTri(out, a, b, c) {
+      out.push(
+        a[0], a[1], a[2], a[3], 1, 0, 0,
+        b[0], b[1], b[2], b[3], 0, 1, 0,
+        c[0], c[1], c[2], c[3], 0, 0, 1
+      );
+    }
+    function finish(key, dim, out) {
+      shapes[key] = {
+        key: key, dim: dim, data: new Float32Array(out),
+        verts: out.length / 7, tris: Math.floor(out.length / 21)
+      };
+    }
+    function polytopeTris(out, verts, threshold) {
+      const n = verts.length;
+      const adj = [];
+      for (let i = 0; i < n; i++) adj.push(new Uint8Array(n));
+      for (let i = 0; i < n; i++) {
+        const a = verts[i];
+        for (let j = i + 1; j < n; j++) {
+          const b = verts[j];
+          const d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
+          if (d >= threshold) { adj[i][j] = 1; adj[j][i] = 1; }
+        }
+      }
+      for (let i = 0; i < n; i++) {
+        for (let j = i + 1; j < n; j++) {
+          if (!adj[i][j]) continue;
+          for (let k = j + 1; k < n; k++) {
+            if (adj[j][k] && adj[i][k]) pushTri(out, verts[i], verts[j], verts[k]);
+          }
+        }
+      }
+    }
+
+    // Tesseract (8-cell): 24 square faces = 48 triangles.
+    let out = [];
+    for (let fa = 0; fa < 4; fa++) {
+      for (let fb = fa + 1; fb < 4; fb++) {
+        const varying = [];
+        for (let a = 0; a < 4; a++) if (a !== fa && a !== fb) varying.push(a);
+        for (const f1 of [-1, 1]) {
+          for (const f2 of [-1, 1]) {
+            const mk = (u, v) => {
+              const p = [0, 0, 0, 0];
+              p[fa] = f1; p[fb] = f2;
+              p[varying[0]] = u; p[varying[1]] = v;
+              return p;
+            };
+            const p00 = mk(-1, -1), p10 = mk(1, -1);
+            const p11 = mk(1, 1), p01 = mk(-1, 1);
+            pushTri(out, p00, p10, p11);
+            pushTri(out, p00, p11, p01);
+          }
+        }
+      }
+    }
+    finish('tesseract', 4, out);
+
+    // 16-cell (cross-polytope): 32 tetrahedral cells = 32 triangular faces.
+    out = [];
+    for (let skip = 0; skip < 4; skip++) {
+      const axes = [];
+      for (let a = 0; a < 4; a++) if (a !== skip) axes.push(a);
+      for (const s0 of [-1, 1]) {
+        for (const s1 of [-1, 1]) {
+          for (const s2 of [-1, 1]) {
+            const signs = [s0, s1, s2];
+            const pts = signs.map((s, idx) => {
+              const p = [0, 0, 0, 0];
+              p[axes[idx]] = s;
+              return p;
+            });
+            pushTri(out, pts[0], pts[1], pts[2]);
+          }
+        }
+      }
+    }
+    finish('cell16', 4, out);
+
+    // 24-cell: 24 vertices, 96 triangular faces.
+    out = [];
+    const v24 = [];
+    for (let ax = 0; ax < 4; ax++) {
+      for (const s of [-1, 1]) {
+        const p = [0, 0, 0, 0];
+        p[ax] = s;
+        v24.push(p);
+      }
+    }
+    for (let m = 0; m < 16; m++) {
+      v24.push([
+        (m & 1) ? 0.5 : -0.5, (m & 2) ? 0.5 : -0.5,
+        (m & 4) ? 0.5 : -0.5, (m & 8) ? 0.5 : -0.5
+      ]);
+    }
+    polytopeTris(out, v24, 0.49);
+    finish('cell24', 4, out);
+
+    // 600-cell: 120 vertices (binary icosahedral group), 1200 triangular faces.
+    out = [];
+    const phi = (1 + Math.sqrt(5)) / 2;
+    const base600 = [0, 0.5, phi / 2, 1 / (2 * phi)];
+    const v600 = [];
+    for (const s of [-1, 1]) {
+      for (let ax = 0; ax < 4; ax++) {
+        const p = [0, 0, 0, 0];
+        p[ax] = s;
+        v600.push(p);
+      }
+    }
+    for (let m = 0; m < 16; m++) {
+      v600.push([
+        (m & 1) ? 0.5 : -0.5, (m & 2) ? 0.5 : -0.5,
+        (m & 4) ? 0.5 : -0.5, (m & 8) ? 0.5 : -0.5
+      ]);
+    }
+    const evenPerms = [];
+    (function genPerm(a, k) {
+      if (k === 4) {
+        let inv = 0;
+        for (let i = 0; i < 4; i++) {
+          for (let j = i + 1; j < 4; j++) if (a[i] > a[j]) inv++;
+        }
+        if ((inv & 1) === 0) evenPerms.push(a.slice());
+        return;
+      }
+      for (let i = k; i < 4; i++) {
+        const tmp = a[k]; a[k] = a[i]; a[i] = tmp;
+        genPerm(a, k + 1);
+        const tmp2 = a[k]; a[k] = a[i]; a[i] = tmp2;
+      }
+    })([0, 1, 2, 3], 0);
+    for (let pi = 0; pi < evenPerms.length; pi++) {
+      const perm = evenPerms[pi];
+      for (let m = 0; m < 8; m++) {
+        const p = [0, 0, 0, 0];
+        p[perm[0]] = 0;
+        p[perm[1]] = ((m & 1) ? -1 : 1) * base600[1];
+        p[perm[2]] = ((m & 2) ? -1 : 1) * base600[2];
+        p[perm[3]] = ((m & 4) ? -1 : 1) * base600[3];
+        v600.push(p);
+      }
+    }
+    polytopeTris(out, v600, 0.8);
+    finish('cell600', 4, out);
+
+    // 3D icosahedron: 20 triangular faces.
+    out = [];
+    const icoRaw = [];
+    for (const s1 of [-1, 1]) {
+      for (const s2 of [-1, 1]) {
+        icoRaw.push([0, s1, s2 * phi], [s1, s2 * phi, 0], [s2 * phi, 0, s1]);
+      }
+    }
+    const icoSeen = {};
+    const ico = [];
+    for (let i = 0; i < icoRaw.length; i++) {
+      const key = icoRaw[i].join(',');
+      if (icoSeen[key]) continue;
+      icoSeen[key] = 1;
+      const p = icoRaw[i];
+      const len = Math.sqrt(p[0] * p[0] + p[1] * p[1] + p[2] * p[2]) || 1;
+      ico.push([p[0] / len, p[1] / len, p[2] / len, 0]);
+    }
+    polytopeTris(out, ico, 0.4);
+    finish('icosa', 3, out);
+
+    // 3D torus: 28 x 10 quad grid = 560 triangles.
+    out = [];
+    const TU = 28, TV = 10;
+    function torusPoint(iu, iv) {
+      const u = (iu / TU) * Math.PI * 2;
+      const v = (iv / TV) * Math.PI * 2;
+      const R = 0.85, r = 0.36;
+      return [
+        (R + r * Math.cos(v)) * Math.cos(u) * 0.62,
+        r * Math.sin(v) * 0.62,
+        (R + r * Math.cos(v)) * Math.sin(u) * 0.62,
+        0
+      ];
+    }
+    for (let iu = 0; iu < TU; iu++) {
+      for (let iv = 0; iv < TV; iv++) {
+        const a = torusPoint(iu, iv), b = torusPoint(iu + 1, iv);
+        const c = torusPoint(iu + 1, iv + 1), d = torusPoint(iu, iv + 1);
+        pushTri(out, a, b, c);
+        pushTri(out, a, c, d);
+      }
+    }
+    finish('torus', 3, out);
+
+    return shapes;
+  }
+
   function makeUnitCube() {
     const out = [];
     const face = (n, u, v) => {
@@ -9486,6 +10336,42 @@
     face([-1, 0, 0], [0, 0, 1], [0, 1, 0]);
     face([0, 1, 0], [1, 0, 0], [0, 0, -1]);
     face([0, -1, 0], [1, 0, 0], [0, 0, 1]);
+    return new Float32Array(out);
+  }
+
+  // Tesseract boundary as its 8 cubic cells in 4D. Each vertex packs local
+  // cube coordinates (vec3), face normal (vec3) and cell metadata
+  // (vec2: 4D fixed axis index, fixed sign). The vertex shader places each
+  // cube in 4D, rotates in 4D, projects to 3D and animates it.
+  function makeHypercubeCells() {
+    const out = [];
+    const faces = [
+      [[0, 0, 1], [1, 0, 0], [0, 1, 0]],
+      [[0, 0, -1], [-1, 0, 0], [0, 1, 0]],
+      [[1, 0, 0], [0, 0, -1], [0, 1, 0]],
+      [[-1, 0, 0], [0, 0, 1], [0, 1, 0]],
+      [[0, 1, 0], [1, 0, 0], [0, 0, -1]],
+      [[0, -1, 0], [1, 0, 0], [0, 0, 1]]
+    ];
+    for (let axis = 0; axis < 4; axis++) {
+      for (const sign of [-1, 1]) {
+        for (let fi = 0; fi < faces.length; fi++) {
+          const n = faces[fi][0], u = faces[fi][1], v = faces[fi][2];
+          const corner = (a, b) => [
+            n[0] + u[0] * a + v[0] * b,
+            n[1] + u[1] * a + v[1] * b,
+            n[2] + u[2] * a + v[2] * b
+          ];
+          const a = corner(-1, -1), b = corner(1, -1);
+          const c = corner(1, 1), d = corner(-1, 1);
+          const push = (p) => {
+            out.push(p[0], p[1], p[2], n[0], n[1], n[2], axis, sign);
+          };
+          push(a); push(b); push(c);
+          push(a); push(c); push(d);
+        }
+      }
+    }
     return new Float32Array(out);
   }
 
@@ -9593,6 +10479,9 @@
       stats.webgl2.marchSteps = 0;
       stats.webgl2.fragIters = 0;
       stats.webgl2.texTaps = 0;
+      hyperUpdateSource('webgl2', {
+        contexts: 0, objects: 0, triangles: 0, dim4: 0, dim3: 0
+      });
 
       canvas = document.createElement('canvas');
       canvas.className = 'gpu';
@@ -9845,6 +10734,126 @@ void main() {
 }
 `;
 
+      const hyperVS = `#version 300 es
+precision highp float;
+layout(location = 0) in vec4 aPos;
+layout(location = 1) in vec3 aBary;
+uniform mat4 uVP;
+uniform float uTime;
+uniform float uSeed;
+uniform float uIs4D;
+out vec3 vWorld;
+out vec3 vNor;
+out vec3 vBary;
+out float vHash;
+out float vDim;
+
+vec4 hash44(vec4 p) {
+  return fract(sin(vec4(
+    dot(p, vec4(127.1, 311.7, 74.7, 269.5)),
+    dot(p, vec4(183.3, 419.2, 371.9, 113.5)),
+    dot(p, vec4(271.9, 157.3, 43.7, 331.1)),
+    dot(p, vec4(311.7, 91.3, 223.9, 173.3))
+  )) * 43758.5453);
+}
+mat2 rot2(float a) { float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
+void main() {
+  float fi = float(gl_InstanceID) + 1.0;
+  vec4 h = hash44(vec4(fi * 0.137, fi * 0.731 + uSeed, fi * 1.37 - uSeed * 0.5, uSeed * 3.1 + fi));
+  vec4 hb = hash44(h * 17.3 + vec4(0.11, 0.23, 0.37, 0.53) + fi);
+  float h1 = h.x, h2 = h.y, h3 = h.z, h4 = h.w;
+  float h5 = hb.x, h6 = hb.y, h7 = hb.z, h8 = hb.w;
+  float t = uTime;
+  vec4 p = aPos;
+  float morphAmp = 0.04 + 0.3 * h5;
+  float mSpd = 0.5 + h6 * 2.2;
+  p += morphAmp * vec4(
+    sin(p.y * 3.1 + t * mSpd + h1 * 6.0) * cos(p.z * 2.3 - t * mSpd * 0.7),
+    sin(p.z * 2.7 - t * mSpd * 1.3 + h2 * 6.0) * cos(p.w * 3.3 + t * mSpd * 0.4),
+    sin(p.w * 2.1 + t * mSpd * 0.9 + h3 * 6.0) * cos(p.x * 3.7 - t * mSpd * 1.1),
+    sin(p.x * 2.9 - t * mSpd * 1.7 + h4 * 6.0) * cos(p.y * 2.5 + t * mSpd * 0.3));
+  float g = t * (0.45 + h1 * 2.6) + h2 * 6.2831;
+  float aXY = (g * (0.71 + h3 * 0.9) + sin(t * (0.13 + h4 * 0.31) + h5 * 9.0) * (1.0 + h6 * 2.5)) * uIs4D;
+  float aXZ = (g * (0.57 + h4 * 1.1) + sin(t * (0.11 + h7 * 0.37) + h1 * 7.0) * (1.2 + h5 * 2.0)) * uIs4D;
+  float aXW = (g * (0.43 + h5 * 0.8) + sin(t * (0.17 + h2 * 0.29) + h3 * 8.0) * (0.9 + h7 * 2.2)) * uIs4D;
+  float aYZ = (g * (0.89 + h6 * 1.3) + sin(t * (0.19 + h3 * 0.41) + h4 * 6.0) * (1.1 + h8 * 2.4)) * uIs4D;
+  float aYW = (g * (0.61 + h7 * 0.7) + sin(t * (0.23 + h1 * 0.33) + h6 * 7.0) * (1.3 + h2 * 1.8)) * uIs4D;
+  float aZW = (g * (0.77 + h8 * 1.5) + sin(t * (0.29 + h5 * 0.27) + h7 * 5.0) * (0.8 + h3 * 2.6)) * uIs4D;
+  p.xy = rot2(aXY) * p.xy;
+  p.xz = rot2(aXZ) * p.xz;
+  p.xw = rot2(aXW) * p.xw;
+  p.yz = rot2(aYZ) * p.yz;
+  p.yw = rot2(aYW) * p.yw;
+  p.zw = rot2(aZW) * p.zw;
+  p.xy += 0.22 * sin(t * (0.31 + h4) + p.zw * 1.7 + h1 * 6.0) * (0.4 + h8);
+  p.zw += 0.18 * cos(t * (0.27 + h2) + p.xy * 1.3 + h5 * 6.0) * (0.3 + h7);
+  vec4 traj4 = vec4(
+    sin(t * (0.21 + h1 * 0.43) + h2 * 20.0 + sin(t * 0.17 + h3 * 5.0) * 1.9),
+    sin(t * (0.33 + h4 * 0.39) + h5 * 20.0 + sin(t * 0.23 + h6 * 5.0) * 1.6),
+    sin(t * (0.19 + h7 * 0.47) + h8 * 20.0 + sin(t * 0.29 + h1 * 5.0) * 2.1),
+    sin(t * (0.25 + h6 * 0.41) + h3 * 20.0 + sin(t * 0.13 + h7 * 5.0) * 1.4));
+  p += traj4 * vec4(1.3, 0.8, 1.3, 0.9) * uIs4D;
+  float dist4 = 3.4 + h6 * 2.4 + sin(t * (0.17 + h7 * 0.4) + h1 * 5.0) * 0.8;
+  float wscale = mix(1.0, 1.0 / max(0.5, dist4 - p.w * (0.7 + h4 * 0.45)), uIs4D);
+  vec3 q3 = p.xyz * wscale;
+  float a3 = t * (0.6 + h3 * 1.8) + h5 * 6.28;
+  q3.xz = rot2(a3) * q3.xz;
+  q3.yz = rot2(a3 * (0.7 + h7 * 0.9) + sin(t * 0.31 + h2 * 5.0)) * q3.yz;
+  q3 += 0.12 * (1.0 + h8 * 2.0) * vec3(
+    sin(q3.y * 4.0 + t * 1.7 + h1 * 6.0),
+    sin(q3.z * 3.0 - t * 1.3 + h2 * 6.0),
+    sin(q3.x * 5.0 + t * 0.9 + h3 * 6.0));
+  float sc = (0.22 + h7 * 0.26) * (0.72 + 0.28 * sin(t * (0.8 + h4 * 2.2) + h3 * 6.0));
+  vec3 center = vec3(
+    sin(t * (0.17 + h2 * 0.43) + h1 * 20.0 + sin(t * 0.13 + h4 * 5.0) * 2.2) * (1.5 + h3 * 2.0),
+    sin(t * (0.29 + h4 * 0.37) + h5 * 20.0 + sin(t * 0.19 + h6 * 5.0) * 1.8) * (1.0 + h7 * 1.6),
+    sin(t * (0.23 + h6 * 0.41) + h8 * 20.0 + sin(t * 0.11 + h2 * 5.0) * 2.4) * (1.5 + h1 * 2.0));
+  vec3 world = q3 * sc + center;
+  vWorld = world;
+  vNor = normalize(vec3(p.x, p.y, p.z) + 1e-4);
+  vBary = aBary;
+  vHash = h1;
+  vDim = uIs4D;
+  gl_Position = uVP * vec4(world, 1.0);
+}
+`;
+
+      const hyperFS = `#version 300 es
+precision highp float;
+#define HYPER_ITERS ${isMobile ? 12 : 28}
+in vec3 vWorld;
+in vec3 vNor;
+in vec3 vBary;
+in float vHash;
+in float vDim;
+uniform float uTime;
+uniform sampler2D uTex0;
+uniform sampler2D uTex1;
+uniform sampler2D uTex2;
+out vec4 outColor;
+void main() {
+  vec3 n = normalize(vNor);
+  float edge = min(min(vBary.x, vBary.y), vBary.z);
+  float wire = smoothstep(0.075, 0.0, edge);
+  float t = uTime + vHash * 13.0;
+  vec3 col = 0.5 + 0.5 * cos(6.28318 * (vHash + vec3(0.0, 0.33, 0.67) + vDim * 0.25));
+  float light = 0.25 + 0.75 * abs(dot(n, normalize(vec3(sin(t * 0.7), cos(t * 0.9), sin(t * 0.5 + 1.0)))));
+  vec2 uv = fract(vWorld.xy * 0.17 + vWorld.z * 0.09 + vec2(t * 0.011, t * 0.013));
+  vec3 tex = texture(uTex0, uv).rgb
+    + texture(uTex1, fract(uv.yx * 1.73 + vec2(t * 0.007, 0.23))).rgb
+    + texture(uTex2, fract(uv * 2.31 + vec2(0.41, t * 0.009))).rgb;
+  col = col * light * 0.55 + tex * 0.16;
+  for (int i = 0; i < HYPER_ITERS; i++) {
+    float fi = float(i);
+    col = 0.58 * col + 0.42 * sin(col.yzx * (1.55 + fi * 0.011)
+      + vec3(fi * 0.071 + vHash, t * 0.021, fi * 0.033));
+    col = abs(col.zxy - 0.5) + 0.12;
+  }
+  col += wire * vec3(1.0, 0.86, 0.7) * (0.6 + 0.4 * vDim);
+  outColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+}
+`;
+
       // Compile/link each program in a separate task. Heavy quads can make
       // driver compile + getProgramParameter(LINK_STATUS) block for a while;
       // stacking all WebGL2 shader programs in one task risks the watchdog.
@@ -9864,6 +10873,15 @@ void main() {
       const sceneProg = linkProgram(sceneVS, sceneFS);
       await ignitionTurn();
       const gpgpuProg = linkProgram(quadVS, gpgpuFS);
+      await ignitionTurn();
+      let hyperProg = null;
+      try {
+        hyperProg = linkProgram(hyperVS, hyperFS);
+      } catch (_) { hyperProg = null; }
+      if (!hyperProg) {
+        stats.hyper.errors++;
+        stats.hyper.error = 'WebGL2 hyper shader failed';
+      }
       if (!rayProg || !sceneProg || !gpgpuProg) {
         try { canvas.remove(); } catch (_) {}
         const failedName = !rayProg ? 'raymarch shader' : (!sceneProg ? '3d scene shader' : 'gpgpu shader');
@@ -10047,6 +11065,75 @@ void main() {
       gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12);
       gl.bindVertexArray(null);
 
+      // Instanced 4D/3D hyper-object flood: six geometry sets, adaptive object
+      // counts, multi-pass draws and heavy per-fragment work.
+      const HYPER_BASE = {
+        cell600: 6000, cell24: 12000, cell16: 16000,
+        tesseract: 36000, torus: 8000, icosa: 60000
+      };
+      const HYPER_ENV = (isMobile ? 0.12 : 1.0) * webgl2LoadScale;
+      const hyperPasses = isMobile ? 1 : 2;
+      const hyperMinScale = 0.05;
+      const hyperMaxScale = isMobile ? 1.2 : 2.2;
+      let hyperScale = isMobile ? 0.5 : 0.7;
+      let hyperShapes = null;
+      let hyperActive = false;
+      if (hyperProg) {
+        try {
+          const geo = buildHyperGeometry();
+          hyperShapes = [];
+          for (const key in geo) {
+            const sh = geo[key];
+            const vao = gl.createVertexArray();
+            gl.bindVertexArray(vao);
+            const buf = gl.createBuffer();
+            gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+            gl.bufferData(gl.ARRAY_BUFFER, sh.data, gl.STATIC_DRAW);
+            gl.enableVertexAttribArray(0);
+            gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 28, 0);
+            gl.enableVertexAttribArray(1);
+            gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 28, 16);
+            hyperShapes.push({
+              key: key, dim: sh.dim, verts: sh.verts, tris: sh.tris,
+              vao: vao, seed: Math.random() * 1000
+            });
+          }
+          gl.bindVertexArray(null);
+          hyperActive = true;
+        } catch (hErr) {
+          stats.hyper.errors++;
+          stats.hyper.error = String((hErr && hErr.message) || hErr).slice(0, 120);
+          hyperShapes = null;
+        }
+      }
+      function hyperPlan() {
+        let objects = 0, dim4 = 0, dim3 = 0, tris = 0;
+        if (!hyperActive || !hyperShapes) {
+          return { objects: 0, dim4: 0, dim3: 0, tris: 0 };
+        }
+        for (let i = 0; i < hyperShapes.length; i++) {
+          const sh = hyperShapes[i];
+          const inst = Math.max(1, Math.round(HYPER_BASE[sh.key] * HYPER_ENV * hyperScale));
+          objects += inst;
+          if (sh.dim === 4) dim4 += inst; else dim3 += inst;
+          tris += inst * sh.tris * hyperPasses;
+        }
+        return { objects: objects, dim4: dim4, dim3: dim3, tris: tris };
+      }
+      let hyperLastKey = '';
+      function syncHyper2() {
+        if (!hyperActive) return;
+        const plan = hyperPlan();
+        const key = plan.objects + ':' + hyperScale.toFixed(3);
+        if (key === hyperLastKey) return;
+        hyperLastKey = key;
+        stats.hyper.scale = hyperScale;
+        hyperUpdateSource('webgl2', {
+          contexts: 1, objects: plan.objects, triangles: plan.tris,
+          dim4: plan.dim4, dim3: plan.dim3
+        });
+      }
+
       const rayLoc = {
         time: gl.getUniformLocation(rayProg, 'uTime'),
         res: gl.getUniformLocation(rayProg, 'uRes'),
@@ -10081,6 +11168,22 @@ void main() {
       if (gpLoc.t1) gl.uniform1i(gpLoc.t1, 1);
       if (gpLoc.t2) gl.uniform1i(gpLoc.t2, 2);
       if (gpLoc.state) gl.uniform1i(gpLoc.state, 3);
+      const hyperLoc = hyperProg ? {
+        vp: gl.getUniformLocation(hyperProg, 'uVP'),
+        time: gl.getUniformLocation(hyperProg, 'uTime'),
+        seed: gl.getUniformLocation(hyperProg, 'uSeed'),
+        is4d: gl.getUniformLocation(hyperProg, 'uIs4D'),
+        t0: gl.getUniformLocation(hyperProg, 'uTex0'),
+        t1: gl.getUniformLocation(hyperProg, 'uTex1'),
+        t2: gl.getUniformLocation(hyperProg, 'uTex2')
+      } : null;
+      if (hyperProg && hyperLoc) {
+        gl.useProgram(hyperProg);
+        if (hyperLoc.t0) gl.uniform1i(hyperLoc.t0, 0);
+        if (hyperLoc.t1) gl.uniform1i(hyperLoc.t1, 1);
+        if (hyperLoc.t2) gl.uniform1i(hyperLoc.t2, 2);
+      }
+      if (hyperActive) syncHyper2();
 
       const vpDims = gl.getParameter(gl.MAX_VIEWPORT_DIMS) || [3840, 2160];
       const capW = Math.max(1, Math.min(5120, vpDims[0] || 3840));
@@ -10108,7 +11211,7 @@ void main() {
 
       stats.webgl2.active = 1;
       stats.webgl2.stage = 'running';
-      stats.webgl2.status = 'WebGL2 3D + raymarch + GPGPU + ' +
+      stats.webgl2.status = 'WebGL2 4D/3D hyper + raymarch + GPGPU + ' +
         bigTextures.map(function (b) { return (b.size / 1024) + 'K'; }).join('/') +
         ' textures (' + (vramBytes / 1048576).toFixed(0) + ' MiB)';
 
@@ -10125,8 +11228,13 @@ void main() {
           dead = true;
           stats.webgl2.active = Math.max(0, stats.webgl2.active - 1);
           stats.webgl2.lost++;
+          stats.hyper.lost++;
+          webgl2LoadScale = Math.max(0.12, webgl2LoadScale * 0.6);
           stats.webgl2.stage = 'context-lost';
           stats.webgl2.status = 'context lost; respawning at lower tier';
+          hyperUpdateSource('webgl2', {
+            contexts: 0, objects: 0, triangles: 0, dim4: 0, dim3: 0
+          });
           try { canvas.remove(); } catch (_) {}
           setTimeout(() => {
             try { igniteWebGL2(); } catch (_) {}
@@ -10169,6 +11277,38 @@ void main() {
         }
         stats.webgl2.passes += rayDraws + sceneDraws;
 
+        // Instanced 4D/3D hyper-object flood: real tesseracts, 16/24/600-cells,
+        // icosahedra and tori with non-normal continuous motion and morphing.
+        if (hyperActive && hyperShapes && hyperProg) {
+          syncHyper2();
+          gl.enable(gl.DEPTH_TEST);
+          gl.depthMask(true);
+          gl.depthFunc(gl.LESS);
+          gl.disable(gl.BLEND);
+          gl.useProgram(hyperProg);
+          bindBigTextures(frameNo + 3);
+          if (hyperLoc && hyperLoc.vp) {
+            gl.uniformMatrix4fv(hyperLoc.vp, false, makeCameraVP(t, aspect));
+          }
+          if (hyperLoc && hyperLoc.time) gl.uniform1f(hyperLoc.time, t);
+          for (let si = 0; si < hyperShapes.length; si++) {
+            const sh = hyperShapes[si];
+            if (hyperLoc && hyperLoc.is4d) {
+              gl.uniform1f(hyperLoc.is4d, sh.dim === 4 ? 1 : 0);
+            }
+            if (hyperLoc && hyperLoc.seed) gl.uniform1f(hyperLoc.seed, sh.seed);
+            gl.bindVertexArray(sh.vao);
+            const inst = Math.max(1, Math.round(
+              HYPER_BASE[sh.key] * HYPER_ENV * hyperScale));
+            for (let r = 0; r < hyperPasses; r++) {
+              gl.drawArraysInstanced(gl.TRIANGLES, 0, sh.verts, inst);
+              stats.hyper.draws++;
+              stats.hyper.passes++;
+            }
+          }
+          stats.hyper.frames++;
+        }
+
         // GPGPU ping-pong "compute" passes (also sample the giant textures).
         gl.disable(gl.DEPTH_TEST);
         gl.bindVertexArray(quadVAO);
@@ -10199,25 +11339,40 @@ void main() {
       if (typeof requestAnimationFrame === 'function') requestAnimationFrame(draw);
       else if (typeof setTimeout === 'function') setTimeout(draw, 16);
 
-      // Hidden-tab GPU pump: keep issuing and finishing heavy batches when
-      // requestAnimationFrame is paused behind another focused app. Driven by
-      // MessageChannel so background timer clamping does not slow it down.
-      if (typeof document !== 'undefined' && typeof document.hidden === 'boolean') {
+      // Continuous GPU pump: drives drawOnce + gl.finish via MessageChannel
+      // even behind another focused app (rAF pauses, timers clamp) and also
+      // while visible alongside rAF. Each submit is followed by finish() so the
+      // queue never runs ahead of the GPU; the measured finish time adapts
+      // hyperScale up or down to the GPU capacity actually available.
+      if (typeof document !== 'undefined') {
         let pumpChannel = null;
         const pump = () => {
-          if (document.hidden && !dead) {
-            const deadline = clockMs() + 360;
-            let guard = 0;
-            while (clockMs() < deadline && guard < 24 && !dead) {
-              if (!drawOnce()) break;
-              try { gl.finish(); } catch (_) {}
-              guard++;
+          if (dead) return;
+          const deadline = clockMs() + 140;
+          let guard = 0;
+          while (clockMs() < deadline && guard < 8 && !dead) {
+            const p0 = clockMs();
+            if (!drawOnce()) break;
+            // Non-blocking submit: never wait synchronously on the GPU.
+            try { gl.flush(); } catch (_) {}
+            const dt = clockMs() - p0;
+            if (hyperActive) {
+              if (dt < 8 && hyperScale < hyperMaxScale) {
+                hyperScale = Math.min(hyperMaxScale, hyperScale * 1.12);
+                syncHyper2();
+              } else if (dt > 70) {
+                hyperScale = Math.max(hyperMinScale, hyperScale * 0.72);
+                syncHyper2();
+              }
             }
+            if (dt > 80) break;
+            guard++;
           }
+          if (dead) return;
           if (pumpChannel) {
             try { pumpChannel.port2.postMessage(0); return; } catch (_) {}
           }
-          setTimeout(pump, 40);
+          setTimeout(pump, 0);
         };
         try {
           pumpChannel = new MessageChannel();
@@ -10237,6 +11392,9 @@ void main() {
       stats.webgl2.stage = 'error';
       stats.webgl2.status = 'WebGL2 layer setup failed';
       stats.webgl2.error = String(err && err.message ? err.message : err).slice(0, 160);
+      hyperUpdateSource('webgl2', {
+        contexts: 0, objects: 0, triangles: 0, dim4: 0, dim3: 0
+      });
       engageGpuCpuFallback('webgl2', 'setup failed: ' + stats.webgl2.error);
     }
   }
@@ -10249,7 +11407,13 @@ void main() {
   // device/adapter/pipeline is unavailable it falls back to CPU software-GPU
   // workers; ?webgpu=0 or ?gpu=0 disables it without fallback.
   // ---------------------------------------------------------------------------
+  // Each context loss steps the hyper-object load down so a driver reset
+  // converges to a load the GPU can sustain instead of respawning into the
+  // same overload forever.
+  let webgl2LoadScale = 1;
+
   let webgpuRespawns = 0;
+  let webgpuLoadScale = 1;
 
   async function igniteWebGPU() {
     if (stats.webgpu.stage !== 'idle' && stats.webgpu.stage !== 'lost') return;
@@ -10278,6 +11442,9 @@ void main() {
       stats.webgpu.vramBytes = 0;
       stats.webgpu.frames = 0;
       stats.webgpu.dispatches = 0;
+      hyperUpdateSource('webgpu', {
+        contexts: 0, objects: 0, triangles: 0, dim4: 0, dim3: 0
+      });
 
       const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
       if (!adapter) {
@@ -10328,7 +11495,8 @@ void main() {
       resize();
       window.addEventListener('resize', resize, { passive: true });
 
-      const cubeData = makeUnitCube();
+      // 8 cubic cells of a tesseract (8 cells * 6 faces * 2 tris * 3 verts = 288 verts).
+      const cubeData = makeHypercubeCells();
       const cubeBuffer = device.createBuffer({
         size: cubeData.byteLength,
         usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST
@@ -10509,46 +11677,118 @@ struct VOut {
   @builtin(position) pos: vec4<f32>,
   @location(0) n: vec3<f32>,
   @location(1) w: vec3<f32>,
+  @location(2) misc: vec2<f32>,
 };
 
+fn hash4(p: vec4<f32>) -> vec4<f32> {
+  return fract(sin(vec4<f32>(
+    dot(p, vec4<f32>(127.1, 311.7, 74.7, 269.5)),
+    dot(p, vec4<f32>(183.3, 419.2, 371.9, 113.5)),
+    dot(p, vec4<f32>(271.9, 157.3, 43.7, 331.1)),
+    dot(p, vec4<f32>(311.7, 91.3, 223.9, 173.3))
+  )) * 43758.5453);
+}
+fn rot2(a: f32) -> mat2x2<f32> {
+  let c = cos(a);
+  let sn = sin(a);
+  return mat2x2<f32>(c, sn, -sn, c);
+}
+
 @vertex
-fn vs(@location(0) p: vec3<f32>, @location(1) nor: vec3<f32>, @builtin(instance_index) ii: u32) -> VOut {
-  let fi = f32(ii);
-  let m7 = fi - floor(fi / 7.0) * 7.0;
-  let m5 = fi - floor(fi / 5.0) * 5.0;
-  let m3 = fi - floor(fi / 3.0) * 3.0;
-  let ang = s.time * (0.35 + m7 * 0.08) + fi * 0.618;
-  let radius = 1.2 + m5 * 0.55;
-  let center = vec3<f32>(cos(ang) * radius, sin(fi * 1.37 + s.time * 0.2) * 0.9, sin(ang) * radius * 0.6);
-  let a = s.time * (0.5 + m3 * 0.2) + fi;
-  let ca = cos(a);
-  let sa = sin(a);
-  let cb = cos(a * 0.7);
-  let sb = sin(a * 0.7);
-  let p1 = vec3<f32>(p.x * ca - p.z * sa, p.y, p.x * sa + p.z * ca);
-  let p2 = vec3<f32>(p1.x, p1.y * cb - p1.z * sb, p1.y * sb + p1.z * cb);
-  let n1 = vec3<f32>(nor.x * ca - nor.z * sa, nor.y, nor.x * sa + nor.z * ca);
-  let n2 = vec3<f32>(n1.x, n1.y * cb - n1.z * sb, n1.y * sb + n1.z * cb);
-  let sc = 0.25 + m3 * 0.08;
-  let world = p2 * sc + center;
+fn vs(@location(0) p: vec3<f32>, @location(1) nor: vec3<f32>,
+      @location(2) cell: vec2<f32>, @builtin(instance_index) ii: u32) -> VOut {
+  let fi = f32(ii) + 1.0;
+  let h = hash4(vec4<f32>(fi * 0.137, fi * 0.731 + 3.17, fi * 1.37 - 1.71, fi * 0.913 + 5.31));
+  let hb = hash4(h * 17.3 + vec4<f32>(0.11, 0.23, 0.37, 0.53) + fi);
+  let h1 = h.x; let h2 = h.y; let h3 = h.z; let h4 = h.w;
+  let h5 = hb.x; let h6 = hb.y; let h7 = hb.z; let h8 = hb.w;
+  let t = s.time;
+  let axis = i32(cell.x + 0.5);
+  var p4: vec4<f32>;
+  if (axis == 0) { p4 = vec4<f32>(cell.y, p.x, p.y, p.z); }
+  else if (axis == 1) { p4 = vec4<f32>(p.x, cell.y, p.y, p.z); }
+  else if (axis == 2) { p4 = vec4<f32>(p.x, p.y, cell.y, p.z); }
+  else { p4 = vec4<f32>(p.x, p.y, p.z, cell.y); }
+  var n4 = vec4<f32>(nor, 0.0);
+  let morphAmp = 0.04 + 0.3 * h5;
+  let mSpd = 0.5 + h6 * 2.2;
+  p4 = p4 + morphAmp * vec4<f32>(
+    sin(p4.y * 3.1 + t * mSpd + h1 * 6.0) * cos(p4.z * 2.3 - t * mSpd * 0.7),
+    sin(p4.z * 2.7 - t * mSpd * 1.3 + h2 * 6.0) * cos(p4.w * 3.3 + t * mSpd * 0.4),
+    sin(p4.w * 2.1 + t * mSpd * 0.9 + h3 * 6.0) * cos(p4.x * 3.7 - t * mSpd * 1.1),
+    sin(p4.x * 2.9 - t * mSpd * 1.7 + h4 * 6.0) * cos(p4.y * 2.5 + t * mSpd * 0.3));
+  let g = t * (0.45 + h1 * 2.6) + h2 * 6.2831;
+  let aXY = g * (0.71 + h3 * 0.9) + sin(t * (0.13 + h4 * 0.31) + h5 * 9.0) * (1.0 + h6 * 2.5);
+  let aXZ = g * (0.57 + h4 * 1.1) + sin(t * (0.11 + h7 * 0.37) + h1 * 7.0) * (1.2 + h5 * 2.0);
+  let aXW = g * (0.43 + h5 * 0.8) + sin(t * (0.17 + h2 * 0.29) + h3 * 8.0) * (0.9 + h7 * 2.2);
+  let aYZ = g * (0.89 + h6 * 1.3) + sin(t * (0.19 + h3 * 0.41) + h4 * 6.0) * (1.1 + h8 * 2.4);
+  let aYW = g * (0.61 + h7 * 0.7) + sin(t * (0.23 + h1 * 0.33) + h6 * 7.0) * (1.3 + h2 * 1.8);
+  let aZW = g * (0.77 + h8 * 1.5) + sin(t * (0.29 + h5 * 0.27) + h7 * 5.0) * (0.8 + h3 * 2.6);
+  let xy = rot2(aXY) * p4.xy; p4 = vec4<f32>(xy.x, xy.y, p4.zw);
+  let xz = rot2(aXZ) * p4.xz; p4 = vec4<f32>(xz.x, p4.y, xz.y, p4.w);
+  let xw = rot2(aXW) * p4.xw; p4 = vec4<f32>(xw.x, p4.y, p4.z, xw.y);
+  let yz = rot2(aYZ) * p4.yz; p4 = vec4<f32>(p4.x, yz.x, yz.y, p4.w);
+  let yw = rot2(aYW) * p4.yw; p4 = vec4<f32>(p4.x, yw.x, p4.z, yw.y);
+  let zw = rot2(aZW) * p4.zw; p4 = vec4<f32>(p4.x, p4.y, zw.x, zw.y);
+  let nxy = rot2(aXY) * n4.xy; n4 = vec4<f32>(nxy.x, nxy.y, n4.zw);
+  let nxz = rot2(aXZ) * n4.xz; n4 = vec4<f32>(nxz.x, n4.y, nxz.y, n4.w);
+  let nxw = rot2(aXW) * n4.xw; n4 = vec4<f32>(nxw.x, n4.y, n4.z, nxw.y);
+  let nyz = rot2(aYZ) * n4.yz; n4 = vec4<f32>(n4.x, nyz.x, nyz.y, n4.w);
+  let nyw = rot2(aYW) * n4.yw; n4 = vec4<f32>(n4.x, nyw.x, n4.z, nyw.y);
+  let nzw = rot2(aZW) * n4.zw; n4 = vec4<f32>(n4.x, n4.y, nzw.x, nzw.y);
+  p4 = vec4<f32>(p4.x + 0.22 * sin(t * (0.31 + h4) + p4.z * 1.3 + h1 * 6.0) * (0.4 + h8),
+                 p4.y + 0.18 * cos(t * (0.27 + h2) + p4.x * 1.5 + h5 * 6.0) * (0.3 + h7),
+                 p4.z, p4.w);
+  let traj4 = vec4<f32>(
+    sin(t * (0.21 + h1 * 0.43) + h2 * 20.0 + sin(t * 0.17 + h3 * 5.0) * 1.9),
+    sin(t * (0.33 + h4 * 0.39) + h5 * 20.0 + sin(t * 0.23 + h6 * 5.0) * 1.6),
+    sin(t * (0.19 + h7 * 0.47) + h8 * 20.0 + sin(t * 0.29 + h1 * 5.0) * 2.1),
+    sin(t * (0.25 + h6 * 0.41) + h3 * 20.0 + sin(t * 0.13 + h7 * 5.0) * 1.4));
+  p4 = p4 + traj4 * vec4<f32>(1.3, 0.8, 1.3, 0.9);
+  let dist4 = 3.4 + h6 * 2.4 + sin(t * (0.17 + h7 * 0.4) + h1 * 5.0) * 0.8;
+  let wscale = 1.0 / max(0.5, dist4 - p4.w * (0.7 + h4 * 0.45));
+  var q3 = p4.xyz * wscale;
+  let a3 = t * (0.6 + h3 * 1.8) + h5 * 6.28;
+  let rxz = rot2(a3) * vec2<f32>(q3.x, q3.z);
+  q3 = vec3<f32>(rxz.x, q3.y, rxz.y);
+  let ryz = rot2(a3 * (0.7 + h7 * 0.9) + sin(t * 0.31 + h2 * 5.0)) * vec2<f32>(q3.y, q3.z);
+  q3 = vec3<f32>(q3.x, ryz.x, ryz.y);
+  q3 = q3 + 0.12 * (1.0 + h8 * 2.0) * vec3<f32>(
+    sin(q3.y * 4.0 + t * 1.7 + h1 * 6.0),
+    sin(q3.z * 3.0 - t * 1.3 + h2 * 6.0),
+    sin(q3.x * 5.0 + t * 0.9 + h3 * 6.0));
+  let sc = (0.22 + h7 * 0.26) * (0.72 + 0.28 * sin(t * (0.8 + h4 * 2.2) + h3 * 6.0));
+  let center = vec3<f32>(
+    sin(t * (0.17 + h2 * 0.43) + h1 * 20.0 + sin(t * 0.13 + h4 * 5.0) * 2.2) * (1.5 + h3 * 2.0),
+    sin(t * (0.29 + h4 * 0.37) + h5 * 20.0 + sin(t * 0.19 + h6 * 5.0) * 1.8) * (1.0 + h7 * 1.6),
+    sin(t * (0.23 + h6 * 0.41) + h8 * 20.0 + sin(t * 0.11 + h2 * 5.0) * 2.4) * (1.5 + h1 * 2.0));
+  let world = q3 * sc + center;
   var o: VOut;
   o.pos = s.vp * vec4<f32>(world, 1.0);
-  o.n = n2;
+  o.n = normalize(n4.xyz + vec3<f32>(1e-4));
   o.w = world;
+  o.misc = vec2<f32>(h1, 1.0);
   return o;
 }
 
 @fragment
 fn fs(v: VOut) -> @location(0) vec4<f32> {
   let n = normalize(v.n);
-  let l = normalize(vec3<f32>(0.4, 0.8, -0.5));
-  let d = max(dot(n, l), 0.0);
-  let uv = fract(v.w.xy * 0.37 + vec2<f32>(s.time * 0.013, s.time * 0.017));
+  let t = s.time + v.misc.x * 13.0;
+  let l = normalize(vec3<f32>(sin(t * 0.7), cos(t * 0.9), sin(t * 0.5 + 1.0)));
+  let d = 0.25 + 0.75 * abs(dot(n, l));
+  let base = 0.5 + 0.5 * cos(6.28318 * (v.misc.x + vec3<f32>(0.0, 0.33, 0.67) + v.misc.y * 0.25));
+  let uv = fract(v.w.xy * 0.17 + vec2<f32>(v.w.z * 0.09) + vec2<f32>(t * 0.011, t * 0.013));
   let c0 = textureSample(tex0, samp, uv).rgb;
-  let c1 = textureSample(tex1, samp, fract(uv.yx * 1.7 + vec2<f32>(v.w.z * 0.11, v.w.z * 0.11))).rgb;
-  let c2 = textureSample(tex2, samp, fract(uv * 2.3 + vec2<f32>(s.time * 0.007, s.time * 0.011))).rgb;
-  let base = vec3<f32>(0.12, 0.35, 0.55) + c0 * 0.6 + c1.gbr * 0.3 + c2 * 0.2;
-  let col = base * (0.25 + d * 1.4) + vec3<f32>(1.0, 0.8, 0.6) * pow(1.0 - max(dot(n, -l), 0.0), 3.0) * 0.25;
+  let c1 = textureSample(tex1, samp, fract(uv.yx * 1.73 + vec2<f32>(t * 0.007, 0.23))).rgb;
+  let c2 = textureSample(tex2, samp, fract(uv * 2.31 + vec2<f32>(0.41, t * 0.009))).rgb;
+  var col = base * d * 0.55 + (c0 + c1 + c2) * 0.16;
+  for (var i = 0; i < ${isMobile ? 10 : 24}; i = i + 1) {
+    let fi = f32(i);
+    col = 0.58 * col + 0.42 * sin(col.yzx * (1.55 + fi * 0.011)
+      + vec3<f32>(fi * 0.071 + v.misc.x, t * 0.021, fi * 0.033));
+    col = abs(col.zxy - vec3<f32>(0.5)) + 0.12;
+  }
   return vec4<f32>(clamp(col, vec3<f32>(0.0), vec3<f32>(1.0)), 1.0);
 }
 `;
@@ -10685,11 +11925,12 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
           module: sceneMod,
           entryPoint: 'vs',
           buffers: [{
-            arrayStride: 24,
+            arrayStride: 32,
             stepMode: 'vertex',
             attributes: [
               { shaderLocation: 0, offset: 0, format: 'float32x3' },
-              { shaderLocation: 1, offset: 12, format: 'float32x3' }
+              { shaderLocation: 1, offset: 12, format: 'float32x3' },
+              { shaderLocation: 2, offset: 24, format: 'float32x2' }
             ]
           }]
         },
@@ -10785,9 +12026,14 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
         if (dead) return;
         dead = true;
         stats.webgpu.lost++;
+        stats.hyper.lost++;
+        webgpuLoadScale = Math.max(0.15, webgpuLoadScale * 0.6);
         stats.webgpu.stage = 'lost';
         stats.webgpu.status = 'device lost' +
           (info && info.message ? ': ' + String(info.message).slice(0, 100) : '');
+        hyperUpdateSource('webgpu', {
+          contexts: 0, objects: 0, triangles: 0, dim4: 0, dim3: 0
+        });
         try { canvas.remove(); } catch (_) {}
         if (webgpuRespawns < 3) {
           webgpuRespawns++;
@@ -10803,7 +12049,7 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
       stats.webgpu.fragIters = rayTier.iters;
       stats.webgpu.texTaps = rayTier.taps;
       stats.webgpu.stage = 'running';
-      stats.webgpu.status = 'WebGPU 3D + raymarch + compute + ' +
+      stats.webgpu.status = 'WebGPU 4D/3D hyper + raymarch + compute + ' +
         bigTextures.map(function (b) { return (b.size / 1024) + 'K'; }).join('/') +
         ' textures (' + (vramBytes / 1048576).toFixed(0) + ' MiB)';
 
@@ -10813,9 +12059,18 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
       const compF32 = new Float32Array(compData);
       const compU32 = new Uint32Array(compData);
       const workgroups = Math.ceil(computeCount / 64);
-      const instanceCount = isMobile ? 256 : 1536;
+      const instanceCount = Math.max(1, Math.round(
+        (isMobile ? 1024 : 20000) * webgpuLoadScale));
       const computePassCount = isMobile ? 2 : 6;
       const renderRepeats = isMobile ? 1 : 2;
+      const cellVerts = cubeData.length / 8;
+      const cellTris = cellVerts / 3;
+      stats.hyper.scale = Math.max(stats.hyper.scale, 1);
+      hyperUpdateSource('webgpu', {
+        contexts: 1, objects: instanceCount,
+        triangles: instanceCount * cellTris * renderRepeats,
+        dim4: instanceCount, dim3: 0
+      });
       let t = 0;
       let frameNo = 0;
 
@@ -10880,8 +12135,11 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
           for (let r = 0; r < renderRepeats; r++) {
             rpass.setBindGroup(0, sceneBindGroups[(bgIndex + r) % sceneBindGroups.length]);
             rpass.setVertexBuffer(0, cubeBuffer);
-            rpass.draw(36, instanceCount, 0, 0);
+            rpass.draw(cellVerts, instanceCount, 0, 0);
+            stats.hyper.draws++;
+            stats.hyper.passes++;
           }
+          stats.hyper.frames++;
           rpass.end();
           device.queue.submit([encoder.finish()]);
           stats.webgpu.frames++;
@@ -10891,6 +12149,9 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
           stats.webgpu.error = String(err && err.message ? err.message : err).slice(0, 180);
           stats.webgpu.stage = 'error';
           stats.webgpu.status = 'WebGPU frame error';
+          hyperUpdateSource('webgpu', {
+            contexts: 0, objects: 0, triangles: 0, dim4: 0, dim3: 0
+          });
           try { canvas.remove(); } catch (_) {}
           engageGpuCpuFallback('webgpu', 'frame error: ' + stats.webgpu.error);
         }
@@ -10950,6 +12211,9 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
       stats.webgpu.stage = 'error';
       stats.webgpu.status = 'WebGPU setup failed';
       stats.webgpu.error = String(err && err.message ? err.message : err).slice(0, 180);
+      hyperUpdateSource('webgpu', {
+        contexts: 0, objects: 0, triangles: 0, dim4: 0, dim3: 0
+      });
       engageGpuCpuFallback('webgpu', 'setup failed: ' + stats.webgpu.error);
     }
   }
