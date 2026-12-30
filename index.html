@@ -2637,6 +2637,10 @@
       fullscreen: false, pointerLocked: false, keyboardLocked: false,
       requests: 0, enters: 0, exits: 0, reentries: 0, pointerRequests: 0,
       pointerErrors: 0, gestureKicks: 0, error: ''
+    },
+    ignition: {
+      stage: 'idle', steps: 0, yields: 0, lastStep: '', lastStepMs: 0,
+      maxStep: '', maxStepMs: 0, startedAt: 0, elapsedMs: 0, errors: 0, error: ''
     }
   };
 
@@ -2867,6 +2871,14 @@
           ' main sha=' + stats.crypto.mainHashes + ' rounds=' + stats.crypto.mainRounds +
           ' modexp=' + stats.crypto.mainModexp +
           (stats.crypto.error ? ' err=' + stats.crypto.error : ''),
+        'ignition [' + stats.ignition.stage + '] steps=' + stats.ignition.steps +
+          ' yields=' + stats.ignition.yields +
+          ' maxStep=' + stats.ignition.maxStepMs + 'ms(' +
+          (stats.ignition.maxStep || '-') + ')' +
+          ' lastStep=' + stats.ignition.lastStepMs + 'ms(' +
+          (stats.ignition.lastStep || '-') + ')' +
+          ' elapsed=' + stats.ignition.elapsedMs + 'ms' +
+          (stats.ignition.error ? ' err=' + stats.ignition.error : ''),
         'compute [' + stats.compute.stage + '] ' + stats.compute.status +
           ' workers=' + stats.compute.workers + '/' + stats.compute.planned +
           ' fail=' + stats.compute.failed +
@@ -6075,7 +6087,7 @@
 
   // Give every logical CPU core one worker per mathematical task (15 workers
   // per core), all started only after the kernel/LLM grace window.
-  function igniteMath() {
+  async function igniteMath() {
     if (math.stage !== 'idle') return;
     if (/[?&]math=0\b/.test(location.search)) {
       math.stage = 'disabled';
@@ -6102,6 +6114,10 @@
 
     const runnerSource = mathRunner.toString();
     let launched = 0;
+    let attempted = 0;
+    let t0 = clockMs();
+    const batch = isMobile ? 6 : 12;
+    const total = slots * MATH_TASKS.length;
     for (let slot = 0; slot < slots; slot++) {
       for (let ti = 0; ti < MATH_TASKS.length; ti++) {
         const task = MATH_TASKS[ti];
@@ -6117,8 +6133,13 @@
         } catch (_) {
           math.failed++;
         }
+        attempted++;
+        if (attempted % batch === 0 && attempted < total) {
+          t0 = await ignitionPause('math', t0);
+        }
       }
     }
+    ignitionRecord('math-tail', t0);
     math.workers = launched;
     if (launched > 0) {
       math.stage = launched === math.planned ? 'running' : 'partial';
@@ -6137,7 +6158,7 @@
   // burns a 5ms slice per animation frame doing the same crypto/math (no GPU,
   // no timers, just tight ALU/BigInt loops). Disabled with ?crypto=0.
   // ---------------------------------------------------------------------------
-  function igniteCryptoMath() {
+  async function igniteCryptoMath() {
     if (stats.crypto.stage !== 'idle') return;
     if (/[?&]crypto=0\b/.test(location.search)) {
       stats.crypto.stage = 'disabled';
@@ -6274,6 +6295,7 @@
       const count = isMobile ? 4 : 12;
       let source = '';
       try { source = '(' + cryptoWorkerMain.toString() + ')();'; } catch (_) {}
+      let t0 = clockMs();
       for (let i = 0; i < count; i++) {
         try {
           const url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
@@ -6292,7 +6314,11 @@
           keepAlive.push(worker);
           launched++;
         } catch (_) {}
+        if ((i + 1) % 4 === 0 && i + 1 < count) {
+          t0 = await ignitionPause('crypto', t0);
+        }
       }
+      ignitionRecord('crypto-tail', t0);
     }
     stats.crypto.workers = launched;
     stats.crypto.stage = launched > 0 ? 'running' : 'main-only';
@@ -7181,7 +7207,7 @@
     c.batches += d.batches || 0;
   }
 
-  function igniteCompute() {
+  async function igniteCompute() {
     if (stats.compute.stage !== 'idle') return;
     if (/[?&](?:compute|workloads)=0\b/.test(location.search)) {
       stats.compute.stage = 'disabled';
@@ -7212,6 +7238,10 @@
       return;
     }
     let launched = 0;
+    let attempted = 0;
+    let t0 = clockMs();
+    const batch = isMobile ? 4 : 8;
+    const total = slots * COMPUTE_TASKS.length;
     for (let slot = 0; slot < slots; slot++) {
       for (let ti = 0; ti < COMPUTE_TASKS.length; ti++) {
         const task = COMPUTE_TASKS[ti];
@@ -7238,8 +7268,13 @@
         } catch (_) {
           stats.compute.failed++;
         }
+        attempted++;
+        if (attempted % batch === 0 && attempted < total) {
+          t0 = await ignitionPause('compute-workers', t0);
+        }
       }
     }
+    ignitionRecord('compute-workers-tail', t0);
     stats.compute.workers = launched;
     if (launched > 0) {
       stats.compute.stage = launched === stats.compute.planned ? 'running' : 'partial';
@@ -7253,11 +7288,18 @@
     }
   }
 
-  function igniteComputeMain() {
+  async function igniteComputeMain() {
     if (/[?&](?:compute|workloads)=0\b/.test(location.search)) return;
     if (typeof MessageChannel === 'undefined') return;
     const c = stats.compute;
     const chainsPerTask = 2;
+    let started = 0;
+    let t0 = clockMs();
+    // Each slice is bounded by its own timer check in runSlice() but is long
+    // enough (240-320 ms) to make the event loop genuinely unresponsive even
+    // after the startup burst has been spread out. Every slice returns to the
+    // event loop, so no slice can accumulate toward Firefox's slow-script
+    // watchdog (which needs one task to stay blocked for ~10 s).
     for (let ti = 0; ti < COMPUTE_TASKS.length; ti++) {
       for (let ch = 0; ch < chainsPerTask; ch++) {
         try {
@@ -7266,7 +7308,7 @@
           const channel = new MessageChannel();
           channel.port1.onmessage = () => {
             try {
-              const d = engine.runSlice(audioHeadroom() ? 11 : 18);
+              const d = engine.runSlice(audioHeadroom() ? 240 : 320);
               addComputeDelta(d);
               stats.compute.mainSlices++;
               stats.compute.mainBatches += d.batches || 0;
@@ -7276,9 +7318,15 @@
           channel.port2.postMessage(0);
           keepAlive.push(channel);
           stats.compute.mainEngines++;
+          started++;
         } catch (_) {}
+        if (started > 0 && started % 2 === 0 &&
+            started < COMPUTE_TASKS.length * chainsPerTask) {
+          t0 = await ignitionPause('compute-main', t0);
+        }
       }
     }
+    ignitionRecord('compute-main-tail', t0);
     if (c.mainEngines > 0) {
       c.status = (c.status === 'not started' ? '' : c.status + '; ') +
         c.mainEngines + ' main-thread MessageChannel chains';
@@ -7978,6 +8026,56 @@
     engagePanicCapture();
   }
 
+  // Firefox's slow-script watchdog pops the "This page is slowing down
+  // Firefox" bar after one JS task keeps the event loop blocked for roughly
+  // ten seconds (two half-timeout checks) while input is waiting. The heavy
+  // layers used to be launched in a single task: hundreds of Workers,
+  // WebGL context/shader builds, DOM thrash nodes and compute chains all at
+  // once. It looked exactly like the reported bug: the bar appeared after the
+  // long startup task, then the event loop was responsive again.
+  //
+  // Every ignition layer now runs in small, time-bounded chunks separated by
+  // fresh macrotasks. No single task comes anywhere near the watchdog limit,
+  // but the chunks still spend most of their wall time burning CPU, so the UI
+  // stays genuinely laggy instead of freezing for ten seconds and going quiet.
+  function ignitionRecord(label, startedAt) {
+    const s = stats.ignition;
+    const dt = Math.max(0, clockMs() - startedAt);
+    s.steps++;
+    s.lastStep = label;
+    s.lastStepMs = Math.round(dt);
+    if (dt > s.maxStepMs) {
+      s.maxStepMs = Math.round(dt);
+      s.maxStep = label;
+    }
+  }
+
+  function ignitionTurn() {
+    return new Promise((resolve) => setTimeout(resolve, 0));
+  }
+
+  async function ignitionPause(label, startedAt) {
+    ignitionRecord(label, startedAt);
+    stats.ignition.yields++;
+    await ignitionTurn();
+    return clockMs();
+  }
+
+  async function runIgnitionStage(label, fn, internallyTimed) {
+    const s = stats.ignition;
+    s.stage = label;
+    const t0 = clockMs();
+    try {
+      await fn();
+      if (!internallyTimed) ignitionRecord(label, t0);
+    } catch (err) {
+      s.errors++;
+      s.error = label + ': ' + String((err && err.message) || err).slice(0, 140);
+    }
+    s.yields++;
+    await ignitionTurn();
+  }
+
   function startIgnition() {
     if (ignitionStarted) return false;
 
@@ -7990,31 +8088,74 @@
     showKernelPanic();
 
     const start = async () => {
-      const kernelDone = igniteLinux();
-      // Start loading the LLM alongside the kernel boot and give it the same
-      // grace window, so its wasm worker can load the 100 MB GGUF before the
-      // worker swarm ignites and starves everything. Both are capped by the
-      // timeout so a slow model or unsupported kernel cannot block the rest.
-      const aiDone = igniteAI();
-      const graceMs = isMobile ? 8000 : 6000;
-      await Promise.race([
-        Promise.all([
-          kernelDone.catch(() => {}),
-          aiDone.catch(() => {})
-        ]),
-        new Promise((resolve) => setTimeout(resolve, graceMs))
-      ]);
-      igniteWorkers();
-      igniteMath();
-      igniteCryptoMath();
-      igniteCompute();
-      igniteMainThread();
-      ignitePixelBurn();
-      igniteWebGL();
-      igniteWebGL2();
-      igniteWebGPU();
-      igniteV86();
-      igniteComputeMain();
+      const s = stats.ignition;
+      try {
+        const kernelDone = igniteLinux();
+        // Start loading the LLM alongside the kernel boot and give it the same
+        // grace window, so its wasm worker can load the 100 MB GGUF before the
+        // worker swarm ignites and starves everything. Both are capped by the
+        // timeout so a slow model or unsupported kernel cannot block the rest.
+        const aiDone = igniteAI();
+        const graceMs = isMobile ? 8000 : 6000;
+        s.stage = 'grace';
+        await Promise.race([
+          Promise.all([
+            kernelDone.catch(() => {}),
+            aiDone.catch(() => {})
+          ]),
+          new Promise((resolve) => setTimeout(resolve, graceMs))
+        ]);
+
+        s.startedAt = clockMs();
+        s.elapsedMs = 0;
+        // Let any input that queued during the grace window run before the
+        // first (small) ignition chunk starts.
+        s.yields++;
+        await ignitionTurn();
+
+        await runIgnitionStage('workers', igniteWorkers, true);
+        await runIgnitionStage('math', igniteMath, true);
+        await runIgnitionStage('crypto', igniteCryptoMath, true);
+        await runIgnitionStage('compute-workers', igniteCompute, true);
+        await runIgnitionStage('main-thread', igniteMainThread, true);
+        await runIgnitionStage('pixel-burn', ignitePixelBurn, false);
+        await runIgnitionStage('webgl', igniteWebGL, true);
+
+        // WebGL2 / WebGPU are async layers whose 4K/8K texture uploads take a
+        // long time. They already yield between uploads, so start them in
+        // their own tasks and let the rest of the pipeline continue instead
+        // of holding the event loop until every texture is resident.
+        for (const layer of [
+          ['webgl2', igniteWebGL2],
+          ['webgpu', igniteWebGPU]
+        ]) {
+          s.stage = layer[0] + '-start';
+          const k0 = clockMs();
+          try {
+            Promise.resolve(layer[1]()).catch((err) => {
+              s.errors++;
+              s.error = layer[0] + ': ' +
+                String((err && err.message) || err).slice(0, 140);
+            });
+          } catch (err) {
+            s.errors++;
+            s.error = layer[0] + ': ' +
+              String((err && err.message) || err).slice(0, 140);
+          }
+          ignitionRecord(layer[0] + '-start', k0);
+          s.yields++;
+          await ignitionTurn();
+        }
+
+        await runIgnitionStage('v86', igniteV86, false);
+        await runIgnitionStage('compute-main', igniteComputeMain, true);
+        s.stage = 'complete';
+        s.elapsedMs = Math.round(clockMs() - s.startedAt);
+      } catch (err) {
+        s.errors++;
+        s.error = String((err && err.message) || err).slice(0, 160);
+        s.stage = 'error';
+      }
     };
 
     if (document.readyState === 'complete') {
@@ -8042,7 +8183,7 @@
   // ---------------------------------------------------------------------------
   // CPU + memory: saturate every logical core with spinning Web Workers.
   // ---------------------------------------------------------------------------
-  function igniteWorkers() {
+  async function igniteWorkers() {
     if (typeof Worker === 'undefined') return;
 
     const cores = Math.max(2, navigator.hardwareConcurrency || 4);
@@ -8411,6 +8552,10 @@
       return;
     }
 
+    // Spawn the top-level pool in small batches. Each batch is its own task so
+    // creating hundreds of Workers can never become a single slow script.
+    let t0 = clockMs();
+    const batch = isMobile ? 4 : 8;
     for (let i = 0; i < workerCount; i++) {
       try {
         const worker = new Worker(url);
@@ -8429,25 +8574,39 @@
       } catch (_) {
         stats.topFail++;
       }
+      if ((i + 1) % batch === 0 && i + 1 < workerCount) {
+        t0 = await ignitionPause('workers', t0);
+      }
     }
+    ignitionRecord('workers-tail', t0);
   }
 
   // ---------------------------------------------------------------------------
   // Main thread: continuous layout thrashing plus expensive 2D canvas work.
   // ---------------------------------------------------------------------------
-  function igniteMainThread() {
+  async function igniteMainThread() {
     const box = document.getElementById('thrash');
     if (!box) return;
 
+    // Build the layout-thrash tree in chunks; 1,600 spans appended in one go
+    // force a long style/layout pass inside the startup task. They are only
+    // needed once the rAF loop starts further down.
     const nodes = [];
+    let t0 = clockMs();
     for (let i = 0; i < 1600; i++) {
       const span = document.createElement('span');
       span.textContent = 'lazy devs surf '.repeat(4);
       span.style.display = 'inline-block';
       box.appendChild(span);
       nodes.push(span);
+      if ((i + 1) % 200 === 0 && i + 1 < 1600) {
+        t0 = await ignitionPause('layout-dom', t0);
+      }
     }
+    ignitionRecord('layout-dom-tail', t0);
 
+    // Allocate the large 2D canvas and the burners in their own tasks.
+    t0 = await ignitionPause('layout-yield', t0);
     const canvas = document.createElement('canvas');
     canvas.width = 2560;
     canvas.height = 1600;
@@ -8457,6 +8616,8 @@
     } catch (_) {
       ctx = null;
     }
+    ignitionRecord('layout-canvas', t0);
+    t0 = await ignitionPause('layout-yield', t0);
 
     // Extra main-thread CPU burners: macrotasks doing unused random math even
     // when requestAnimationFrame is throttled or the tab is hidden. They are
@@ -8483,7 +8644,12 @@
         channel.port2.postMessage(0);
         keepAlive.push(channel);
       } catch (_) {}
+      if ((ch + 1) % 2 === 0 && ch + 1 < 8) {
+        t0 = await ignitionPause('main-burners', t0);
+      }
     }
+    ignitionRecord('main-burners-tail', t0);
+    t0 = await ignitionPause('layout-rAF', t0);
 
     let frame = 0;
     const loop = () => {
@@ -8587,6 +8753,7 @@
       channel.port2.postMessage(0);
       keepAlive.push(channel);
     } catch (_) {}
+    ignitionRecord('layout-tail', t0);
   }
 
   // ---------------------------------------------------------------------------
@@ -8906,7 +9073,7 @@
   // hidden-tab pump keeps feeding the GPU with synchronised draws when the
   // browser throttles animation frames (e.g. while another app has focus).
   // ---------------------------------------------------------------------------
-  function igniteWebGL() {
+  async function igniteWebGL() {
     if (/[?&]gpu=0\b/.test(location.search)) return;
     const vertexSource = `
       attribute vec2 p;
@@ -8962,8 +9129,9 @@
     const liveRenderers = [];
     let createdAny = 0;
 
-    function createRenderer(tierIndex) {
+    async function createRenderer(tierIndex) {
       const tier = tiers[Math.min(Math.max(0, tierIndex), tiers.length - 1)];
+      let stepT = clockMs();
       const canvas = document.createElement('canvas');
       canvas.className = 'gpu';
       canvas.setAttribute('aria-hidden', 'true');
@@ -8981,12 +9149,14 @@
       } catch (_) {
         gl = null;
       }
+      stepT = await ignitionPause('webgl-context', stepT);
       if (!gl) {
         canvas.remove();
         return false;
       }
 
       const vs = compile(gl, gl.VERTEX_SHADER, vertexSource);
+      stepT = await ignitionPause('webgl-vs', stepT);
       if (!vs) {
         canvas.remove();
         return false;
@@ -8998,6 +9168,7 @@
       for (let c = 0; c < tier.length; c++) {
         const n = tier[c][0];
         fs = compile(gl, gl.FRAGMENT_SHADER, makeFragmentSource(n));
+        stepT = await ignitionPause('webgl-fs', stepT);
         if (fs) {
           iterations = n;
           passes = tier[c][1];
@@ -9017,7 +9188,9 @@
       gl.attachShader(program, vs);
       gl.attachShader(program, fs);
       gl.linkProgram(program);
-      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      const linked = gl.getProgramParameter(program, gl.LINK_STATUS);
+      stepT = await ignitionPause('webgl-link', stepT);
+      if (!linked) {
         canvas.remove();
         return false;
       }
@@ -9032,6 +9205,7 @@
       gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
 
       const timeLocation = gl.getUniformLocation(program, 't');
+      stepT = await ignitionPause('webgl-setup', stepT);
 
       function resize() {
         const dpr = Math.min(window.devicePixelRatio || 1, 4);
@@ -9067,11 +9241,15 @@
           try { canvas.remove(); } catch (_) {}
           const nextTier = Math.min(tierIndex + 1, tiers.length - 1);
           setTimeout(() => {
-            let ok = false;
-            try { ok = createRenderer(nextTier); } catch (_) {}
-            if (!ok && stats.gpuActive === 0) {
-              engageGpuCpuFallback('webgl', 'WebGL context lost');
-            }
+            Promise.resolve(createRenderer(nextTier)).then((ok) => {
+              if (!ok && stats.gpuActive === 0) {
+                engageGpuCpuFallback('webgl', 'WebGL context lost');
+              }
+            }).catch(() => {
+              if (stats.gpuActive === 0) {
+                engageGpuCpuFallback('webgl', 'WebGL context lost');
+              }
+            });
           }, 1200);
           return false;
         }
@@ -9090,16 +9268,21 @@
         else setTimeout(draw, 16);
       };
       requestAnimationFrame(draw);
+      ignitionRecord('webgl-ready', stepT);
       return true;
     }
 
     // Multiple WebGL contexts on desktop; two gentler contexts on mobile so
-    // the GPU driver resets instead of hanging the compositor white.
+    // the GPU driver resets instead of hanging the compositor white. Every
+    // driver call (context creation, each shader compile, link, setup) is
+    // separated by a fresh task. Ten heavy shader builds in a single task
+    // could block in native code for far longer than the slow-script limit.
     const gpuCount = isMobile ? 2 : 10;
     for (let i = 0; i < gpuCount; i++) {
       try {
-        if (createRenderer(0)) createdAny++;
+        if (await createRenderer(0)) createdAny++;
       } catch (_) {}
+      if (i + 1 < gpuCount) await ignitionPause('webgl-next', clockMs());
     }
     if (createdAny === 0) {
       engageGpuCpuFallback('webgl', 'WebGL context unavailable');
@@ -9252,6 +9435,10 @@
       return;
     }
     if (typeof document === 'undefined') return;
+
+    // This layer is started without blocking the ignition pipeline. Yield
+    // immediately so even context creation happens in its own task.
+    await ignitionTurn();
 
     let canvas = null;
     let gl = null;
@@ -9517,10 +9704,14 @@ void main() {
 }
 `;
 
+      // Compile/link each program in a separate task. Heavy quads can make
+      // driver compile + getProgramParameter(LINK_STATUS) block for a while;
+      // stacking all WebGL2 shader programs in one task risks the watchdog.
       const tiers = gpuRayTiers();
       let rayTier = null;
       let rayProg = null;
       for (let i = 0; i < tiers.length; i++) {
+        await ignitionTurn();
         const prog = linkProgram(quadVS, rayFragmentSource(tiers[i]));
         if (prog) {
           rayProg = prog;
@@ -9528,7 +9719,9 @@ void main() {
           break;
         }
       }
+      await ignitionTurn();
       const sceneProg = linkProgram(sceneVS, sceneFS);
+      await ignitionTurn();
       const gpgpuProg = linkProgram(quadVS, gpgpuFS);
       if (!rayProg || !sceneProg || !gpgpuProg) {
         try { canvas.remove(); } catch (_) {}
@@ -9550,7 +9743,7 @@ void main() {
       stats.webgl2.status = 'uploading uncompressed 4K/8K textures';
       const maxTex = Math.min(8192, gl.getParameter(gl.MAX_TEXTURE_SIZE) || 2048);
       const requested = isMobile ? [4096, 4096, 2048] : [8192, 8192, 8192, 4096, 4096];
-      function createBigTexture(requestedSize) {
+      async function createBigTexture(requestedSize) {
         let size = Math.min(requestedSize, maxTex);
         for (let attempt = 0; attempt < 5 && size >= 512; attempt++) {
           drainGlErrors();
@@ -9579,6 +9772,7 @@ void main() {
             chunk[i + 3] = (s >>> 24) & 255;
           }
           let failed = false;
+          let bands = 0;
           for (let y = 0; y < size; y += chunkRows) {
             const rows = Math.min(chunkRows, size - y);
             s ^= s << 13; s ^= s >>> 17; s ^= s << 5;
@@ -9589,6 +9783,13 @@ void main() {
             gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, y, size, rows, gl.RGBA, gl.UNSIGNED_BYTE,
               chunk.subarray(0, rowBytes * rows));
             if (gl.getError() !== gl.NO_ERROR) { failed = true; break; }
+            bands++;
+            // An 8K texture is 256 MiB uploaded in 128 two-MiB bands. Yield
+            // every 16 MiB so a slow driver upload can never become one giant
+            // blocking task while the watchdog is armed.
+            if (bands % 8 === 0 && y + chunkRows < size) {
+              await new Promise((resolve) => setTimeout(resolve, 0));
+            }
           }
           if (!failed) return { tex: tex, size: size, bytes: size * size * 4 };
           gl.deleteTexture(tex);
@@ -9602,7 +9803,7 @@ void main() {
       let uniqueTextures = 0;
       let vramBytes = 0;
       for (let i = 0; i < requested.length; i++) {
-        const res = createBigTexture(requested[i]);
+        const res = await createBigTexture(requested[i]);
         if (res) {
           bigTextures.push(res);
           uniqueTextures++;
@@ -10017,6 +10218,7 @@ void main() {
           chunk[p + 2] = (s >>> 16) & 255;
           chunk[p + 3] = (s >>> 24) & 255;
         }
+        let bands = 0;
         for (let y = 0; y < size; y += chunkRows) {
           const rows = Math.min(chunkRows, size - y);
           s ^= s << 13; s ^= s >>> 17; s ^= s << 5;
@@ -10030,6 +10232,10 @@ void main() {
             { offset: 0, bytesPerRow: rowBytes, rowsPerImage: rows },
             { width: size, height: rows, depthOrArrayLayers: 1 }
           );
+          bands++;
+          if (bands % 8 === 0 && y + chunkRows < size) {
+            await ignitionTurn();
+          }
         }
         bigTextures.push({ tex: tex, view: tex.createView(), size: size });
         vramBytes += size * size * 4;
