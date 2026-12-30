@@ -2671,6 +2671,55 @@
   };
   const gpuCpuFallbackStarted = {};
 
+  // Firefox caps dedicated workers per origin (dom.workers.maxPerDomain is
+  // 512 by default). Budget every stress worker - including the nested child
+  // workers and the slots reserved for the Linux kernel, v86 and LLM layers -
+  // well below that cap so the first layers cannot silently starve the rest.
+  // A worker rejected over the cap never runs, so keeping the whole plan under
+  // the limit is what makes every layer actually reach the CPU.
+  const workerPlan = {
+    ready: false, cores: 0, limit: 0, reserved: 0, childCount: 0,
+    top: 0, children: 0, mathSlots: 0, math: 0, crypto: 0,
+    computeSlots: 0, compute: 0, gpuPerLayer: 0, gpuReserve: 0, total: 0
+  };
+  function getWorkerPlan() {
+    if (workerPlan.ready) return workerPlan;
+    const coreCount = Math.max(1, Math.floor(
+      (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 4));
+    const limit = isMobile ? 192 : 432;
+    const childCount = isMobile ? 3 : 4;
+    const cryptoCount = isMobile ? 4 : 12;
+    const mathSlots = isMobile
+      ? Math.min(4, Math.max(1, coreCount))
+      : Math.min(8, Math.max(2, coreCount));
+    const computeSlots = isMobile
+      ? Math.min(4, Math.max(1, coreCount))
+      : Math.min(8, Math.max(2, coreCount));
+    const gpuPerLayer = isMobile
+      ? Math.min(4, Math.max(2, coreCount))
+      : Math.min(10, Math.max(4, coreCount));
+    const fixed = cryptoCount + mathSlots * MATH_TASKS.length +
+      computeSlots * COMPUTE_TASKS.length + gpuPerLayer * 3;
+    const remaining = Math.max(0, limit - fixed);
+    const top = Math.max(0, Math.min(80, Math.floor(remaining / (1 + childCount))));
+    const children = top * childCount;
+    Object.assign(workerPlan, {
+      ready: true, cores: coreCount, limit, reserved: 24,
+      childCount, top, children,
+      mathSlots, math: mathSlots * MATH_TASKS.length,
+      crypto: cryptoCount,
+      computeSlots, compute: computeSlots * COMPUTE_TASKS.length,
+      gpuPerLayer, gpuReserve: gpuPerLayer * 3,
+      total: fixed + children + top
+    });
+    return workerPlan;
+  }
+  function liveWorkerSlots() {
+    return stats.top + stats.child + (math.workers || 0) +
+      (stats.crypto.workers || 0) + (stats.compute.workers || 0) +
+      gpuFallback.workers;
+  }
+
   function clockMs() {
     return (typeof performance !== 'undefined' && performance &&
             typeof performance.now === 'function')
@@ -2683,14 +2732,20 @@
   }
 
   // Linux kernel layer (unkernel: Linux 7.x compiled to WebAssembly, plus a
-  // small base userland). It runs inline on this thread, so once its guest
-  // starts burning CPU it competes directly with this page's event loop.
+  // small base userland). It runs in a dedicated Worker by default: a guest
+  // that is spinning never calls the host's idle yield, so running this layer
+  // inline froze the page's event loop before the staged ignition could arm
+  // the rest of the stress layers. ?linux=inline (or a worker failure) falls
+  // back to an inline guest whose burners only start once every other layer is
+  // already running.
   const linux = {
     stage: 'idle', status: 'not started', memoryMiB: 0, cpus: 0, transport: '',
     bootMs: 0, decodeMs: 0, ballastMB: 0, ballastMs: 0, burners: 0,
     switches: 0, yields: 0, jitCompiled: 0, stdout: '', error: ''
   };
   let kernelVm = null;
+  let linuxBurnerStarted = false;
+  let linuxPendingBurn = false;
 
   // In-browser LLM layer: Wllama runs llama.cpp in a WebAssembly worker with
   // the local SmolLM 135M Instruct GGUF. Every round draws ten random words
@@ -2838,7 +2893,9 @@
           ' mem=' + (navigator.deviceMemory || '?') + 'G dpr=' + (window.devicePixelRatio || 1) +
           ' screen=' + screen.width + 'x' + screen.height,
         'workers top=' + stats.top + ' fail=' + stats.topFail +
-          ' children=' + stats.child + ' fail=' + stats.childFail,
+          ' children=' + stats.child + ' fail=' + stats.childFail +
+          ' live=' + liveWorkerSlots() + '/' + getWorkerPlan().limit +
+          ' planned=' + getWorkerPlan().total,
         'ticks/s w=' + rates.workerTicks + ' c=' + rates.childTicks +
           ' (tot ' + stats.workerTicks + '/' + stats.childTicks + ')',
         'mainFrames/s=' + rates.mainFrames + ' pixelFrames/s=' + rates.pixelFrames +
@@ -3016,8 +3073,11 @@
   }
 
   // ---------------------------------------------------------------------------
-  // Linux: boot unkernel's WebAssembly Linux kernel and make its guest burn
-  // CPU. It runs inline so the kernel and guest time-slice with this page.
+  // Linux: boot unkernel's WebAssembly Linux kernel in a dedicated Worker and
+  // make its guest burn CPU there. Running it off the main thread keeps the
+  // event loop alive so the rest of the stress layers can arm; ?linux=inline
+  // (or a failed worker fallback) uses a duty-cycled inline guest that only
+  // starts after ignition completes.
   // ---------------------------------------------------------------------------
   function decodeKernelImage() {
     const node = document.getElementById('kw-b64');
@@ -3059,20 +3119,19 @@
         : { mib: isMobile ? 512 : 2048 };
       linux.memoryMiB = memInfo.mib;
 
-      // Default is inline: the kernel competes directly with this page's
-      // event loop. ?linux=worker moves it to a Web Worker instead.
-      const wantWorker = /[?&](?:linux|kernel)=worker\b/.test(location.search);
+      // Worker mode is the default: the guest CPU can spin forever on its own
+      // thread without ever blocking this page's event loop. Inline mode is
+      // kept for ?linux=inline and as a fallback if worker creation fails.
+      const forceInline = /[?&](?:linux|kernel)=inline\b/.test(location.search);
+      const forceWorker = /[?&](?:linux|kernel)=worker\b/.test(location.search);
       const decoder = diagEl ? new TextDecoder() : null;
       let tail = '';
       const onOutput = decoder ? (bytes) => {
         tail = (tail + decoder.decode(bytes, { stream: true })).slice(-8000);
       } : undefined;
 
-      linux.stage = 'booting';
-      const tBoot = performance.now();
-      const vm = await UnkernelSDK.createKernel({
+      const baseOpts = {
         kernel: image,
-        worker: wantWorker,
         memoryMiB: linux.memoryMiB,
         cpus: 1,
         onOutput,
@@ -3085,10 +3144,31 @@
             linux.error = s.slice(0, 220);
           }
         }
-      });
+      };
+
+      let usedWorker = false;
+      let workerError = '';
+      let vm = null;
+      linux.stage = 'booting';
+      const tBoot = performance.now();
+      if (!forceInline) {
+        try {
+          vm = await UnkernelSDK.createKernel(Object.assign({}, baseOpts, { worker: true }));
+          usedWorker = true;
+        } catch (err) {
+          workerError = String((err && err.message) || err).slice(0, 160);
+          if (forceWorker) throw err;
+        }
+      }
+      if (!vm) {
+        vm = await UnkernelSDK.createKernel(Object.assign({}, baseOpts, { worker: false }));
+        usedWorker = false;
+      }
       linux.bootMs = performance.now() - tBoot;
-      linux.transport = vm.transport || (wantWorker ? 'worker' : 'inline');
+      linux.transport = (usedWorker ? 'worker/' : 'inline/') +
+        (vm.transport || '?') + (workerError ? ' (worker fallback)' : '');
       try { linux.cpus = vm.stats().cpus || 1; } catch (_) { linux.cpus = 1; }
+      linux.inline = !usedWorker;
       kernelVm = vm;
       window.__abhalseKernel = vm;
       linux.stage = 'running';
@@ -3110,28 +3190,63 @@
       linux.stdout = diagEl ? (guestInfo + '\n' + tail.slice(-600)).trim() : '';
       if (prep && prep.exitCode) linux.error = 'ballast exit ' + prep.exitCode;
 
-      // One vCPU, several runnable guests: hashing /dev/zero plus a pure shell
-      // spin, so the guest scheduler, page faults and JIT stay busy forever.
-      const cmd = [
-        'sha256sum /dev/zero >/dev/null 2>&1 &',
-        'sha256sum /dev/zero >/dev/null 2>&1 &',
-        'md5sum /dev/zero >/dev/null 2>&1 &',
-        'md5sum /dev/zero >/dev/null 2>&1 &',
-        'while :; do :; done'
-      ].join(' ');
-      linux.burners = 5;
-      linux.status = 'burning';
-      linux.stage = 'active';
-      vm.exec('sh', ['-c', cmd]).then((r) => {
-        linux.status = 'burner exited ' + (r && r.exitCode);
-      }).catch((e) => {
-        linux.status = 'burner error: ' + ((e && e.message) || e);
-      });
+      if (usedWorker) {
+        // Worker guest: it can burn forever without starving the main thread.
+        startLinuxBurners();
+      } else if (stats.ignition.stage === 'complete' ||
+                 stats.ignition.stage === 'error') {
+        // Inline guest that finished booting after the ignition pipeline
+        // already completed: nothing is left to wait for, start burning now.
+        startLinuxBurners();
+      } else {
+        // Inline guest: hold the burners until the whole ignition pipeline has
+        // finished, otherwise a spinning guest monopolises this thread and the
+        // rest of the layers never start.
+        linuxPendingBurn = true;
+        linux.stage = 'ready';
+        linux.status = 'inline standby; burners wait for ignition';
+      }
     } catch (e) {
       linux.stage = 'failed';
       linux.status = String((e && e.message) || e).slice(0, 220);
       linux.error = linux.status;
     }
+  }
+
+  function startLinuxBurners() {
+    if (linuxBurnerStarted || !kernelVm) return false;
+    linuxBurnerStarted = true;
+    const inline = !!linux.inline;
+
+    // Inline guest: any runnable guest task prevents the host's idle yield, so
+    // a foreground `while :` freezes this thread forever. Run short hash
+    // bursts (2 MiB) and then sleep for a second: the guest goes idle, calls
+    // the host sched_yield, and the event loop ticks between bursts without
+    // any single task approaching Firefox's slow-script watchdog. Worker mode
+    // needs none of that and keeps several guest hogs runnable forever.
+    const cmd = inline
+      ? 'while :; do dd if=/dev/zero bs=1M count=2 2>/dev/null | ' +
+        'sha256sum >/dev/null 2>&1; sleep 1; done'
+      : [
+          'sha256sum /dev/zero >/dev/null 2>&1 &',
+          'sha256sum /dev/zero >/dev/null 2>&1 &',
+          'md5sum /dev/zero >/dev/null 2>&1 &',
+          'md5sum /dev/zero >/dev/null 2>&1 &',
+          'while :; do :; done'
+        ].join(' ');
+    linux.burners = inline ? 1 : 5;
+    linux.status = inline ? 'burning (inline duty-cycled)' : 'burning';
+    linux.stage = 'active';
+    try {
+      kernelVm.exec('sh', ['-c', cmd]).then((r) => {
+        linux.status = 'burner exited ' + (r && r.exitCode);
+      }).catch((e) => {
+        linux.status = 'burner error: ' + ((e && e.message) || e);
+      });
+    } catch (e) {
+      linux.status = 'burner error: ' + ((e && e.message) || e);
+    }
+    return true;
   }
 
   // ---------------------------------------------------------------------------
@@ -6085,8 +6200,8 @@
     }
   }
 
-  // Give every logical CPU core one worker per mathematical task (15 workers
-  // per core), all started only after the kernel/LLM grace window.
+  // Give every mathematical task a lane pool sized by the shared worker plan
+  // (15 tasks x slots), all started only after the kernel/LLM grace window.
   async function igniteMath() {
     if (math.stage !== 'idle') return;
     if (/[?&]math=0\b/.test(location.search)) {
@@ -6103,11 +6218,10 @@
 
     const cores = Math.max(1, Math.floor(navigator.hardwareConcurrency || 4));
     math.cores = cores;
-    // Multiple worker lanes per logical core per task (desktop) multiply the
-    // math swarm; mobile keeps two lanes. Slots are capped so high-core-count
-    // machines do not spend all their memory on worker heaps.
-    const lanes = isMobile ? 2 : 4;
-    const slots = Math.min(isMobile ? 24 : 40, cores * lanes);
+    // Slots come from the shared worker plan, which keeps the whole page's
+    // worker count (top + nested children + math + crypto + compute + GPU
+    // fallback) under Firefox's per-domain worker cap.
+    const slots = getWorkerPlan().mathSlots;
     math.planned = slots * MATH_TASKS.length;
     math.stage = 'starting';
     math.status = 'spawning ' + MATH_TASKS.length + ' tasks x ' + slots + ' lanes';
@@ -6292,7 +6406,7 @@
     let launched = 0;
     if (typeof Worker !== 'undefined' && typeof Blob !== 'undefined' &&
         typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
-      const count = isMobile ? 4 : 12;
+      const count = getWorkerPlan().crypto;
       let source = '';
       try { source = '(' + cryptoWorkerMain.toString() + ')();'; } catch (_) {}
       let t0 = clockMs();
@@ -7215,10 +7329,7 @@
       return;
     }
     const c = stats.compute;
-    const cores = Math.max(1, Math.floor(navigator.hardwareConcurrency || 4));
-    const slots = isMobile
-      ? Math.min(16, cores)
-      : Math.min(48, cores * 3);
+    const slots = getWorkerPlan().computeSlots;
     c.slots = slots;
     c.planned = slots * COMPUTE_TASKS.length;
     c.stage = 'starting';
@@ -8051,7 +8162,27 @@
   }
 
   function ignitionTurn() {
-    return new Promise((resolve) => setTimeout(resolve, 0));
+    // Yield with both a MessageChannel task and a timer: MessageChannel is
+    // not timer-throttled in hidden/background tabs, while the timer keeps
+    // environments without MessageChannel (and the test harness) working.
+    return new Promise((resolve) => {
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        resolve();
+      };
+      try {
+        const channel = new MessageChannel();
+        channel.port1.onmessage = () => {
+          try { channel.port1.onmessage = null; } catch (_) {}
+          finish();
+        };
+        channel.port2.postMessage(0);
+        keepAlive.push(channel);
+      } catch (_) {}
+      setTimeout(finish, 0);
+    });
   }
 
   async function ignitionPause(label, startedAt) {
@@ -8117,8 +8248,10 @@
         await runIgnitionStage('math', igniteMath, true);
         await runIgnitionStage('crypto', igniteCryptoMath, true);
         await runIgnitionStage('compute-workers', igniteCompute, true);
-        await runIgnitionStage('main-thread', igniteMainThread, true);
-        await runIgnitionStage('pixel-burn', ignitePixelBurn, false);
+        // Kick off the independent emulator/LLM/GPU layers before the heavy
+        // main-thread burners exist, so their setup tasks are not competing
+        // with a saturated main thread for the first event-loop turns.
+        await runIgnitionStage('v86', igniteV86, false);
         await runIgnitionStage('webgl', igniteWebGL, true);
 
         // WebGL2 / WebGPU are async layers whose 4K/8K texture uploads take a
@@ -8147,7 +8280,11 @@
           await ignitionTurn();
         }
 
-        await runIgnitionStage('v86', igniteV86, false);
+        // Main-thread burners and compute chains are the heaviest event-loop
+        // contenders, so arm them after every worker/GPU/emulator layer is
+        // already running. From here on the page is deliberately starved.
+        await runIgnitionStage('main-thread', igniteMainThread, true);
+        await runIgnitionStage('pixel-burn', ignitePixelBurn, false);
         await runIgnitionStage('compute-main', igniteComputeMain, true);
         s.stage = 'complete';
         s.elapsedMs = Math.round(clockMs() - s.startedAt);
@@ -8155,6 +8292,14 @@
         s.errors++;
         s.error = String((err && err.message) || err).slice(0, 160);
         s.stage = 'error';
+      } finally {
+        // Inline Linux is held back until every other layer is armed: a
+        // runnable inline guest monopolises this thread until it sleeps, so
+        // starting it earlier would stall the rest of the ignition pipeline.
+        if (linuxPendingBurn) {
+          linuxPendingBurn = false;
+          startLinuxBurners();
+        }
       }
     };
 
@@ -8186,17 +8331,15 @@
   async function igniteWorkers() {
     if (typeof Worker === 'undefined') return;
 
-    const cores = Math.max(2, navigator.hardwareConcurrency || 4);
+    const plan = getWorkerPlan();
     const lowMemory = !!(navigator.deviceMemory && navigator.deviceMemory <= 4);
-    const workerCount = isMobile
-      ? Math.min(192, Math.max(64, cores * 18))
-      : Math.min(320, Math.max(128, cores * 20));
+    const workerCount = plan.top;
     const memoryBudgetMB = isMobile
       ? (lowMemory ? 768 : 1024)
       : (lowMemory ? 2048 : 4096);
     const perWorkerBytes = Math.max(
       4 * 1024 * 1024,
-      Math.floor((memoryBudgetMB * 1024 * 1024) / workerCount)
+      Math.floor((memoryBudgetMB * 1024 * 1024) / Math.max(1, workerCount))
     );
 
     // Child workers: pure synchronous CPU churn, no big retained memory. Each
@@ -8236,18 +8379,9 @@
     }
 
     function workerMain(bytes, childSourceText, childCount) {
-      // 1) Retain touched memory to keep the whole system under memory pressure.
-      const hog = [];
-      const CHUNK = 2 * 1024 * 1024;
-      let allocated = 0;
-      while (allocated < bytes) {
-        const block = new Uint8Array(CHUNK);
-        for (let i = 0; i < CHUNK; i += 4096) block[i] = (i * 2654435761) & 255;
-        hog.push(block);
-        allocated += CHUNK;
-      }
-
-      // 1b) Spawn child workers that spin forever alongside this one.
+      // 1) Spawn child workers first: they start spinning the CPU right away
+      //    instead of waiting for this worker to allocate and touch tens of
+      //    megabytes of retained memory.
       const children = [];
       try {
         const childSource = '(' + childSourceText + ')();';
@@ -8262,6 +8396,17 @@
         }
       } catch (_) {}
       self.postMessage({ t: 'cs', ok: children.length, fail: childCount - children.length });
+
+      // 1b) Retain touched memory to keep the whole system under memory pressure.
+      const hog = [];
+      const CHUNK = 2 * 1024 * 1024;
+      let allocated = 0;
+      while (allocated < bytes) {
+        const block = new Uint8Array(CHUNK);
+        for (let i = 0; i < CHUNK; i += 4096) block[i] = (i * 2654435761) & 255;
+        hog.push(block);
+        allocated += CHUNK;
+      }
 
       // 2) Endless unused computation: random large numbers, 256-bit BigInt
       //    math, entropy fills, random-array sorts, and trig loops. None of
@@ -8544,7 +8689,7 @@
 
     let url;
     try {
-      const childCount = isMobile ? 3 : 4;
+      const childCount = plan.childCount;
       const source = '(' + workerMain.toString() + ')(' + perWorkerBytes + ', ' +
         JSON.stringify(childMain.toString()) + ', ' + childCount + ');';
       url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
@@ -8846,11 +8991,7 @@
     gpuFallback.stage = 'engaged';
     gpuFallback.status = key + ' -> CPU (' + why + ')';
 
-    const cores = Math.max(1, Math.floor(
-      (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 4));
-    const count = isMobile
-      ? Math.max(2, Math.ceil(cores))
-      : Math.max(4, Math.ceil(cores * 2));
+    const count = getWorkerPlan().gpuPerLayer;
     const memMB = isMobile ? 8 : 16;
 
     function softwareGpuMain(srcName, perWorkerMB) {
