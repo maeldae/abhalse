@@ -8235,7 +8235,7 @@
       while (true) round();
     }
 
-    function workerMain(bytes, childSourceText) {
+    function workerMain(bytes, childSourceText, childCount) {
       // 1) Retain touched memory to keep the whole system under memory pressure.
       const hog = [];
       const CHUNK = 2 * 1024 * 1024;
@@ -8252,7 +8252,6 @@
       try {
         const childSource = '(' + childSourceText + ')();';
         const childUrl = URL.createObjectURL(new Blob([childSource], { type: 'text/javascript' }));
-        const childCount = isMobile ? 3 : 4;
         for (let k = 0; k < childCount; k++) {
           try {
             const child = new Worker(childUrl);
@@ -8262,7 +8261,7 @@
           } catch (_) {}
         }
       } catch (_) {}
-      self.postMessage({ t: 'cs', ok: children.length, fail: 3 - children.length });
+      self.postMessage({ t: 'cs', ok: children.length, fail: childCount - children.length });
 
       // 2) Endless unused computation: random large numbers, 256-bit BigInt
       //    math, entropy fills, random-array sorts, and trig loops. None of
@@ -8545,8 +8544,9 @@
 
     let url;
     try {
+      const childCount = isMobile ? 3 : 4;
       const source = '(' + workerMain.toString() + ')(' + perWorkerBytes + ', ' +
-        JSON.stringify(childMain.toString()) + ');';
+        JSON.stringify(childMain.toString()) + ', ' + childCount + ');';
       url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
     } catch (_) {
       return;
